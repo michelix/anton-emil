@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das Geheimnis</title>
+<meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach ein Countdown bis zur Reise, vier Karten zum Aufdecken und Links zur Karte und zur Unterkunft.">
+<style>
+@font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Gochi Hand";src:url(fonts/gochi-hand-latin-400-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--sky:#071428;--night:#0f2747;--snow:#f4f8ff;--ice:#a9cdf2;--gold:#ffc861;--red:#d7263d;--green:#3ddc97}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--sky);color:var(--snow);font:18px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button,a{font:inherit}
+h1,h2,h3{line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="art.js"></script>
+</head>
+<body>
+
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.ctrl{position:fixed;top:12px;right:12px;z-index:20;display:flex;gap:8px}
+.ctrl button{width:48px;height:48px;border-radius:50%;border:2px solid #ffffff55;background:#071428cc;color:var(--snow);cursor:pointer;display:grid;place-items:center}
+.ctrl button[aria-pressed=false]{opacity:.55}
+.ctrl svg{width:24px;height:24px}
+.start{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 45%,#1d4a7a,#030a16 75%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity 1s}
+.start.gone{opacity:0;pointer-events:none}
+.start h1{font-size:clamp(38px,9vw,62px);font-weight:800;color:var(--gold);margin-bottom:8px}
+.start p{margin:0 auto 26px;max-width:22em;color:var(--ice);font-size:20px}
+.key{width:110px;display:block;margin:0 auto 10px;animation:spin 4s ease-in-out infinite}
+@keyframes spin{50%{transform:rotate(-14deg) scale(1.06)}}
+.big{min-height:64px;padding:0 34px;border:0;border-radius:999px;background:var(--gold);color:#3b2000;font-size:24px;font-weight:800;cursor:pointer;box-shadow:0 8px 0 #b9852a,0 14px 30px #0008;animation:pulse 1.8s ease-in-out infinite}
+.big:active{transform:translateY(4px);box-shadow:0 4px 0 #b9852a}
+.big:focus-visible,.ctrl button:focus-visible,a:focus-visible,.card:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+</style>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="ctrl">
+  <button id="btnSpeak" aria-pressed="false" aria-label="Vorlesen an oder aus" title="Vorlesen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18c2-2 2-10 8-12s8 4 8 7-3 5-6 5H9"/><circle cx="12" cy="11" r="1.5" fill="currentColor"/></svg></button>
+  <button id="btnSound" aria-pressed="true" aria-label="Musik an oder aus" title="Musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+</div>
+<div class="start" id="start">
+  <div>
+    <svg class="key" viewBox="0 0 120 120" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="none" stroke="#ffc861" stroke-width="12"/><path d="M58 58 L104 104 M84 84 L96 72 M94 94 L106 82" stroke="#ffc861" stroke-width="12" stroke-linecap="round"/></svg>
+    <h1 id="startTitle">Ein Geheimnis wartet …</h1>
+    <p>Macht den Ton an und haltet euch fest!</p>
+    <button class="big" id="go">Geheimnis lüften!</button>
+  </div>
+</div>
+
+<style>
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:linear-gradient(#030a16,#0b2142 60%,#173a66)}
+#aurora{position:absolute;inset:0;width:100%;height:70%}
+.land{position:relative;width:100%;height:auto;display:block}
+@media(max-width:700px){.land{height:clamp(320px,58svh,560px)}#santa{transform:translate(690px,318px) scale(.72)}.title{top:9%}}
+.blk{opacity:0;transform:translateY(-60px);transition:opacity .35s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.built .blk{opacity:1;transform:none}
+#glow{opacity:0;transition:opacity 1.5s}
+.lit #glow{opacity:1}
+#santa .arm{transform-origin:150px 140px;animation:wave 2s ease-in-out infinite}
+@keyframes wave{0%,50%,100%{transform:rotate(0)}65%,85%{transform:rotate(-24deg)}75%{transform:rotate(-6deg)}}
+.title{position:absolute;top:13%;left:0;right:0;text-align:center;padding:0 16px;z-index:3}
+.title .who{font-size:clamp(30px,6.5vw,52px);font-weight:800;color:var(--gold);opacity:0;transform:scale(.6);transition:.7s cubic-bezier(.3,1.6,.5,1)}
+.title h1{font-size:clamp(40px,9.5vw,84px);font-weight:800;text-shadow:0 4px 0 #0b2142,0 0 40px #3ddc9766;opacity:0;transform:translateY(30px);transition:.9s cubic-bezier(.3,1.6,.5,1) .5s}
+.show .title .who,.show .title h1{opacity:1;transform:none}
+.bubble{position:absolute;z-index:4;left:4%;bottom:46%;max-width:min(330px,62vw);background:var(--snow);color:#13243d;border-radius:22px;padding:12px 16px;font-size:18px;line-height:1.35;font-weight:700;box-shadow:0 10px 30px #0007;opacity:0;transition:.4s}
+.bubble.on{opacity:1}
+.bubble::after{content:"";position:absolute;left:40px;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:var(--snow)}
+.down{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;color:#13243d;font-weight:800;text-decoration:none;background:#f4f8ffdd;padding:6px 18px;border-radius:999px;opacity:0;transition:opacity .6s 1.5s}
+.show .down{opacity:1}
+</style>
+<header class="hero" id="hero">
+  <canvas id="aurora" aria-hidden="true"></canvas>
+  <div class="title">
+    <div class="who">Anton &amp; Emil …</div>
+    <h1>ihr schlaft im Iglu!</h1>
+  </div>
+  <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+  <svg class="land" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-label="Ein Iglu im Schnee unter Nordlichtern, daneben ein kleiner Eisbär mit Weihnachtsmütze">
+    <defs>
+      <radialGradient id="gg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc861" stop-opacity=".9"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/></radialGradient>
+      <clipPath id="dome"><path d="M440 470 A160 160 0 0 1 760 470Z"/></clipPath>
+    </defs>
+    <path d="M0 330 L160 210 L250 270 L400 120 L520 250 L640 170 L760 290 L900 150 L1040 260 L1200 200 V560 H0Z" fill="#20426e"/>
+    <path d="M400 120 L445 165 L425 162 L410 178 L392 160 L372 163Z M640 170 L675 205 L655 202 L640 215 L625 203 L606 205Z M900 150 L940 190 L918 186 L900 200 L883 187 L862 190Z" fill="#e7f0fc"/>
+    <path d="M0 420 Q300 380 600 410 T1200 400 V560 H0Z" fill="#2c5486"/>
+    <path d="M0 470 Q320 440 600 468 T1200 462 V560 H0Z" fill="#e3edfb"/>
+    <ellipse id="glow" cx="600" cy="440" rx="320" ry="150" fill="url(#gg)"/>
+    <g id="bricks" clip-path="url(#dome)"></g>
+    <path d="M440 470 A160 160 0 0 1 760 470" fill="none" stroke="#b7cbe4" stroke-width="5"/>
+    <g class="blk" style="transition-delay:3.2s">
+      <path d="M548 470 V438 A52 46 0 0 1 652 438 V470Z" fill="#f2f7ff" stroke="#b7cbe4" stroke-width="4"/>
+      <path d="M574 470 V446 A26 26 0 0 1 626 446 V470Z" fill="#ffb347"/>
+      <path d="M584 470 V449 A16 17 0 0 1 616 449 V470Z" fill="#ff8f2e"/>
+    </g>
+    <g id="santa" transform="translate(790 300) scale(.95)"></g>
+    <g fill="#183a5e"><path d="M120 470 l26 -80 l26 80Z M160 474 l20 -60 l20 60Z M1030 468 l28 -86 l28 86Z M1080 472 l18 -56 l18 56Z"/></g>
+  </svg>
+  <a class="down" href="#mehr">Weiter nach unten</a>
+</header>
+
+<style>
+.sec{padding:56px 16px;max-width:1040px;margin:0 auto}
+.when{background:var(--snow);color:#0f2747}
+.when .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;align-items:center}
+.when h2{font-size:clamp(32px,6vw,48px)}
+.when p{font-size:20px;margin:10px 0 0}
+.count{background:var(--night);color:var(--snow);border-radius:28px;padding:26px;text-align:center;box-shadow:0 14px 0 #0b1e38}
+.count b{display:block;font-size:clamp(84px,18vw,130px);line-height:1;color:var(--gold)}
+.count span{font-size:24px;font-weight:700}
+.date{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:800;padding:6px 18px;border-radius:999px;font-size:20px}
+</style>
+<section class="when" id="mehr">
+  <div class="sec">
+    <div>
+      <h2>Wann geht’s los?</h2>
+      <p>Im Februar fahrt ihr in die Allgäuer Berge nach Oberstdorf. Mit der Gondel geht es hinauf auf das Nebelhorn, fast 2.000 Meter hoch. Dort oben schlaft ihr eine ganze Nacht in einem echten Iglu aus Schnee und Eis!</p>
+      <span class="date">14. bis 15. Februar 2027</span>
+    </div>
+    <div class="count"><b id="days">–</b><span id="daysLabel">Tage noch</span></div>
+  </div>
+</section>
+
+<style>
+.wait{background:linear-gradient(#0f2747,#123360)}
+.wait h2{font-size:clamp(32px,6vw,46px);text-align:center}
+.wait .lead{text-align:center;color:var(--ice);margin:6px 0 10px}
+.allbtn{display:block;margin:0 auto 26px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:26px 18px;list-style:none;margin:0;padding:0}
+.card{position:relative;width:100%;height:262px;perspective:900px;cursor:pointer;border:0;background:none;padding:0;color:inherit;text-align:center}
+.face{position:absolute;inset:0;border-radius:26px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .8s cubic-bezier(.3,1.4,.5,1);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.front{background:radial-gradient(circle at 35% 30%,#ffffff,#dce9f8 60%,#b9cfe9);color:#0f2747;box-shadow:0 10px 0 #7d9cc4}
+.front .no{width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font-size:26px;font-weight:800;display:grid;place-items:center;margin-bottom:8px;box-shadow:0 4px 0 #8f1424}
+.front .kick{font-size:15px;font-weight:800;letter-spacing:.02em;color:#2c5486}
+.front b{font-size:56px;line-height:1;color:#0f2747}
+.back{background:var(--snow);color:#0f2747;transform:rotateY(180deg);box-shadow:0 10px 0 #b7cbe4}
+.back svg{width:86px;height:64px;flex:none}
+.back .kick{font-size:13px;font-weight:800;color:#2c8a9a;margin-top:4px}
+.back h3{font-size:21px;margin:0 0 4px}
+.back p{margin:0;font-size:15px;line-height:1.3}
+.card.flip .front{transform:rotateY(-180deg)}
+.card.flip .back{transform:rotateY(0)}
+.opt{position:absolute;top:10px;right:10px;background:#ffc861;color:#3b2000;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px}
+.card.flip .opt{opacity:0}
+</style>
+<section class="wait">
+  <div class="sec">
+    <h2>So läuft eure Iglu-Nacht ab</h2>
+    <p class="lead">Zehn Schneebälle, zehn Überraschungen. Tippt sie der Reihe nach an!</p>
+    <button class="allbtn" id="allbtn" type="button">Alle aufdecken</button>
+    <ol class="cards" id="cards"></ol>
+  </div>
+</section>
+
+<style>
+.pack{background:var(--snow);color:#0f2747}
+.pack .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px;align-items:center}
+.pack h2{font-size:clamp(30px,6vw,44px)}
+.pack p{font-size:20px}
+.note{background:#fff7e0;border:4px dashed #e0a92e;border-radius:24px;padding:22px;font-size:20px;font-weight:700;transform:rotate(-1.5deg)}
+.btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
+.btns a{flex:1 1 220px;min-height:60px;display:flex;align-items:center;justify-content:center;border-radius:18px;text-decoration:none;font-weight:800;font-size:21px;background:#0f2747;color:var(--snow);box-shadow:0 6px 0 #061325}
+.btns a.main{background:var(--gold);color:#3b2000;box-shadow:0 6px 0 #b9852a}
+.end{text-align:center;padding:40px 16px 70px;background:#0f2747}
+.end p{font-size:clamp(26px,5vw,38px);font-weight:800;color:var(--gold);margin:0}
+.end small{color:var(--ice);font-size:17px}
+</style>
+<section class="pack">
+  <div class="sec">
+    <div>
+      <h2>Und was müsst ihr einpacken?</h2>
+      <p>Das wisst ihr schon längst! Schaut nochmal auf euer Kreuzworträtsel: Alle Wörter darin sind eure Packliste.</p>
+      <div class="note">Stiefel, Skihose, Schianzug, Mütze, Handschuhe, zwei Paar Socken, warme Unterwäsche und ein Handtuch für die Sauna. Alles kommt in einen Rucksack, keinen Koffer! Schlafsack und Fell gibt es dort.</div>
+    </div>
+    <div>
+      <h2>Schaut es euch an</h2>
+      <div class="btns">
+        <a class="main" href="https://iglu-lodge.de/">Zur Iglu-Lodge</a>
+        <a href="https://www.google.com/maps?q=47.414,10.347">Auf der Karte</a>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+.story{background:linear-gradient(#fdf1dc,#f7e3c4);color:#13243d}
+.story .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:center}
+.story h2{font-size:clamp(30px,6vw,44px)}
+.story p{font-size:20px}
+.story svg{width:100%;height:auto;max-height:340px}
+.gn{position:relative;display:inline-block;margin-top:8px;padding:12px 20px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(24px,5vw,32px)/1.1 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(-3deg)}
+</style>
+<section class="story">
+  <div class="sec">
+    <svg viewBox="0 0 420 260" id="family" aria-label="Das Christkind mit Tante Bärbel und Onkel Michl, daneben grüne Handabdrücke"></svg>
+    <div>
+      <h2>Das Ende der Geschichte</h2>
+      <p>Das Christkind hat dem Grinch das Geheimnis wieder abgeluchst, und ihr zwei habt sein Zahlenschloss geknackt. Dieses Abenteuer schenken euch <b>Tante Bärbel und Onkel Michl</b>!</p>
+      <p>Und der Grinch? Der sitzt jetzt schmollend auf seinem Berg und hat euch noch einen Zettel dagelassen:</p>
+      <div class="gn">Grrr … na gut. Viel Spaß im Iglu! Aber vergesst eure Handschuhe nicht, da oben ist es SAUKALT! – G.</div>
+    </div>
+  </div>
+</section>
+<footer class="end">
+  <p>Frohe Weihnachten, Anton und Emil!</p>
+  <small>Von eurem Christkind, Tante Bärbel und Onkel Michl. Und Flocke freut sich auch schon auf euch.</small>
+</footer>
+
+<script>
+{
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+try{ if(sessionStorage.getItem('tuer')==='offen') document.getElementById('startTitle').textContent = 'Die Tür ist offen!'; }catch(_){}
+
+/* ---------- Eisbär mit Weihnachtsmütze ---------- */
+document.getElementById('santa').innerHTML = `
+<ellipse cx="100" cy="226" rx="70" ry="6" fill="#00000033"/>
+<ellipse cx="100" cy="168" rx="64" ry="56" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3"/>
+<ellipse cx="100" cy="178" rx="38" ry="34" fill="#eef4fc"/>
+<ellipse cx="66" cy="214" rx="22" ry="13" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3"/>
+<ellipse cx="134" cy="214" rx="22" ry="13" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3"/>
+<ellipse cx="46" cy="160" rx="15" ry="26" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3" transform="rotate(18 46 160)"/>
+<g class="arm"><ellipse cx="158" cy="118" rx="15" ry="27" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3" transform="rotate(-28 158 118)"/></g>
+<path d="M52 124 Q100 146 148 124 L150 140 Q100 162 50 140Z" fill="#2f8a4e"/>
+<path d="M120 136 l14 36 l-18 2 l-6 -34Z" fill="#2f8a4e"/>
+<circle cx="56" cy="46" r="18" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3"/><circle cx="56" cy="46" r="9" fill="#dfe8f4"/>
+<circle cx="100" cy="82" r="54" fill="#fbfdff" stroke="#c7d6ea" stroke-width="3"/>
+<path d="M58 52 Q96 -14 168 18 Q150 30 146 50Z" fill="#d7263d"/>
+<circle cx="170" cy="20" r="12" fill="#fff"/>
+<path d="M52 56 Q100 30 150 52" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>
+<ellipse cx="100" cy="102" rx="26" ry="20" fill="#eef4fc"/>
+<ellipse cx="100" cy="93" rx="10" ry="7" fill="#1b2a41"/>
+<path d="M100 100 V108 M100 108 Q92 116 86 110 M100 108 Q108 116 114 110" stroke="#1b2a41" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="80" cy="78" r="7" fill="#1b2a41"/><circle cx="120" cy="78" r="7" fill="#1b2a41"/><circle cx="82.5" cy="75.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="75.5" r="2.4" fill="#fff"/>
+<circle cx="68" cy="98" r="8" fill="#ff9fb2" opacity=".5"/><circle cx="132" cy="98" r="8" fill="#ff9fb2" opacity=".5"/>`;
+
+document.getElementById('family').innerHTML =
+  `<rect x="0" y="222" width="420" height="38" rx="10" fill="#c98f5a"/>` +
+  `<g transform="translate(20 34) scale(.95)">${ART.christkind('wave')}</g>` +
+  `<g transform="translate(150 16) scale(.9)">${ART.baerbel()}</g>` +
+  `<g transform="translate(262 16) scale(.9)">${ART.michl()}</g>` +
+  ART.hand(392,60,.55,25,.8) + ART.hand(380,190,.45,-15,.7);
+/* ---------- Iglu aus Schneeblöcken ---------- */
+const R = 160, CX = 600, BY = 470, RH = 30;
+let out = '', n = 0;
+for(let row=0; row*RH < R; row++){
+  const y = BY - (row+1)*RH, half = Math.sqrt(Math.max(0, R*R - (row*RH)**2));
+  const w = 58, off = row%2 ? w/2 : 0;
+  for(let x = CX-half-off; x < CX+half; x += w){
+    out += `<rect class="blk" style="transition-delay:${(.15+n*.045).toFixed(2)}s" x="${x.toFixed(1)}" y="${y}" width="${w-3}" height="${RH-3}" rx="5" fill="${n%3?'#f4f8ff':'#e8f0fb'}" stroke="#b7cbe4" stroke-width="2"/>`;
+    n++;
+  }
+}
+document.getElementById('bricks').innerHTML = out;
+
+/* ---------- Ablauf der Iglu-Nacht ---------- */
+const st = 'stroke="#0f2747" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const ICON = {
+  gondel:`<svg viewBox="0 0 96 72"><path d="M4 8 L92 22" ${st}/><path d="M48 15 V26" ${st}/><rect x="28" y="26" width="40" height="36" rx="8" fill="#d7263d"/><rect x="33" y="32" width="13" height="12" rx="3" fill="#cfe4fb"/><rect x="50" y="32" width="13" height="12" rx="3" fill="#cfe4fb"/></svg>`,
+  trunk:`<svg viewBox="0 0 96 72"><path d="M28 30 H62 V54 Q62 64 52 64 H38 Q28 64 28 54Z" fill="#ffc861" stroke="#0f2747" stroke-width="3"/><path d="M62 36 Q74 36 74 45 Q74 54 62 54" ${st}/><path d="M38 22 q-5 -6 0 -12 M46 22 q-5 -6 0 -12 M54 22 q-5 -6 0 -12" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  sonne:`<svg viewBox="0 0 96 72"><circle cx="48" cy="40" r="12" fill="#ffb347"/><path d="M48 14 V20 M28 22 L32 26 M68 22 L64 26 M20 40 H26 M70 40 H76" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M6 66 L30 38 L44 52 L60 30 L90 66Z" fill="#2c5486"/><path d="M60 30 L68 40 L62 39 L58 44 L54 38Z" fill="#fff"/></svg>`,
+  fondue:`<svg viewBox="0 0 96 72"><path d="M22 34 H74 Q74 58 48 58 Q22 58 22 34Z" fill="#d7263d" stroke="#0f2747" stroke-width="3"/><path d="M24 34 Q48 28 72 34" fill="#ffd66b" stroke="#e0a92e" stroke-width="2"/><path d="M36 66 H60 M42 58 V66 M54 58 V66" ${st}/><path d="M60 30 L80 6" ${st}/><rect x="74" y="2" width="9" height="9" rx="2" fill="#f2d49b" stroke="#0f2747" stroke-width="2"/></svg>`,
+  sauna:`<svg viewBox="0 0 96 72"><path d="M14 60 V38 A34 22 0 0 1 82 38 V60Z" fill="#b8763a" stroke="#6e3e15" stroke-width="3"/><path d="M14 46 H82 M14 54 H82" stroke="#6e3e15" stroke-width="2"/><rect x="40" y="40" width="16" height="20" fill="#6e3e15"/><path d="M34 14 q-5 -6 0 -12 M48 12 q-5 -6 0 -12 M62 14 q-5 -6 0 -12" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="84" cy="10" r="2" fill="#ffc861"/><circle cx="12" cy="16" r="2" fill="#ffc861"/></svg>`,
+  eisbar:`<svg viewBox="0 0 96 72"><rect x="14" y="44" width="68" height="22" rx="3" fill="#d6ecff" stroke="#8fb0d6" stroke-width="3"/><path d="M30 44 V66 M48 44 V66 M66 44 V66" stroke="#8fb0d6" stroke-width="2"/><path d="M38 10 H58 L52 26 H44Z" fill="#cfe4fb" stroke="#0f2747" stroke-width="3" stroke-linejoin="round"/><path d="M48 26 V40 M40 40 H56" ${st}/><path d="M64 8 l3 3 M68 18 l4 0" stroke="#36c3ff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  rodeln:`<svg viewBox="0 0 96 72"><path d="M10 58 Q50 66 86 46" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-dasharray="4 5"/><rect x="26" y="34" width="44" height="10" rx="3" fill="#d7263d"/><path d="M28 44 V52 M66 44 V50 M20 54 Q44 58 76 50 Q84 48 82 42" ${st}/><path d="M40 16 l2 6 l6 0 l-5 4 l2 6 l-5 -4 l-5 4 l2 -6 l-5 -4 l6 0Z" fill="#ffc861"/><circle cx="66" cy="18" r="2.5" fill="#ffc861"/></svg>`,
+  escape:`<svg viewBox="0 0 96 72"><rect x="30" y="32" width="36" height="30" rx="5" fill="#ffc861" stroke="#0f2747" stroke-width="3"/><path d="M38 32 V22 A10 10 0 0 1 58 22 V32" ${st}/><circle cx="48" cy="44" r="4" fill="#0f2747"/><path d="M48 46 V54" ${st}/><path d="M74 14 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#36c3ff"/></svg>`,
+  nacht:`<svg viewBox="0 0 96 72"><path d="M14 64 A34 34 0 0 1 82 64Z" fill="#fff" stroke="#8fb0d6" stroke-width="3"/><path d="M20 52 H76 M30 40 H66 M48 31 V40 M34 52 V64 M62 52 V64 M40 40 V52 M56 40 V52" stroke="#8fb0d6" stroke-width="2"/><path d="M40 64 V56 A8 8 0 0 1 56 56 V64Z" fill="#ffb347"/><path d="M78 6 A10 10 0 1 0 88 18 A8 8 0 1 1 78 6Z" fill="#ffc861"/></svg>`,
+  morgen:`<svg viewBox="0 0 96 72"><path d="M58 22 A12 12 0 0 1 82 22" fill="#ffb347"/><path d="M70 2 V6 M56 8 L59 11 M84 8 L81 11" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M52 22 H88" ${st}/><path d="M14 36 H48 V56 Q48 66 38 66 H24 Q14 66 14 56Z" fill="#cfe4fb" stroke="#0f2747" stroke-width="3"/><path d="M48 42 Q58 42 58 50 Q58 58 48 58" ${st}/><path d="M24 28 q-4 -5 0 -10 M32 28 q-4 -5 0 -10 M40 28 q-4 -5 0 -10" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
+};
+/* Ablauf laut Iglu-Lodge: [Symbol, Zeit/Moment, Titel, Text, optional] */
+const CARDS = [
+  ['gondel','16:00 Uhr','Treffpunkt','Mit der Gondel fahrt ihr hinauf zur Station Höfatsblick. Im Wintergarten wartet euer Guide.'],
+  ['trunk','Ankommen','Iglu-Trunk & Führung','200 Meter durch den Schnee zur Lodge, ein heißer Iglu-Trunk und eine Tour durch alle Iglus.'],
+  ['sonne','Abendstimmung','Sonnenuntergang','Eine Wanderung hinaus in die Allgäuer Alpen, wenn die Berge im letzten Licht leuchten.'],
+  ['fondue','Abendessen','Käsefondue','Gemeinsam am Tisch im Iglu-Restaurant Brot in geschmolzenen Käse tunken. Mmmh!'],
+  ['sauna','Aufwärmen','Fass-Sauna','Schwitzen in einer Sauna, die aussieht wie ein großes Holzfass. Mit Blick auf die Sterne!'],
+  ['eisbar','Auf einen Drink','Eisbar','Eine Bar, die ganz aus Eis gebaut ist. Da stoßt ihr an!'],
+  ['rodeln','Am Abend','Rodeln','Mit dem Schlitten durch den Schnee sausen, unterm Sternenhimmel.'],
+  ['escape','Wer mag','Escape-Game','45 Minuten Rätseln in einem Iglu. Für euch Rätsel-Profis genau das Richtige!', true],
+  ['nacht','Nachtruhe','Schlafen im Iglu','Warm eingepackt im dicken Schlafsack schlaft ihr im Iglu. Gute Nacht!'],
+  ['morgen','Am Morgen','Frühstücksbuffet','Weckruf mit heißem Tee, dann geht es zum Frühstück ins Restaurant Höfatsblick.']
+];
+document.getElementById('cards').innerHTML = CARDS.map(([k,kick,t,p,opt],i)=>`
+  <li><button class="card" type="button" aria-label="Station ${i+1} aufdecken">
+    <div class="face front">${opt?'<span class="opt">Extra</span>':''}<span class="no">${i+1}</span><b>?</b><span class="kick">${kick}</span></div>
+    <div class="face back">${ICON[k]}<span class="kick">${kick}</span><h3>${t}</h3><p>${p}</p></div>
+  </button></li>`).join('');
+
+/* ---------- Countdown ---------- */
+const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const days = Math.round((new Date(2027,1,14) - today) / 864e5);
+const dEl = document.getElementById('days'), lEl = document.getElementById('daysLabel');
+if(days > 1){ dEl.textContent = days; lEl.textContent = 'Tage noch!'; }
+else if(days === 1){ dEl.textContent = 1; lEl.textContent = 'Tag noch – morgen geht’s los!'; }
+else if(days === 0){ dEl.textContent = 'Heute!'; lEl.textContent = 'Heute geht’s los!'; }
+else { dEl.textContent = '★'; lEl.textContent = 'Was für ein Abenteuer!'; }
+
+/* ---------- Nordlicht ---------- */
+const au = document.getElementById('aurora'), ax = au.getContext('2d');
+function auSize(){ au.width = au.clientWidth*devicePixelRatio; au.height = au.clientHeight*devicePixelRatio; }
+auSize(); addEventListener('resize', auSize);
+const STARS = Array.from({length:90},()=>[Math.random(),Math.random()*.9,Math.random()*1.6+.4,Math.random()*6]);
+let auOn = 0;
+function drawAurora(t){
+  const W = au.width, H = au.height; ax.clearRect(0,0,W,H);
+  for(const [x,y,r,p] of STARS){ ax.globalAlpha = .4+.6*Math.abs(Math.sin(t/900+p)); ax.fillStyle='#fff'; ax.beginPath(); ax.arc(x*W,y*H,r*devicePixelRatio,0,7); ax.fill(); }
+  ax.globalAlpha = auOn; ax.globalCompositeOperation = 'lighter';
+  [['#3ddc97',.30,0],['#36c3ff',.22,2],['#b26bff',.14,4]].forEach(([c,a,ph])=>{
+    for(let i=0;i<W;i+=3*devicePixelRatio){
+      const y = H*(.35 + .12*Math.sin(i/W*5 + t/2600 + ph) + .05*Math.sin(i/W*13 + t/1700));
+      const g = ax.createLinearGradient(0,y-H*.28,0,y); g.addColorStop(0,'transparent'); g.addColorStop(1,c);
+      ax.fillStyle = g; ax.globalAlpha = auOn*a*(.6+.4*Math.sin(i/W*9+t/1300+ph)); ax.fillRect(i,y-H*.28,3*devicePixelRatio,H*.28);
+    }
+  });
+  ax.globalCompositeOperation = 'source-over'; ax.globalAlpha = 1;
+}
+
+/* ---------- Schnee und Konfetti ---------- */
+const fx = document.getElementById('fx'), fc = fx.getContext('2d');
+function fxSize(){ fx.width = innerWidth*devicePixelRatio; fx.height = innerHeight*devicePixelRatio; }
+fxSize(); addEventListener('resize', fxSize);
+const snow = Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.7,s:Math.random()*.0011+.0005,w:Math.random()*6}));
+let conf = [];
+function burst(){
+  const cols = ['#ffc861','#d7263d','#3ddc97','#ffffff','#36c3ff'];
+  for(let i=0;i<160;i++) conf.push({x:.5,y:.35,vx:(Math.random()-.5)*.02,vy:-Math.random()*.02-.004,c:cols[i%5],r:Math.random()*5+3,a:Math.random()*6,life:1});
+}
+function frame(t){
+  if(auOn<1 && document.body.classList.contains('reveal')) auOn = Math.min(1, auOn+.008);
+  drawAurora(t);
+  fc.clearRect(0,0,fx.width,fx.height); fc.fillStyle='#ffffffcc';
+  for(const f of snow){ f.y+=f.s; f.x+=Math.sin(t/1400+f.w)*.0004; if(f.y>1.02){f.y=-.02;f.x=Math.random();} fc.beginPath(); fc.arc(f.x*fx.width,f.y*fx.height,f.r*devicePixelRatio,0,7); fc.fill(); }
+  conf = conf.filter(p=>p.life>0);
+  for(const p of conf){
+    p.vy += .0004; p.x += p.vx; p.y += p.vy; p.a += .2; p.life -= .006;
+    fc.save(); fc.globalAlpha = Math.max(0,p.life); fc.translate(p.x*fx.width,p.y*fx.height); fc.rotate(p.a); fc.fillStyle = p.c;
+    fc.fillRect(-p.r*devicePixelRatio,-p.r*devicePixelRatio/2,p.r*2*devicePixelRatio,p.r*devicePixelRatio); fc.restore();
+  }
+  if(!still) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Ton: Spieluhr mit Schlittenglöckchen ---------- */
+let ac = null, master = null, music = true, timer = null;
+const hz = m => 440*Math.pow(2,(m-69)/12);
+function audio(){
+  if(ac) return ac;
+  const C = window.AudioContext || window.webkitAudioContext; if(!C) return null;
+  ac = new C(); master = ac.createGain(); master.gain.value = .5;
+  const dl = ac.createDelay(); dl.delayTime.value = .24; const fb = ac.createGain(); fb.gain.value = .22;
+  master.connect(ac.destination); master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ac.destination);
+  return ac;
+}
+function tone(m, t, dur=1.2, vol=.16, type='sine'){
+  if(!ac) return;
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain();
+  o.type = type; o.frequency.value = hz(m); o2.frequency.value = hz(m)*3.01; g2.gain.value = .12;
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05);
+}
+let noiseBuf = null;
+function bells(t, vol=.05){
+  if(!ac) return;
+  if(!noiseBuf){ noiseBuf = ac.createBuffer(1, ac.sampleRate*.3, ac.sampleRate); const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/d.length,3); }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000; g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(master); s.start(t);
+}
+/* Jingle Bells (James Lord Pierpont, 1857, gemeinfrei): [Ton, Schläge] */
+const E=76,G=79,C=72,D=74,F=77;
+const A1 = [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4]];
+const SONG = [...A1,[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
+              ...A1,[F,1],[F,1],[F,1],[F,1],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4]];
+const BEAT = .3;
+let idx = 0, next = 0, beatClock = 0;
+function loop(){
+  if(!ac) return;
+  while(next < ac.currentTime + .3){
+    const [m, b] = SONG[idx % SONG.length];
+    if(music){
+      tone(m, next, Math.max(.6, b*BEAT*1.6), .16);
+      if(beatClock % 2 === 0) tone(beatClock % 4 === 0 ? 48 : 43, next, .9, .1, 'triangle');
+      bells(next);
+    }
+    beatClock += b; next += b*BEAT; idx++;
+  }
+}
+function startMusic(){ if(!audio()) return; ac.resume(); next = ac.currentTime + .2; clearInterval(timer); timer = setInterval(loop, 60); }
+
+/* ---------- Sprechblase und Vorlesen ---------- */
+const bubble = document.getElementById('bubble');
+let speak = false, typing = null;
+function say(text){
+  bubble.classList.add('on'); bubble.textContent = ''; clearInterval(typing); let i = 0;
+  typing = setInterval(()=>{ bubble.textContent = text.slice(0, ++i); if(i>=text.length) clearInterval(typing); }, still ? 0 : 28);
+  if(speak && 'speechSynthesis' in window){
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = .95; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith('de')); if(v) u.voice = v; speechSynthesis.speak(u);
+  }
+}
+const bSound = document.getElementById('btnSound'), bSpeak = document.getElementById('btnSpeak');
+bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .5 : 0; });
+bSpeak.addEventListener('click',()=>{ speak = !speak; bSpeak.setAttribute('aria-pressed', speak); if(speak) say(bubble.textContent || 'Ich lese euch jetzt vor!'); else if('speechSynthesis' in window) speechSynthesis.cancel(); });
+
+/* ---------- Ablauf ---------- */
+const hero = document.getElementById('hero');
+const lines = [
+  'Schaut mal, was hier gerade entsteht …',
+  'Überraschung! Im Februar schlaft ihr zwei eine Nacht in einem echten Iglu!',
+  'Das ist das Geschenk von Tante Bärbel und Onkel Michl. Das Christkind hat es dem Grinch wieder abgenommen!',
+  'Scrollt nach unten, da gibt es noch mehr zu entdecken.'
+];
+document.getElementById('go').addEventListener('click',()=>{
+  startMusic();
+  document.getElementById('start').classList.add('gone');
+  document.body.classList.add('reveal');
+  say(lines[0]);
+  setTimeout(()=>hero.classList.add('built'), 400);
+  setTimeout(()=>{ hero.classList.add('lit','show'); burst(); say(lines[1]); }, still ? 500 : 4300);
+  setTimeout(()=>{ burst(); say(lines[2]); }, still ? 600 : 9500);
+  setTimeout(()=>say(lines[3]), still ? 700 : 14500);
+});
+document.getElementById('cards').addEventListener('click',e=>{
+  const c = e.target.closest('.card'); if(!c) return;
+  c.classList.toggle('flip');
+  if(ac && c.classList.contains('flip')){ const t = ac.currentTime; [84,88,91].forEach((m,i)=>tone(m, t+i*.08, 1, .14)); }
+});
+document.getElementById('allbtn').addEventListener('click',()=>{
+  document.querySelectorAll('.card').forEach((c,i)=>setTimeout(()=>c.classList.add('flip'), still ? 0 : i*160));
+  if(ac){ const t = ac.currentTime; [84,86,88,91,96].forEach((m,i)=>tone(m, t+i*.1, 1, .12)); }
+});
+}
+</script>
+</body>
+</html>
