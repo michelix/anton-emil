@@ -164,7 +164,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 <section class="wait">
   <div class="sec">
     <h2>So läuft eure Iglu-Nacht ab</h2>
-    <p class="lead">Zehn Schneebälle, zehn Überraschungen. Tippt sie der Reihe nach an!</p>
+    <p class="lead">Vier Schneebälle, vier Überraschungen. Tippt sie der Reihe nach an!</p>
     <button class="allbtn" id="allbtn" type="button">Alle aufdecken</button>
     <ol class="cards" id="cards"></ol>
   </div>
@@ -274,15 +274,9 @@ const ICON = {
 /* Ablauf laut Iglu-Lodge: [Symbol, Zeit/Moment, Titel, Text, optional] */
 const CARDS = [
   ['gondel','16:00 Uhr','Treffpunkt','Mit der Gondel fahrt ihr hinauf zur Station Höfatsblick. Im Wintergarten wartet euer Guide.'],
-  ['trunk','Ankommen','Iglu-Trunk & Führung','200 Meter durch den Schnee zur Lodge, ein heißer Iglu-Trunk und eine Tour durch alle Iglus.'],
-  ['sonne','Abendstimmung','Sonnenuntergang','Eine Wanderung hinaus in die Allgäuer Alpen, wenn die Berge im letzten Licht leuchten.'],
   ['fondue','Abendessen','Käsefondue','Gemeinsam am Tisch im Iglu-Restaurant Brot in geschmolzenen Käse tunken. Mmmh!'],
   ['sauna','Aufwärmen','Fass-Sauna','Schwitzen in einer Sauna, die aussieht wie ein großes Holzfass. Mit Blick auf die Sterne!'],
-  ['eisbar','Auf einen Drink','Eisbar','Eine Bar, die ganz aus Eis gebaut ist. Da stoßt ihr an!'],
-  ['rodeln','Am Abend','Rodeln','Mit dem Schlitten durch den Schnee sausen, unterm Sternenhimmel.'],
-  ['escape','Wer mag','Escape-Game','45 Minuten Rätseln in einem Iglu. Für euch Rätsel-Profis genau das Richtige!', true],
   ['nacht','Nachtruhe','Schlafen im Iglu','Warm eingepackt im dicken Schlafsack schlaft ihr im Iglu. Gute Nacht!'],
-  ['morgen','Am Morgen','Frühstücksbuffet','Weckruf mit heißem Tee, dann geht es zum Frühstück ins Restaurant Höfatsblick.']
 ];
 document.getElementById('cards').innerHTML = CARDS.map(([k,kick,t,p,opt],i)=>`
   <li><button class="card" type="button" aria-label="Station ${i+1} aufdecken">
