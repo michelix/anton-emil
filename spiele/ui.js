@@ -1,0 +1,414 @@
+/* Flockes Spielecke: Oberfläche, Zeichnen, Eingaben, Töne. Logik steckt in core/schneeball/iglu/memory.js */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const store = Core.safeStore(window);
+  const PLAYER_KEY = 'spiele:spieler';
+  const NAMES = { anton: 'Anton', emil: 'Emil' };
+  const MODE = { schneeball: 'high', iglu: 'low', memory: 'low' };
+  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu bauen', memory: 'Comic-Memory' };
+  const INTRO = {
+    schneeball: ['img/grinch.jpg', 'Triff den Grinch! Aber pass auf: Flocke nicht treffen!'],
+    iglu: ['img/iglu.jpg', 'Fang die weißen Schneeblöcke und bau ein Iglu!'],
+    memory: ['img/geschenk.jpg', 'Deck zwei Karten auf und finde die Paare!']
+  };
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const num = v => String(v).replace('.', ',');
+  const fmt = {
+    schneeball: v => `${v} Treffer`,
+    iglu: v => `${num(v)} Sekunden`,
+    memory: v => `${v} ${v === 1 ? 'Zug' : 'Züge'}`
+  };
+
+  let player = store.getItem(PLAYER_KEY);
+  if (!NAMES[player]) player = null;
+  let current = null;      // aktives Spiel
+  let running = false;     // Spiel läuft (nicht Intro/Ende)
+  let paused = false;
+  let raf = 0, last = 0;
+  let timers = [];
+  const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+
+  /* ---------- Töne (erst nach dem ersten Tippen) ---------- */
+  let ac = null;
+  function audio() {
+    if (ac) return ac;
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    try { ac = new C(); } catch (_) { ac = null; }
+    return ac;
+  }
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function tone(m, delay = 0, dur = .35, vol = .15, type = 'sine') {
+    if (!ac) return;
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = hz(m); o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.start(t); o.stop(t + dur + .05);
+  }
+  const chime = (seq, gap = .08, vol = .15, type) => seq.forEach((m, i) => tone(m, i * gap, .45, vol, type));
+  document.addEventListener('pointerdown', () => { if (audio() && ac.state === 'suspended') ac.resume(); }, { capture: true });
+  document.addEventListener('keydown', () => { if (audio() && ac.state === 'suspended') ac.resume(); }, { capture: true });
+
+  /* ---------- Startseite ---------- */
+  const bubble = $('#bubble');
+  function say(text) {
+    bubble.textContent = text;
+    bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
+  }
+  function renderHome() {
+    document.querySelectorAll('[data-player]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.player === player)));
+    document.querySelectorAll('[data-game]').forEach(t => {
+      const g = t.dataset.game, rec = t.querySelector('.rec');
+      if (!player) { rec.textContent = ''; return; }
+      const best = Core.getBest(store, g, player);
+      rec.textContent = best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[g](best)}`;
+    });
+  }
+  document.querySelectorAll('[data-player]').forEach(b => b.addEventListener('click', () => {
+    player = b.dataset.player;
+    try { store.setItem(PLAYER_KEY, player); } catch (_) {}
+    say(`Hallo ${NAMES[player]}! Was spielen wir?`);
+    chime([79, 84]);
+    renderHome();
+  }));
+  document.querySelectorAll('[data-game]').forEach(t => t.addEventListener('click', () => {
+    if (!player) {
+      say('Sag mir zuerst, wer spielt!');
+      const p = $('#players'); p.classList.remove('nudge'); void p.offsetWidth; p.classList.add('nudge');
+      p.querySelector('button').focus();
+      return;
+    }
+    open(t.dataset.game);
+  }));
+  if (player) say(`Hallo ${NAMES[player]}! Was spielen wir?`);
+  renderHome();
+
+  /* ---------- Spielrahmen ---------- */
+  const stat = $('#stat');
+  function open(game) {
+    stop();
+    current = game;
+    $('#home').hidden = true; $('#play').hidden = false;
+    $('#title').textContent = TITLES[game];
+    stat.textContent = '';
+    ['schneeball', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
+    $('#introImg').src = INTRO[game][0];
+    $('#introText').textContent = INTRO[game][1];
+    $('#intro').hidden = false;
+    window.scrollTo(0, 0);
+    $('#go').focus();
+  }
+  function start() {
+    $('#intro').hidden = true; $('#end').hidden = true;
+    $('#' + current).hidden = false;
+    running = true; paused = false;
+    ({ schneeball: startSchnee, iglu: startIglu, memory: startMemory })[current]();
+  }
+  function stop() {
+    running = false; paused = false;
+    cancelAnimationFrame(raf); raf = 0;
+    timers.forEach(clearTimeout); timers = [];
+    keys.left = keys.right = false;
+    $('#pause').hidden = true; $('#end').hidden = true;
+  }
+  function home() {
+    const g = current;
+    stop(); current = null;
+    $('#play').hidden = true; $('#home').hidden = false;
+    renderHome();
+    const tile = document.querySelector(`[data-game="${g}"]`);
+    if (tile) tile.focus();
+  }
+  function loop(step) {
+    last = performance.now();
+    const frame = now => {
+      if (!running) return;
+      const dt = paused ? 0 : Math.min(.05, (now - last) / 1000);
+      last = now;
+      step(dt);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+  const PRAISE = ['Super gemacht', 'Klasse', 'Wow, toll gespielt', 'Spitze'];
+  function finish(game, value, scoreText) {
+    running = false; cancelAnimationFrame(raf);
+    const r = Core.saveScore(store, game, player, value, MODE[game]);
+    const name = NAMES[player];
+    let title = `${PRAISE[Math.floor(Math.random() * PRAISE.length)]}, ${name}!`;
+    if (game === 'schneeball' && value === 0) title = `Gut gekämpft, ${name}!`;
+    $('#endH').textContent = title;
+    $('#endScore').textContent = scoreText;
+    const rec = $('#endRec');
+    rec.textContent = '';
+    if (r.isNew) { const s = document.createElement('span'); s.className = 'new'; s.textContent = 'Neuer Rekord!'; rec.append(s); }
+    else rec.textContent = `Dein Rekord: ${fmt[game](r.best)}`;
+    $('#end').hidden = false;
+    chime([72, 76, 79, 84, 88], .1, .16);
+    $('#again').focus();
+  }
+  $('#go').addEventListener('click', start);
+  $('#back').addEventListener('click', home);
+  $('#again').addEventListener('click', () => { stop(); start(); });
+  $('#toHome').addEventListener('click', home);
+  $('#resume').addEventListener('click', () => { paused = false; last = performance.now(); $('#pause').hidden = true; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && running && (current === 'schneeball' || current === 'iglu') && !paused) {
+      paused = true; keys.left = keys.right = false;
+      $('#pause').hidden = false;
+      $('#resume').focus();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#pause').hidden) $('#resume').click();
+  });
+
+  /* ---------- Schneeballschlacht ---------- */
+  const field = $('#field'), sayEl = $('#say'), timebar = $('#timebar');
+  const holes = [];
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'hole'; b.setAttribute('aria-label', `Schneehaufen ${i + 1}`);
+    b.innerHTML = '<span class="who"><img alt=""></span><span class="splash"><b></b></span>';
+    field.append(b);
+    const h = { el: b, img: b.querySelector('img'), splash: b.querySelector('.splash'), kind: null, life: 0, cool: 0, hit: false, label: `Schneehaufen ${i + 1}` };
+    b.addEventListener('click', () => whack(h));
+    holes.push(h);
+  }
+  const SRC = { grinch: 'img/grinch.jpg', flocke: 'img/flocke.jpg' };
+  let sb = null;
+  function startSchnee() {
+    sb = { elapsed: 0, next: .4, score: 0 };
+    holes.forEach(h => { h.kind = null; h.life = 0; h.cool = 0; h.hit = false; h.el.classList.remove('up'); h.el.setAttribute('aria-label', h.label); });
+    sayEl.textContent = '';
+    timebar.style.transform = 'scaleX(1)';
+    showScore();
+    loop(stepSchnee);
+  }
+  const showScore = () => { stat.innerHTML = '<small>Treffer</small>'; stat.append(String(sb.score)); };
+  function stepSchnee(dt) {
+    if (!dt) return;
+    sb.elapsed += dt * 1000;
+    const left = Math.max(0, 1 - sb.elapsed / Schneeball.DURATION);
+    timebar.style.transform = `scaleX(${left})`;
+    holes.forEach(h => {
+      if (h.cool > 0) h.cool -= dt;
+      if (h.kind) { h.life -= dt; if (h.life <= 0) hide(h); }
+    });
+    if (sb.elapsed >= Schneeball.DURATION) {
+      holes.forEach(hide);
+      finish('schneeball', sb.score, fmt.schneeball(sb.score));
+      return;
+    }
+    sb.next -= dt;
+    if (sb.next <= 0) {
+      const delay = Schneeball.spawnDelay(sb.elapsed);
+      sb.next = delay / 1000;
+      const free = holes.filter(h => !h.kind && h.cool <= 0);
+      if (free.length) {
+        const h = free[Math.floor(Math.random() * free.length)];
+        h.kind = Schneeball.pickKind(Math.random());
+        h.hit = false; h.life = delay * 1.6 / 1000;
+        h.img.src = SRC[h.kind];
+        h.el.classList.add('up');
+        h.el.setAttribute('aria-label', h.kind === 'grinch' ? 'Grinch! Treffen!' : 'Flocke, nicht treffen');
+      }
+    }
+  }
+  function hide(h) {
+    h.kind = null; h.life = 0; h.cool = .3;
+    h.el.classList.remove('up'); h.el.setAttribute('aria-label', h.label);
+  }
+  function whack(h) {
+    if (!running || paused || current !== 'schneeball' || !h.kind || h.hit) return;
+    const r = Schneeball.hit(sb.score, h.kind);
+    sb.score = r.score; h.hit = true; h.life = Math.min(h.life, .25);
+    showScore();
+    const ouch = r.delta < 0;
+    h.splash.classList.toggle('ouch', ouch);
+    h.splash.querySelector('b').textContent = ouch ? 'Aua!' : 'Platsch!';
+    h.splash.classList.remove('on'); void h.splash.offsetWidth; h.splash.classList.add('on');
+    if (ouch) { sayEl.textContent = 'Aua, ich bin\'s doch!'; chime([62, 57], .14, .14, 'triangle'); }
+    else { sayEl.textContent = ''; chime([84, 91], .05, .12); }
+  }
+
+  /* ---------- Iglu bauen ---------- */
+  const canvas = $('#iglu canvas'), ctx = canvas.getContext('2d');
+  const bearImg = new Image(); bearImg.src = 'img/flocke.jpg';
+  const keys = { left: false, right: false };
+  let ig = null, W = 0, H = 0, dpr = 1;
+  const flakes = Array.from({ length: 40 }, (_, i) => ({ x: (i * 0.618) % 1, y: (i * 0.377) % 1, r: 1 + (i % 3) }));
+  function sizeCanvas() {
+    if ($('#iglu').hidden) return;
+    const wrap = $('#iglu');
+    const top = canvas.getBoundingClientRect().top + window.scrollY;
+    const availH = Math.max(260, window.innerHeight - Math.min(top, 170) - 70);
+    const w = Math.min(wrap.clientWidth, 560, availH * 1.3);
+    const h = Math.min(w * 1.4, availH);
+    dpr = window.devicePixelRatio || 1;
+    canvas.style.width = Math.round(w) + 'px'; canvas.style.height = Math.round(h) + 'px';
+    canvas.width = Math.round(Math.round(w) * dpr); canvas.height = Math.round(Math.round(h) * dpr);
+    W = Math.round(w); H = Math.round(h);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (ig) { clampBear(); drawIglu(); }
+  }
+  window.addEventListener('resize', sizeCanvas);
+  const geo = () => {
+    const gy = H * .9, bd = Math.min(W * .22, H * .2), item = Math.min(W, H) * .085;
+    return { gy, bd, bearW: bd / W, item, itemW: item / W, catchY: (gy - bd * .95) / H };
+  };
+  function clampBear() { const { bearW } = geo(); ig.x = Math.min(1 - bearW / 2, Math.max(bearW / 2, ig.x)); ig.target = Math.min(1 - bearW / 2, Math.max(bearW / 2, ig.target)); }
+  function startIglu() {
+    ig = { x: .5, target: .5, blocks: 0, items: [], pops: [], t: 0, next: .6 };
+    sizeCanvas();
+    showTime();
+    canvas.focus({ preventScroll: true });
+    loop(stepIglu);
+  }
+  const showTime = () => { stat.innerHTML = '<small>Zeit</small>'; stat.append(num(ig.t.toFixed(1)) + ' s'); };
+  function stepIglu(dt) {
+    if (dt) {
+      ig.t += dt;
+      const g = geo();
+      const speed = 1.3;
+      if (keys.left) ig.target = ig.x - .15;
+      if (keys.right) ig.target = ig.x + .15;
+      clampBear();
+      const d = ig.target - ig.x;
+      ig.x += Math.sign(d) * Math.min(Math.abs(d), speed * dt);
+      ig.next -= dt;
+      if (ig.next <= 0) {
+        ig.next = .75 + Math.random() * .35;
+        ig.items.push({ x: .08 + Math.random() * .84, y: -.06, kind: Math.random() < .22 ? 'grinch' : 'block', vy: .3 + Math.random() * .08, done: false });
+      }
+      ig.items.forEach(it => {
+        const prev = it.y; it.y += it.vy * dt;
+        if (!it.done && prev < g.catchY && it.y >= g.catchY) {
+          if (Iglu.caught(ig.x, g.bearW, it.x, g.itemW)) {
+            it.done = true; it.gone = true;
+            const before = ig.blocks;
+            ig.blocks = Iglu.apply(ig.blocks, it.kind);
+            if (it.kind === 'block') { ig.pops.push({ x: it.x, y: g.catchY, text: '+1', color: '#1f5a2c', t: 0 }); tone(72 + ig.blocks % 12, 0, .3, .13); }
+            else { ig.pops.push({ x: it.x, y: g.catchY, text: before ? 'Oh nein!' : 'Puh!', color: '#c8202a', t: 0 }); chime([55, 52], .1, .13, 'triangle'); }
+          } else it.done = true;
+        }
+      });
+      ig.items = ig.items.filter(it => !it.gone && it.y < 1.1);
+      ig.pops.forEach(p => { p.t += dt; });
+      ig.pops = ig.pops.filter(p => p.t < .9);
+      showTime();
+    }
+    drawIglu();
+    if (ig.blocks >= Iglu.GOAL) {
+      const secs = Math.round(ig.t * 10) / 10;
+      finish('iglu', secs, `Iglu fertig in ${fmt.iglu(secs)}!`);
+    }
+  }
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  function drawIglu() {
+    if (!W) return;
+    const g = geo();
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#9fd0ef'); sky.addColorStop(1, '#e9f5fc');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffffcc';
+    flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, ((f.y + (reduced ? 0 : ig.t * .03 * f.r)) % 1) * g.gy, f.r, 0, 7); ctx.fill(); });
+    // Boden
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(0, g.gy - 8); ctx.quadraticCurveTo(W / 2, g.gy - 22, W, g.gy - 8); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    // Iglu: Reihen von unten nach oben
+    const rows = Iglu.rows(ig.blocks), bw = Math.min(W * .7, H * .8) / 6, bh = bw * .62;
+    Iglu.ROWS.forEach((n, i) => {
+      const y = g.gy - 12 - bh * (i + 1), x0 = W / 2 - n * bw / 2;
+      for (let k = 0; k < n; k++) {
+        rr(x0 + k * bw + 1.5, y + 1.5, bw - 3, bh - 3, bh * .3);
+        if (k < rows[i]) { ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#7fb0d6'; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.stroke(); }
+        else { ctx.strokeStyle = '#7fb0d688'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); }
+      }
+    });
+    if (ig.blocks >= Iglu.GOAL) { // Tür mit Licht
+      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(W / 2, g.gy - 12, bw * .55, bh * 1.4, 0, Math.PI, 0); ctx.fill();
+    }
+    // Zähler
+    ctx.fillStyle = '#1f5a2c'; ctx.font = `800 ${Math.round(H * .055)}px "Baloo 2", sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText(`${ig.blocks} / ${Iglu.GOAL}`, 12, H * .07);
+    // fallende Sachen
+    ig.items.forEach(it => {
+      const x = it.x * W, y = it.y * H, s = g.item;
+      if (it.kind === 'block') {
+        rr(x - s / 2, y - s * .35, s, s * .7, s * .18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#7fb0d6'; ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(x, y, s * .45, 0, 7); ctx.fillStyle = '#56a82e'; ctx.fill(); ctx.strokeStyle = '#1f5a2c'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#1f5a2c';
+        ctx.beginPath(); ctx.arc(x - s * .15, y - s * .05, s * .07, 0, 7); ctx.arc(x + s * .15, y - s * .05, s * .07, 0, 7); ctx.fill();
+        ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - s * .28, y - s * .25); ctx.lineTo(x - s * .05, y - s * .15); ctx.moveTo(x + s * .28, y - s * .25); ctx.lineTo(x + s * .05, y - s * .15); ctx.stroke();
+      }
+    });
+    // Flocke
+    const bx = ig.x * W, by = g.gy - g.bd * .45, r = g.bd / 2;
+    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+    if (bearImg.complete && bearImg.naturalWidth) ctx.drawImage(bearImg, 70, 0, 300, 300, bx - r, by - r, r * 2, r * 2);
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.strokeStyle = '#d4a640'; ctx.lineWidth = 4; ctx.stroke();
+    // +1 / Oh nein!
+    ctx.textAlign = 'center'; ctx.font = `${Math.round(H * .06)}px "Gochi Hand", cursive`;
+    ig.pops.forEach(p => { ctx.globalAlpha = 1 - p.t / .9; ctx.fillStyle = p.color; ctx.fillText(p.text, p.x * W, p.y * H - (reduced ? 0 : p.t * 40)); });
+    ctx.globalAlpha = 1;
+  }
+  function pointTo(e) {
+    const r = canvas.getBoundingClientRect();
+    ig.target = (e.clientX - r.left) / r.width; clampBear();
+  }
+  let dragging = false;
+  canvas.addEventListener('pointerdown', e => { if (!running || !ig) return; dragging = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} pointTo(e); });
+  canvas.addEventListener('pointermove', e => { if (dragging && running) pointTo(e); });
+  ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { dragging = false; }));
+  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', a: 'left', d: 'right' };
+  window.addEventListener('keydown', e => {
+    if (current !== 'iglu' || !running || !KEYMAP[e.key]) return;
+    e.preventDefault(); keys[KEYMAP[e.key]] = true;
+  });
+  window.addEventListener('keyup', e => { if (KEYMAP[e.key]) { keys[KEYMAP[e.key]] = false; if (ig) ig.target = ig.x; } });
+
+  /* ---------- Comic-Memory ---------- */
+  const LABEL = { flocke: 'Flocke', grinch: 'Grinch', christkind: 'Christkind', iglu: 'Iglu', familie: 'Tante Bärbel und Onkel Michl', geschenk: 'Geschenk' };
+  const PAW = '<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="#56a82e" stroke="#1f5a2c" stroke-width="2"><ellipse cx="30" cy="40" rx="14" ry="12"/><ellipse cx="13" cy="25" rx="6" ry="7.5"/><ellipse cx="23" cy="14" rx="6" ry="7.5"/><ellipse cx="37" cy="14" rx="6" ry="7.5"/><ellipse cx="47" cy="25" rx="6" ry="7.5"/></g></svg>';
+  const cardsEl = $('#cards');
+  let mem = null, cardEls = [];
+  function startMemory() {
+    mem = Memory.newGame(Math.random);
+    cardsEl.textContent = '';
+    cardEls = mem.cards.map((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'card';
+      b.innerHTML = `<span class="in"><span class="face backside">${PAW}</span><span class="face front"><img src="img/${c.id}.jpg" alt=""></span></span>`;
+      b.addEventListener('click', () => flipCard(i));
+      cardsEl.append(b);
+      return b;
+    });
+    renderCards();
+  }
+  function renderCards() {
+    mem.cards.forEach((c, i) => {
+      const b = cardEls[i], shown = c.open || c.done;
+      b.classList.toggle('open', shown); b.classList.toggle('done', c.done);
+      b.setAttribute('aria-label', shown ? LABEL[c.id] + (c.done ? ', gefunden' : '') : `Karte ${i + 1}, verdeckt`);
+    });
+    stat.innerHTML = '<small>Züge</small><span id="moves"></span>';
+    $('#moves').textContent = mem.moves;
+  }
+  function flipCard(i) {
+    if (!running || current !== 'memory') return;
+    const r = Memory.flip(mem, i);
+    if (r === 'ignored') return;
+    renderCards();
+    if (r === 'first') tone(88, 0, .15, .08);
+    else if (r === 'match') {
+      chime([76, 81, 88], .07, .14);
+      if (Memory.won(mem)) later(() => finish('memory', mem.moves, `Geschafft in ${mem.moves} ${mem.moves === 1 ? 'Zug' : 'Zügen'}!`), 700);
+    } else if (r === 'miss') {
+      tone(64, 0, .25, .08, 'triangle');
+      later(() => { Memory.cover(mem); renderCards(); }, 1000);
+    }
+  }
+})();
