@@ -40,20 +40,49 @@ async function run(browser, viewport, label) {
   check(await page.getAttribute('button[data-player="anton"]', 'aria-pressed') === 'true', `${label}: Anton gewählt`);
   check(await page.evaluate(() => localStorage.getItem('spiele:spieler')) === 'anton', `${label}: Spieler gemerkt`);
 
-  // Memory: 12 Karten
+  // Memory: Level 1 mit 4x4, dann mehr Karten, bis die Herzen weg sind
   await page.click('button[data-game="memory"]');
   await page.click('#go');
   const cards = page.locator('#memory .card');
   await cards.first().waitFor();
-  check(await cards.count() === 12, `${label}: 12 Memory-Karten`);
-  let visible = 0; for (let i = 0; i < 12; i++) if (await cards.nth(i).isVisible()) visible++;
-  check(visible === 12, `${label}: alle Karten sichtbar`);
+  check(await cards.count() === 16, `${label}: Level 1 hat 16 Memory-Karten`);
+  const hearts = () => page.locator('#hearts i:not(.gone)').count();
+  check(await page.locator('#level').innerText() === '1' && await hearts() === 5, `${label}: Level 1 mit 5 Herzen`);
+  const srcs = () => page.$$eval('#memory .card img', imgs => imgs.map(i => i.getAttribute('src')));
+  const cardsInView = () => page.$$eval('#memory .card', cs => cs.every(c => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
+  check(await cardsInView(), `${label}: alle 16 Karten ohne Scrollen sichtbar`);
   await cards.nth(0).click(); await cards.nth(0).click(); // Doppeltippen
-  check(await page.locator('#moves').innerText() === '0', `${label}: Doppeltippen zählt keinen Zug`);
-  await cards.nth(1).click();
-  check(await page.locator('#moves').innerText() === '1', `${label}: ein Zug nach zwei Karten`);
+  check(await page.locator('#memory .card.open').count() === 1, `${label}: Doppeltippen deckt nichts zu`);
+  await page.waitForTimeout(50);
+  // Paare über die Bildquellen lösen, Level für Level
+  for (const [n, size] of [[1, 20], [2, 24], [3, 30], [4, 36]]) {
+    const s = await srcs(); const done = new Set();
+    for (let i = 0; i < s.length; i++) {
+      if (done.has(i) || await cards.nth(i).evaluate(c => c.classList.contains('done'))) continue;
+      const j = s.findIndex((x, k) => k !== i && x === s[i]);
+      if (!(await cards.nth(i).evaluate(c => c.classList.contains('open')))) await cards.nth(i).click();
+      await cards.nth(j).click(); done.add(i); done.add(j);
+    }
+    await page.waitForSelector('#levelup:not([hidden])');
+    await page.waitForFunction(lvl => document.querySelector('#level') && document.querySelector('#level').textContent === String(lvl), n + 1, { timeout: 5000 });
+    check(await cards.count() === size, `${label}: Level ${n + 1} hat ${size} Karten`);
+  }
+  check(await cardsInView(), `${label}: alle 36 Karten ohne Scrollen sichtbar`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-memory.png` });
-  await page.click('#back');
+  // zwei neue falsche Karten kosten nichts, eine schon gesehene schon
+  const s5 = await srcs();
+  const a = 0, b = s5.findIndex(x => x !== s5[0]), c = s5.findIndex((x, k) => k !== a && k !== b && x !== s5[a] && x !== s5[b] && s5.indexOf(x) === k);
+  await cards.nth(a).click(); await cards.nth(b).click();
+  await page.waitForTimeout(1150);
+  check(await hearts() === 5, `${label}: neue Karten daneben kosten kein Herz`);
+  await cards.nth(c).click(); await cards.nth(b).click();
+  await page.waitForTimeout(1150);
+  check(await hearts() === 4, `${label}: schon gesehene Karte kostet ein Herz`);
+  for (let k = 0; k < 4; k++) { await cards.nth(c).click(); await cards.nth(b).click(); await page.waitForTimeout(1100); }
+  await page.waitForSelector('#end:not([hidden])', { timeout: 3000 });
+  check(/Level 5/.test(await page.locator('#endScore').innerText()), `${label}: Spielende nach dem letzten Herz zeigt Level 5`);
+  await page.click('#toHome');
+  check(/Rekord: Level 5/.test(await page.locator('button[data-game="memory"]').innerText()), `${label}: Memory-Rekord auf Kachel`);
 
   // Schneeball: Haufen antippen
   await page.click('button[data-game="schneeball"]');
@@ -101,10 +130,10 @@ async function run(browser, viewport, label) {
   await page.click('#back');
 
   // Rekord erscheint auf Kachel
-  await page.evaluate(() => Core.saveScore(Core.safeStore(window), 'memory', 'anton', 9, 'low'));
+  await page.evaluate(() => Core.saveScore(Core.safeStore(window), 'memory-level', 'anton', 7, 'high'));
   await page.reload();
   await page.waitForLoadState('load');
-  check(/9 Züge/.test(await page.locator('button[data-game="memory"]').innerText()), `${label}: Rekord auf Kachel`);
+  check(/Level 7/.test(await page.locator('button[data-game="memory"]').innerText()), `${label}: Rekord auf Kachel`);
   check(await page.getAttribute('button[data-player="anton"]', 'aria-pressed') === 'true', `${label}: Spieler nach Neuladen gemerkt`);
 
   // Geheimnis-Seite verlinkt die Spielecke
