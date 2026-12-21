@@ -97,16 +97,25 @@
     stat.textContent = '';
     ['schneeball', 'schnee3d', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
     $('#introImg').src = INTRO[game][0];
-    let intro = INTRO[game][1];
-    // in 3D wird gewischt statt gezogen; ohne WebGL (2D-Rückfall) bleibt der alte Text
-    if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) intro = 'Tippen = werfen. Wischen = ausweichen, nach unten = ducken. Am Computer: Leertaste und Pfeiltasten. Triff den Grinch, aber nicht Flocke!';
-    $('#introText').textContent = intro;
+    const setIntro = () => {
+      let intro = INTRO[game][1];
+      // in 3D wird gewischt statt gezogen; ohne WebGL (2D-Rückfall) bleibt der alte Text
+      if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) intro = 'Tippen = werfen. Wischen = ausweichen, nach unten = ducken. Am Computer: Leertaste und Pfeiltasten. Triff den Grinch, aber nicht Flocke!';
+      $('#introText').textContent = intro;
+    };
+    setIntro();
+    // Modul lädt erst nach dem Intro fertig → Text nachziehen
+    if (game === 'schneeball' && !window.Schnee3D && !window.Schnee3DFailed) {
+      const upd = () => { document.removeEventListener('schnee3d:ready', upd); if (current === game && !$('#intro').hidden) setIntro(); };
+      document.addEventListener('schnee3d:ready', upd);
+    }
     $('#intro').hidden = false;
     window.scrollTo(0, 0);
     $('#go').focus();
   }
   function start() {
     $('#intro').hidden = true; $('#end').hidden = true;
+    if (current === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();   // iOS: Ton in der Berührung wecken
     $('#' + current).hidden = false;
     running = true; paused = false; session++;
     ({ schneeball: startSchnee, iglu: startIglu, memory: startMemory })[current]();

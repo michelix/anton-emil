@@ -253,6 +253,24 @@ async function schnee3d(page, viewport, label) {
 }
 
 // 3D-Modul lädt langsam: Hinweis, Pause greift auch dann; kaputtes Modul → sofort 2D
+// Hängende .glb-Downloads (> 4 s): 3D startet trotzdem, mit Code-Figuren (nicht 2D)
+async function slowModels(browser, viewport, label) {
+  const page = await browser.newPage({ viewport });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.route('**/models/*.glb', async route => { await sleep(9000); try { await route.continue(); } catch (_) {} });
+  await page.goto(URL, { waitUntil: 'commit' });
+  await page.waitForFunction(() => document.readyState !== 'loading');
+  await page.click('button[data-player="anton"]');
+  await page.click('button[data-game="schneeball"]');
+  await page.click('#go');
+  check(await until(page, () => window.Schnee3D && Schnee3D._state, null, 8000), `${label}: 3D startet trotz hängender Figuren`);
+  check(await page.locator('#schneeball').isHidden() && await page.locator('#schnee3d canvas').count() === 1, `${label}: kein 2D-Rückfall`);
+  check((await st(page)).models === false, `${label}: Code-Figuren statt Blender-Figuren`);
+  check(errors.length === 0, `${label}: keine Seitenfehler ${errors.join(' | ')}`);
+  await page.close();
+}
+
 async function slowModule(browser, viewport, label) {
   let page = await browser.newPage({ viewport });
   await page.route('**/spiele/schnee3d.js', async route => { await sleep(2500); await route.continue(); });
@@ -416,6 +434,7 @@ async function run(browser, viewport, label) {
     await run(browser, { width: 1200, height: 900 }, 'desktop');
     await fallback(browser, { width: 390, height: 844 }, 'handy ohne WebGL');
     await slowModule(browser, { width: 390, height: 844 }, 'handy langsames Modul');
+    await slowModels(browser, { width: 390, height: 844 }, 'handy hängende Figuren');
   } catch (e) {
     console.log('FAIL ' + (e && e.message || e)); failures++;
   } finally {

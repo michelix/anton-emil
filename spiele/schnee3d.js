@@ -38,25 +38,37 @@ const SOUND_MAP = {
   treffer: ['treffer', 0.9, 1], boden: ['boden', 0.8, 1], gold: ['gold', 0.9, 1], funkel: ['gold', 0.5, 1.25],
   aua: ['aua', 0.9, 1], splat: ['treffer', 0.9, 0.7], schritt: ['schritt', 0.8, 1], knapp: ['knapp', 0.8, 1], welle: ['welle', 0.8, 1]
 };
+// iOS: der AudioContext muss in der Berührung selbst (Start-Knopf) entstehen oder weiterlaufen; ui.js ruft warmUp() dort auf
+let preAc = null;
+function warmUp() {
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  try {
+    if (!preAc || preAc.state === 'closed') preAc = new C();
+    if (preAc.state !== 'running') preAc.resume().catch(() => {});
+  } catch (_) {}
+}
 function createSound(muted) {
   const C = window.AudioContext || window.webkitAudioContext;
   const none = () => {};
   const dummy = { unlock: none, setMuted: none, pause: none, close: none, play: none, state: 'none' };
   if (!C) return dummy;
   let ac;
-  try { ac = new C(); } catch (_) { return dummy; }
+  try { if (preAc && preAc.state !== 'closed') { ac = preAc; preAc = null; } else ac = new C(); } catch (_) { return dummy; }
   const master = ac.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(ac.destination);
   const buffers = {};
-  let loading = false, closed = false, isMuted = !!muted;
-  // Erst nach der ersten Berührung laden (iOS-Autoplay) und nur einmal
+  const inflight = {}, tries = {};
+  let closed = false, isMuted = !!muted;
+  // Erst nach der ersten Berührung laden (iOS-Autoplay); jedes Geräusch nur einmal, bei Fehler ein zweiter Versuch
   function load() {
-    if (loading) return; loading = true;
     SOUND_FILES.forEach(n => {
+      if (buffers[n] || inflight[n] || (tries[n] || 0) >= 2) return;
+      inflight[n] = true; tries[n] = (tries[n] || 0) + 1;
       fetch(new URL(`../sounds/${n}.mp3`, import.meta.url))
         .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no)))
-        .then(b => { buffers[n] = b; })
-        .catch(() => {});   // fehlt ein Geräusch, bleibt es still
+        .then(b => { buffers[n] = b; inflight[n] = false; })
+        .catch(() => { inflight[n] = false; });   // fehlt ein Geräusch, bleibt es still
     });
   }
   function play(name, o = {}) {
@@ -69,7 +81,7 @@ function createSound(muted) {
     src.connect(g); g.connect(master); src.start();
   }
   return {
-    unlock() { if (closed) return; load(); if (ac.state === 'suspended') ac.resume().catch(() => {}); },
+    unlock() { if (closed) return; load(); if (ac.state !== 'running') ac.resume().catch(() => {}); },
     setMuted(on) { isMuted = !!on; master.gain.setTargetAtTime(on ? 0 : 0.5, ac.currentTime, 0.02); },
     play,
     pause(on) { if (ac.state !== 'closed') (on ? ac.suspend() : ac.resume()).catch(() => {}); },
@@ -122,6 +134,7 @@ function createGame(opts, renderer) {
   let alive = true, paused = false, raf = 0, last = 0, looping = false;
   let t = 0, ms = 0, phase = 'intro', introT = 0;
   let sc = { score: 0, streak: 0, golden: false };
+  let hintT0 = -1;    // Beginn der Spielphase: ab dann zählt HINT_SECS
   let calm = false;   // nur für Tests: Grinche werfen nicht von selbst
   let spawnN = 0, nextSpawn = 400, waveIdx = -1, sledNext = Infinity;
   let throwT = -1, snowedUntil = -1, shakeUntil = -1, bannerUntil = -1, overAt = -1, ended = false, warned = false;
@@ -134,7 +147,7 @@ function createGame(opts, renderer) {
   const aimSpot = () => (moveTo >= 0 ? moveTo : spot);
   // Landeschatten der Grinch-Bälle: ein Ring am Boden, eine Geometrie und ein Material für alle
   const ringGeo = new THREE.RingGeometry(0.42, 0.85, 32).rotateX(-Math.PI / 2);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x3a1450, transparent: true, opacity: 0.25, depthWrite: false });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x3a1450, transparent: true, opacity: 0.4, depthWrite: false, depthTest: false });
   const sound = createSound(isMuted());
   sound.unlock();
 
@@ -312,7 +325,7 @@ function createGame(opts, renderer) {
     const to = { x: L.SPOTS[targetSpot], y: HEAD_Y, z: ks.z };
     const mesh = makeSnowball(THREE, 'enemy'); scene.add(mesh);
     const ring = new THREE.Mesh(ringGeo, ringMat.clone()); ring.name = 'landeschatten';
-    ring.position.set(to.x, Math.max(0, world.groundY(to.x, to.z)) + 0.03, to.z); ring.scale.setScalar(0.3); ring.renderOrder = 1; scene.add(ring); dbg.rings++;
+    ring.position.set(to.x, Math.max(0, world.groundY(to.x, to.z)) + 0.03, to.z); ring.scale.setScalar(0.5); ring.renderOrder = 10; scene.add(ring); dbg.rings++;
     const v = L.lob(from, to, ENEMY_FLIGHT);
     balls.push({ mesh, ring, targetSpot, resolved: false, kind: 'enemy', p: { x: from.x, y: from.y, z: from.z }, v, prev: { x: from.x, y: from.y, z: from.z }, age: 0, r: mesh.userData.radius });
     mesh.position.copy(from);
@@ -402,6 +415,7 @@ function createGame(opts, renderer) {
     if (g === 'tap') tap(p.sx, p.sy); else gesture(g);
   }
   function onCancel() { ptr = null; }
+  function onGesture() { if (!paused) sound.unlock(); }   // iOS entsperrt Ton erst bei touchend/click zuverlässig
   const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'up' };
   function onKey(e) {
     const dir = ARROWS[e.key];
@@ -426,6 +440,7 @@ function createGame(opts, renderer) {
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
+  ['pointerup', 'touchend', 'click'].forEach(ev => canvas.addEventListener(ev, onGesture));
   canvas.addEventListener('pointercancel', onCancel);
   canvas.addEventListener('keydown', onKey);
   canvas.addEventListener('webglcontextlost', onLost);
@@ -443,7 +458,7 @@ function createGame(opts, renderer) {
       if (b.kind === 'enemy') {
         if (b.ring) {           // Landeschatten wächst und wird dunkler, je näher der Ball kommt
           const k = Math.min(1, b.age / ENEMY_FLIGHT);
-          b.ring.scale.setScalar(0.3 + 0.8 * k); b.ring.material.opacity = 0.25 + 0.5 * k;
+          b.ring.scale.setScalar(0.5 + 1.1 * k); b.ring.material.opacity = (0.45 + 0.4 * k) * (0.8 + 0.2 * Math.sin(b.age * 16));   // wächst, wird dunkler und pulsiert; ohne Tiefentest, damit er nicht unter dem Kind verschwindet
         }
         if (!b.resolved && b.age >= ENEMY_FLIGHT) {
           b.resolved = true;
@@ -526,7 +541,7 @@ function createGame(opts, renderer) {
       introT += dt;
       if (introT >= INTRO) {
         phase = 'play';
-        banner('Los!', 1.2, 'big');
+        banner('Los!', 1.2, 'big'); hintT0 = t;
       }
     } else if (phase === 'play') {
       ms += dt * 1000;
@@ -571,7 +586,7 @@ function createGame(opts, renderer) {
     if (t < shakeUntil) { const k = (shakeUntil - t) / 0.35; camera.position.x += Math.sin(t * 61) * 0.06 * k; camera.position.y += Math.sin(t * 47) * 0.05 * k; }
     // Texte
     for (let i = pops.length - 1; i >= 0; i--) if (t - pops[i].born > 1) { pops[i].el.remove(); pops.splice(i, 1); }
-    if (hud.hint && t >= HINT_SECS) hud.hint.classList.remove('show');
+    if (hud.hint && phase === 'play' && hintT0 >= 0 && t - hintT0 >= HINT_SECS) hud.hint.classList.remove('show');
     if (hud.banner && bannerUntil >= 0 && t > bannerUntil) { hud.banner.classList.remove('show'); bannerUntil = -1; }
     if (hud.snow && snowedUntil >= 0 && t > snowedUntil) { hud.snow.classList.remove('on'); snowedUntil = -1; }
     updateHud();
@@ -630,6 +645,7 @@ function createGame(opts, renderer) {
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
+    ['pointerup', 'touchend', 'click'].forEach(ev => canvas.removeEventListener(ev, onGesture));
     canvas.removeEventListener('pointercancel', onCancel);
     canvas.removeEventListener('keydown', onKey);
     canvas.removeEventListener('webglcontextlost', onLost);
@@ -688,10 +704,15 @@ function stop() {
 function pause(on) { if (game) game.pause(on); }
 
 // Figuren laden, bevor das Spiel startbar ist (ui.js zeigt so lange „Gleich geht's los…“); null = Code-Figuren
-const models = await loadModels(THREE);
+// Hängt der Download (> 4 s), starten wir trotzdem mit Code-Figuren statt gar nicht (ui.js gibt nach 6 s auf)
+const MODEL_WAIT_MS = 4000;
+const models = await Promise.race([
+  loadModels(THREE),
+  new Promise(res => setTimeout(() => { console.warn('Schnee3D: Figuren laden zu langsam, nehme Code-Figuren'); res(null); }, MODEL_WAIT_MS))
+]);
 
 window.Schnee3D = {
-  supported, start, stop, pause,
+  supported, start, stop, pause, warmUp,
   get _frames() { return dbg.frames; },
   get _loops() { return dbg.loops; },
   get _disposed() { return dbg.disposed; },

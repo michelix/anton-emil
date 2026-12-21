@@ -269,8 +269,8 @@ export function createWorld(THREE, opts = {}) {
   // Licht: kaltes Mondlicht + Himmel, warmes Iglu-Licht und warmes Füll-Licht von vorn
   scene.add(new THREE.HemisphereLight(0x9cb6ff, 0x24326a, 1.35));
   const moonLight = new THREE.DirectionalLight(0xc4d6ff, 1.4); moonLight.position.set(-20, 30, -25); scene.add(moonLight);
-  const warmFill = new THREE.DirectionalLight(0xffc68a, 0.7); warmFill.position.set(6, 6, 12); scene.add(warmFill);
-  const iglooLight = new THREE.PointLight(0xffa040, 90, 22, 1.6); iglooLight.position.set(iglooPos.x + 1, 1.8, iglooPos.z + 4); scene.add(iglooLight);
+  const warmFill = new THREE.DirectionalLight(0xffc68a, 0.12); warmFill.position.set(6, 6, 12); scene.add(warmFill);
+  const iglooLight = new THREE.PointLight(0xffa040, 14, 10, 1.8); iglooLight.position.set(iglooPos.x + 1, 1.8, iglooPos.z + 4); scene.add(iglooLight);
 
   // Kamera hinter dem Kind
   // Kind steht hinter der Mauer an der mittleren von 3 Stellen (x kommt im Spiel aus Schnee3DLogic.SPOTS)
