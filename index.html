@@ -195,7 +195,7 @@ function tick(t){
 requestAnimationFrame(tick);
 
 /* ---------- Ton: Spieluhr ---------- */
-let ac = null, master = null, music = true, timer = null;
+let ac = null, master = null, music = true;
 const hz = m => 440*Math.pow(2,(m-69)/12);
 function audio(){
   if(ac) return ac;
@@ -214,21 +214,10 @@ function tone(m, t, dur=1.6, vol=.18, type='sine'){
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
   o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05);
 }
-/* geheimnisvolle Melodie in d-Moll, eigene Komposition */
-const MEL = [74,77,81,86,84,81,77,76, 74,77,81,84,82,81,79,81, 70,74,77,82,81,77,74,72, 69,73,76,81,79,76,73,76];
-const BASS = [50,50,46,45];
-let step = 0, next = 0;
-function loop(){
-  if(!ac) return;
-  while(next < ac.currentTime + .25){
-    if(music){
-      tone(MEL[step%32], next, 1.4, .14);
-      if(step%8===0) tone(BASS[(step/8|0)%4], next, 3, .12, 'triangle');
-    }
-    step++; next += .3;
-  }
-}
-function startMusic(){ if(!audio()) return; ac.resume(); next = ac.currentTime+.1; clearInterval(timer); timer = setInterval(loop, 60); }
+/* Hintergrundmusik: echte Instrumente als MP3 (musik/LICENSE.md) */
+const bgm = new Audio('musik/geheimnisvoll.mp3'); bgm.loop = true; bgm.volume = .6; bgm.preload = 'auto';
+function startMusic(){ if(!audio()) return; ac.resume(); if(music) bgm.play().catch(()=>{}); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else if(music && ac) bgm.play().catch(()=>{}); });
 function chime(seq, gap=.09, vol=.2){ if(!ac) return; const t = ac.currentTime; seq.forEach((m,i)=>tone(m, t+i*gap, 1.8, vol)); }
 
 /* ---------- Sprechblase ---------- */
@@ -242,7 +231,7 @@ function say(text){
 
 /* ---------- Knöpfe ---------- */
 const bSound = document.getElementById('btnSound');
-bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .55 : 0; });
+bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .55 : 0; if(music){ if(ac) bgm.play().catch(()=>{}); } else bgm.pause(); });
 
 const intro = [
   'Hallo Anton, hallo Emil! Ich bin Flocke, ein kleiner Eisbär.',
