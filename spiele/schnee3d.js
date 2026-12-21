@@ -30,96 +30,50 @@ function supported() {
   return glOk;
 }
 
-/* ---------- Töne: alles synthetisch mit WebAudio ---------- */
+/* ---------- Töne: echte CC0-Aufnahmen (Kenney, siehe sounds/LICENSE.md), als AudioBuffer ---------- */
+const SOUND_FILES = ['wurf', 'knapp', 'schritt', 'treffer', 'boden', 'gold', 'grinch', 'aua', 'welle'];
+// Ereignis → [Datei, Lautstärke, Tonhöhe]; Tonhöhe wird je Abspielen leicht gewürfelt
+const SOUND_MAP = {
+  wurf: ['wurf', 0.9, 1], grinchflug: ['wurf', 0.35, 0.75], grinch: ['grinch', 0.7, 1],
+  treffer: ['treffer', 0.9, 1], boden: ['boden', 0.8, 1], gold: ['gold', 0.9, 1], funkel: ['gold', 0.5, 1.25],
+  aua: ['aua', 0.9, 1], splat: ['treffer', 0.9, 0.7], schritt: ['schritt', 0.8, 1], knapp: ['knapp', 0.8, 1], welle: ['welle', 0.8, 1]
+};
 function createSound(muted) {
   const C = window.AudioContext || window.webkitAudioContext;
   const none = () => {};
-  const dummy = { unlock: none, setMuted: none, tick: none, pause: none, close: none, play: none, music: none };
+  const dummy = { unlock: none, setMuted: none, pause: none, close: none, play: none, state: 'none' };
   if (!C) return dummy;
   let ac;
   try { ac = new C(); } catch (_) { return dummy; }
-  const master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
-  const musicBus = ac.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
-  const noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-  { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const now = () => ac.currentTime;
-  function env(g, t, a, peak, d) {
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  const master = ac.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(ac.destination);
+  const buffers = {};
+  let loading = false, closed = false, isMuted = !!muted;
+  // Erst nach der ersten Berührung laden (iOS-Autoplay) und nur einmal
+  function load() {
+    if (loading) return; loading = true;
+    SOUND_FILES.forEach(n => {
+      fetch(new URL(`../sounds/${n}.mp3`, import.meta.url))
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no)))
+        .then(b => { buffers[n] = b; })
+        .catch(() => {});   // fehlt ein Geräusch, bleibt es still
+    });
   }
-  function osc(type, f0, f1, t, a, d, vol, dest = master) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
-    env(g, t, a, vol, d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + a + d + 0.05);
-    return o;
-  }
-  function noise(t, dur, vol, type, f0, f1, q = 1) {
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noiseBuf; f.type = type; f.Q.value = q;
-    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    env(g, t, dur * 0.3, vol, dur * 0.7); s.connect(f); f.connect(g); g.connect(master);
-    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
-  }
-  const bell = (m, t, vol = 0.14, d = 0.6) => { osc('sine', hz(m), hz(m), t, 0.005, d, vol); osc('sine', hz(m) * 2.76, hz(m) * 2.76, t, 0.005, d * 0.4, vol * 0.35); };
-  // Formant-Stimme: Sägezahn durch zwei Bandpässe (Vokal „ä“), für das Grinch-„Hähä“
-  function voice(t, f0, f1, dur, vol, formants) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    env(g, t, 0.02, vol, dur);
-    formants.forEach(([f, q, v]) => { const bp = ac.createBiquadFilter(), bg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; bg.gain.value = v; o.connect(bp); bp.connect(bg); bg.connect(g); });
-    g.connect(master); o.start(t); o.stop(t + dur + 0.08);
-  }
-  const SFX = {
-    whoosh(vol = 0.22) { noise(now(), 0.26, vol, 'bandpass', 350, 1900, 1.4); },
-    plopp(vol = 0.3) { const t = now(); noise(t, 0.12, vol, 'lowpass', 1400, 300); osc('sine', 260, 70, t, 0.005, 0.12, vol * 0.9); },
-    hit() { const t = now(); SFX.plopp(0.3); bell(96, t + 0.02, 0.12); bell(103, t + 0.09, 0.1); },
-    golden() { const t = now(); SFX.plopp(0.35); [91, 95, 98, 103, 107].forEach((m, i) => bell(m, t + 0.02 + i * 0.06, 0.1, 0.5)); },
-    sparkle() { const t = now(); [100, 96, 103, 98, 108].forEach((m, i) => bell(m, t + i * 0.05, 0.07, 0.35)); },
-    grinch() {        // „Hä-hä!“
-      const t = now(), F = [[750, 6, 1], [1750, 9, 0.6], [2600, 10, 0.25]];
-      [0, 0.2].forEach((d, i) => { noise(t + d, 0.05, 0.06, 'bandpass', 1600, 1500, 2); voice(t + d + 0.03, 260 - i * 40, 200 - i * 40, 0.15, 0.32, F); });
-    },
-    aua() {            // Flocke: hohes „Au-a!“
-      const t = now();
-      osc('triangle', 620, 980, t, 0.02, 0.16, 0.2); osc('triangle', 1050, 720, t + 0.2, 0.02, 0.22, 0.2);
-      osc('sine', 1240, 1960, t, 0.02, 0.16, 0.05); osc('sine', 2100, 1440, t + 0.2, 0.02, 0.22, 0.05);
-    },
-    splat() { const t = now(); noise(t, 0.35, 0.4, 'lowpass', 2200, 250); osc('sine', 180, 55, t, 0.005, 0.25, 0.3); },
-    wave(i) {          // Wellen-Gong mit Glöckchen
-      const t = now();
-      [0, 1, 2].forEach(k => osc('sine', 98 * (1 + k * 0.5) * (k === 2 ? 1.01 : 1), 98 * (1 + k * 0.5), t, 0.01, 1.6, 0.18 / (k + 1)));
-      [79, 83, 86, 91 + i].forEach((m, k) => bell(m, t + 0.05 + k * 0.09, 0.09, 0.5));
-    },
-    jingle() { const t = now(); noise(t, 0.08, 0.05, 'highpass', 6000, 7000, 1); bell(100 + Math.floor(Math.random() * 3), t, 0.035, 0.2); },
-    fanfare() {
-      const t = now();
-      [[72, 0], [76, 0.13], [79, 0.26], [84, 0.42]].forEach(([m, d]) => { osc('triangle', hz(m), hz(m), t + d, 0.01, 0.3, 0.16); osc('square', hz(m), hz(m), t + d, 0.01, 0.2, 0.03); });
-      [72, 76, 79, 84].forEach(m => osc('triangle', hz(m), hz(m), t + 0.62, 0.02, 1.1, 0.08));
-      [96, 100, 103].forEach((m, i) => bell(m, t + 0.62 + i * 0.07, 0.07, 0.6));
-    }
-  };
-  // leise Musik: kleine fröhliche Melodie, wird pro Frame ein Stück im Voraus geplant (friert in der Pause mit ein)
-  const MEL = [74, 0, 78, 81, 79, 0, 76, 0, 74, 76, 78, 0, 71, 0, 0, 0, 74, 0, 78, 81, 83, 0, 81, 79, 78, 0, 76, 0, 74, 0, 0, 0];
-  const BAS = [50, 57, 50, 57, 47, 54, 47, 54, 43, 50, 43, 50, 45, 52, 45, 52];
-  let music = false, step = 0, nextAt = 0, tempo = 0.19;
-  function tick() {
-    if (!music || ac.state !== 'running') return;
-    if (nextAt < now()) nextAt = now() + 0.05;
-    while (nextAt < now() + 0.25) {
-      const m = MEL[step % MEL.length];
-      if (m) osc('triangle', hz(m), hz(m), nextAt, 0.01, tempo * 1.6, 0.05, musicBus);
-      if (step % 2 === 0) { const b = BAS[(step / 2) % BAS.length]; osc('sine', hz(b), hz(b), nextAt, 0.01, tempo * 1.8, 0.07, musicBus); }
-      step++; nextAt += tempo;
-    }
+  function play(name, o = {}) {
+    const m = SOUND_MAP[name];
+    if (!m || isMuted || closed || ac.state !== 'running' || !buffers[m[0]]) return;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buffers[m[0]];
+    src.playbackRate.value = (o.rate || m[2]) * (0.94 + Math.random() * 0.12);
+    g.gain.value = o.volume !== undefined ? o.volume : m[1];
+    src.connect(g); g.connect(master); src.start();
   }
   return {
-    unlock() { if (ac.state === 'suspended') ac.resume().catch(() => {}); },
-    setMuted(on) { master.gain.setTargetAtTime(on ? 0 : 0.9, now(), 0.02); },
-    play(name, arg) { if (ac.state === 'running' && SFX[name]) SFX[name](arg); },
-    music(on, fast) { music = on; if (fast) tempo = 0.16; },
-    tick,
+    unlock() { if (closed) return; load(); if (ac.state === 'suspended') ac.resume().catch(() => {}); },
+    setMuted(on) { isMuted = !!on; master.gain.setTargetAtTime(on ? 0 : 0.5, ac.currentTime, 0.02); },
+    play,
     pause(on) { if (ac.state !== 'closed') (on ? ac.suspend() : ac.resume()).catch(() => {}); },
-    close() { music = false; if (ac.state !== 'closed') ac.close().catch(() => {}); },
+    close() { closed = true; if (ac.state !== 'closed') ac.close().catch(() => {}); },
     get state() { return ac.state; }
   };
 }
@@ -169,7 +123,7 @@ function createGame(opts, renderer) {
   let t = 0, ms = 0, phase = 'intro', introT = 0;
   let sc = { score: 0, streak: 0, golden: false };
   let calm = false;   // nur für Tests: Grinche werfen nicht von selbst
-  let spawnN = 0, nextSpawn = 400, waveIdx = -1, sledNext = Infinity, jingleAt = 0;
+  let spawnN = 0, nextSpawn = 400, waveIdx = -1, sledNext = Infinity;
   let throwT = -1, snowedUntil = -1, shakeUntil = -1, bannerUntil = -1, overAt = -1, ended = false, warned = false;
   const balls = [], splashes = [], pops = [];
   const camBase = new THREE.Vector3();
@@ -240,7 +194,7 @@ function createGame(opts, renderer) {
       hud.gold.classList.toggle('ready', sc.golden);
       hud.gold.querySelector('[data-s3d=goldText]').textContent = sc.golden ? 'Goldener Schneeball bereit!' : '3 in Folge = goldener Schneeball!';
       hud.dots.forEach((d, i) => d.classList.toggle('on', sc.golden || i < sc.streak));
-      if (sc.golden && shownGold === false) sound.play('sparkle');
+      if (sc.golden && shownGold === false) sound.play('funkel');
       shownGold = sc.golden; shownStreak = sc.streak;
     }
     const gold = goldReady();
@@ -345,7 +299,6 @@ function createGame(opts, renderer) {
     sledObj.position.y = Math.abs(Math.sin(t * 9)) * 0.05;
     if (sled.hit) sled.hitT += dt;
     sledRider.userData.anim(sled.hit ? sled.hitT : t, sled.hit ? 'hit' : 'idle');
-    if (t >= jingleAt) { sound.play('jingle'); jingleAt = t + 0.22; }
     if (Math.abs(sled.x) > 14) { sled.active = false; sledObj.visible = false; sledNext = ms + 2500 + Math.random() * 1500; }
   }
 
@@ -363,7 +316,7 @@ function createGame(opts, renderer) {
     const v = L.lob(from, to, ENEMY_FLIGHT);
     balls.push({ mesh, ring, targetSpot, resolved: false, kind: 'enemy', p: { x: from.x, y: from.y, z: from.z }, v, prev: { x: from.x, y: from.y, z: from.z }, age: 0, r: mesh.userData.radius });
     mesh.position.copy(from);
-    sound.play('whoosh', 0.1);
+    sound.play('grinchflug');
     if (!warned) { warned = true; banner('Abschießen oder ausweichen!', 1.4, 'small'); }
   }
   const goldInAir = () => balls.some(b => b.kind === 'golden');
@@ -377,7 +330,7 @@ function createGame(opts, renderer) {
     const mesh = makeSnowball(THREE, kind); mesh.position.copy(from); scene.add(mesh);
     balls.push({ mesh, kind, p: { x: from.x, y: from.y, z: from.z }, v: shot.v, prev: { x: from.x, y: from.y, z: from.z }, age: 0, r: mesh.userData.radius });
     throwT = 0.16;   // Wurfanimation, schon beim Ausholen
-    sound.play('whoosh');
+    sound.play('wurf');
     return true;
   }
   // Zielhilfe: nächstes Ziel in der Nähe des Fingers (in Bildschirm-Pixeln)
@@ -417,6 +370,7 @@ function createGame(opts, renderer) {
     if (to === from) return;
     if (moveTo >= 0) spot = moveTo;                   // Lauf umlenken: das alte Ziel gilt als erreicht
     moveFromX = kidX; moveTo = to; moveT = 0;
+    sound.play('schritt');
   }
   function gesture(g) {
     if (phase !== 'play') return;
@@ -498,7 +452,7 @@ function createGame(opts, renderer) {
           else dodged(b);
         } else if (b.resolved && (b.p.y < 0.05 || b.age > ENEMY_FLIGHT + 0.6)) {   // vorbeigeflogen und gelandet
           gone = true;
-          tmp.set(b.p.x, Math.max(0.05, b.p.y), b.p.z); splash(tmp, 0xffffff, 12); sound.play('plopp', 0.12);
+          tmp.set(b.p.x, Math.max(0.05, b.p.y), b.p.z); splash(tmp, 0xffffff, 12); sound.play('boden', { volume: 0.4 });
         }
       } else {
         // abgeschossene Grinch-Bälle
@@ -508,7 +462,7 @@ function createGame(opts, renderer) {
             e.dead = true; gone = true; dropBall(e);
             sc = L.scoreBall(sc, 'intercept', b.kind === 'golden');
             tmp.set(e.p.x, e.p.y, e.p.z); splash(tmp, 0x8fe05a, 22); splash(tmp, 0xffffff, 14);
-            pop(tmp, 'Abgefangen! +1', 'good'); sound.play('hit');
+            pop(tmp, 'Abgefangen! +1', 'good'); sound.play('treffer');
             break;
           }
         }
@@ -521,7 +475,7 @@ function createGame(opts, renderer) {
         if (!gone && (b.p.y < 0.03 || b.p.z < -45)) {
           gone = true;
           sc = L.scoreBall(sc, 'miss', b.kind === 'golden');
-          tmp.set(b.p.x, Math.max(0.05, b.p.y), b.p.z); splash(tmp, 0xffffff, 16); sound.play('plopp', 0.15);
+          tmp.set(b.p.x, Math.max(0.05, b.p.y), b.p.z); splash(tmp, 0xffffff, 16); sound.play('boden', { volume: 0.5 });
         }
       }
       if (gone || b.dead) { dropBall(b); balls.splice(i, 1); }
@@ -539,7 +493,7 @@ function createGame(opts, renderer) {
       sc = L.scoreBall(sc, 'grinch', b.kind === 'golden');
       splash(c, golden ? 0xffd45a : 0xffffff, golden ? 40 : 24);
       pop(c, `+${sc.score - before}`, golden ? 'gold' : 'good');
-      sound.play(golden ? 'golden' : 'hit');
+      sound.play(golden ? 'gold' : 'treffer');
     }
   }
   let dodges = 0;
@@ -547,7 +501,7 @@ function createGame(opts, renderer) {
     dodges++;
     banner(dodges % 3 === 0 ? 'Super ausgewichen!' : 'Knapp vorbei!', 1.1, 'small');
     tmp.set(L.SPOTS[b.targetSpot], HEAD_Y + 0.4, ks.z); pop(tmp, 'Puh!', 'good');
-    sound.play('sparkle');
+    sound.play('knapp');
   }
   function snowed() {
     snowedUntil = t + L.SNOWED_MS / 1000;
@@ -559,8 +513,7 @@ function createGame(opts, renderer) {
   /* --- Ablauf --- */
   function endGame() {
     phase = 'over';
-    sound.music(false);
-    sound.play('fanfare');
+    [0, 1, 2, 3].forEach(i => setTimeout(() => sound.play('gold', { rate: 1 + i * 0.12 }), i * 140));
     banner('Geschafft!', 99, 'big');
     balls.forEach(dropBall); balls.length = 0;
     standUp();
@@ -573,7 +526,7 @@ function createGame(opts, renderer) {
       introT += dt;
       if (introT >= INTRO) {
         phase = 'play';
-        banner('Los!', 1.2, 'big'); sound.music(true);
+        banner('Los!', 1.2, 'big');
       }
     } else if (phase === 'play') {
       ms += dt * 1000;
@@ -582,9 +535,9 @@ function createGame(opts, renderer) {
       else {
         if (w.index !== waveIdx) {
           waveIdx = w.index;
-          sound.play('wave', waveIdx);
+          sound.play('welle', { rate: 1 + waveIdx * 0.15 });
           if (waveIdx > 0) banner(w.wave.sled ? `Welle ${waveIdx + 1}: Schlitten-Grinch!` : `Welle ${waveIdx + 1} von ${L.WAVES.length}`, 1.8);
-          if (w.wave.sled) { sledNext = ms + 1200; sound.music(true, true); }
+          if (w.wave.sled) { sledNext = ms + 1200; }
         }
         if (ms >= nextSpawn) { spawn(w.wave); nextSpawn = ms + w.wave.spawnEvery * (0.8 + Math.random() * 0.4); }
         if (w.wave.sled && !sled.active && ms >= sledNext) startSled();
@@ -621,7 +574,6 @@ function createGame(opts, renderer) {
     if (hud.hint && t >= HINT_SECS) hud.hint.classList.remove('show');
     if (hud.banner && bannerUntil >= 0 && t > bannerUntil) { hud.banner.classList.remove('show'); bannerUntil = -1; }
     if (hud.snow && snowedUntil >= 0 && t > snowedUntil) { hud.snow.classList.remove('on'); snowedUntil = -1; }
-    sound.tick();
     updateHud();
   }
   function frame(now) {

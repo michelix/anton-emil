@@ -9,7 +9,7 @@ const URL = `http://127.0.0.1:${PORT}/spiele.html`;
 const SHOTS = process.env.SHOTS; // Ordner für Screenshots, z.B. /tmp
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let failures = 0;
+let failures = 0, soundReqs = new Set();
 function check(ok, name) { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if (!ok) failures++; }
 
 async function waitForServer() {
@@ -118,7 +118,7 @@ async function schnee3d(page, viewport, label) {
   await page.evaluate(() => Schnee3D._enemyThrow());
   await swipe(120, 0);
   check(await until(page, () => Schnee3D._state.dodges >= 2 && Schnee3D._state.enemyBalls === 0, null, 4000), `${L}: weggelaufen → Grinch-Ball fliegt vorbei`);
-  await page.keyboard.press('ArrowLeft');
+  await page.focus('#schnee3d canvas'); await page.keyboard.press('ArrowLeft');
   await until(page, () => Schnee3D._state.spot === 1 && !Schnee3D._state.moving, null, 3000);
 
   // stehen bleiben → Grinch wirft zurück: Schnee auf dem Schirm
@@ -128,11 +128,22 @@ async function schnee3d(page, viewport, label) {
   check((await st(page)).rings === 0 && await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Landeschatten weg nach dem Treffer`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-schnee.png` });
 
+  // Geräusche: Samples wurden geladen und spielen; stumm → kein AudioBufferSourceNode wird gestartet
+  check(soundReqs.size >= 9, `${L}: Geräusch-Dateien angefragt (${soundReqs.size})`);
+  check(await page.evaluate(() => window.__abs) > 0, `${L}: Geräusche spielen`);
   // Stumm-Knopf
   await page.click('#schnee3d [data-s3d=mute]');
+  await sleep(100);
+  const absMuted = await page.evaluate(() => window.__abs);
+  await page.focus('#schnee3d canvas'); await page.keyboard.press('ArrowLeft');
+  await page.evaluate(() => Schnee3D._enemyThrow());
+  await sleep(500);
+  check(await page.evaluate(() => window.__abs) === absMuted, `${L}: stumm → kein Geräusch gestartet`);
   check(await page.getAttribute('#schnee3d [data-s3d=mute]', 'aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '1', `${L}: Stumm-Knopf`);
   await page.click('#schnee3d [data-s3d=mute]');
   check(await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '0', `${L}: Ton wieder an`);
+  await page.focus('#schnee3d canvas'); await page.keyboard.press('ArrowRight'); await sleep(200);
+  check(await page.evaluate(() => window.__abs) > absMuted, `${L}: Ton wieder an → Geräusche spielen`);
 
   // Pause bei verstecktem Tab: alles steht
   await page.evaluate(() => {
@@ -321,6 +332,13 @@ async function run(browser, viewport, label) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('requestfailed', r => errors.push('request failed: ' + r.url()));
+  soundReqs = new Set();
+  page.on('request', r => { const m = /\/sounds\/(\w+)\.mp3$/.exec(r.url()); if (m) soundReqs.add(m[1]); });
+  await page.addInitScript(() => {
+    window.__abs = 0;
+    const o = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.__abs++; return o.apply(this, a); };
+  });
   page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
 
   await page.goto(URL);

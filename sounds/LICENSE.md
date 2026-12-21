@@ -1,0 +1,20 @@
+# Geräusche
+
+Alle Dateien in diesem Ordner stammen aus den offiziellen Starter-Kits von Kenney (kenney.nl) und stehen unter **CC0 1.0** (Public Domain, keine Namensnennung nötig, https://creativecommons.org/publicdomain/zero/1.0/):
+
+- https://github.com/KenneyNL/starter-kit-3d-platformer (`sounds/*.ogg`)
+- https://github.com/KenneyNL/starter-kit-fps (`sounds/*.ogg`)
+
+Bearbeitet: mit ffmpeg zu Mono-MP3 (64 kbit/s) gewandelt, Stille am Anfang entfernt, auf gleichen leisen Pegel gebracht, teils gefiltert oder in der Tonhöhe verschoben.
+
+| Datei | Quelle |
+|---|---|
+| wurf.mp3 | starter-kit-fps `jump_a`, Tiefpass 5 kHz |
+| knapp.mp3 | starter-kit-fps `jump_b`, höher, Tiefpass 6 kHz |
+| schritt.mp3 | starter-kit-3d-platformer `walking`, erster Schritt |
+| treffer.mp3 | starter-kit-3d-platformer `break`, Tiefpass 4 kHz |
+| boden.mp3 | starter-kit-3d-platformer `land`, Tiefpass 4 kHz |
+| gold.mp3 | starter-kit-3d-platformer `coin` |
+| grinch.mp3 | starter-kit-fps `enemy_attack`, Tiefpass 2,5 kHz |
+| aua.mp3 | starter-kit-fps `enemy_hurt`, Tiefpass 5 kHz |
+| welle.mp3 | starter-kit-3d-platformer `jump`, tiefer |
