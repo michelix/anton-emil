@@ -124,9 +124,38 @@ async function schnee3d(page, viewport, label) {
   check(await page.evaluate(() => Schnee3D._loops) === 0, `${L}: Schleife steht am Ende`);
   check(await page.evaluate(() => Core.getBest(Core.safeStore(window), 'schneeball', 'anton')) !== null, `${L}: Rekord gespeichert`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-ende.png` });
+  check(await page.evaluate(() => Schnee3D._state === null && Schnee3D._loops === 0), `${L}: Renderer hinter dem Ende-Dialog freigegeben`);
+  check(await page.locator('#schnee3d canvas.s3d-still').count() === 1, `${L}: Standbild hinter dem Ende-Dialog`);
   await page.click('#again');
   await until(page, () => Schnee3D._state);
   check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Nochmal: ein Canvas, eine Schleife`);
+
+  // Tab versteckt genau im „Geschafft!“-Moment: nach Weiter trotzdem Lob und Rekord
+  await page.evaluate(() => localStorage.removeItem('spiele:schneeball:anton'));
+  await page.evaluate(() => Schnee3D._skip(44950));
+  const hid = await page.evaluate(() => new Promise(res => {
+    const t0 = performance.now();
+    const f = () => {
+      const s = Schnee3D._state;
+      if (s && s.phase === 'over') {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        res(true); return;
+      }
+      if (performance.now() - t0 > 6000) { res(false); return; }
+      requestAnimationFrame(f);
+    };
+    f();
+  }));
+  check(hid, `${L}: Tab im Ende-Moment versteckt`);
+  await sleep(1500);
+  check(await page.locator('#pause').isVisible() && await page.locator('#end').isHidden(), `${L}: Ende wartet in der Pause`);
+  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.click('#resume');
+  check(await until(page, () => !document.querySelector('#end').hidden, null, 4000), `${L}: nach Weiter kommt Flockes Lob`);
+  check(await page.evaluate(() => Core.getBest(Core.safeStore(window), 'schneeball', 'anton')) !== null, `${L}: Rekord nach Pause im Ende gespeichert`);
+  await page.click('#again');
+  await until(page, () => Schnee3D._state);
 
   // Kontext verloren → 2D-Version übernimmt
   await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); g.getExtension('WEBGL_lose_context').loseContext(); });

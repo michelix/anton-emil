@@ -126,7 +126,9 @@ let game = null;
 const dbg = { frames: 0, loops: 0, disposed: 0 };
 
 function createGame(opts, renderer) {
-  const container = opts.container, player = NAMES[opts.player] ? opts.player : 'anton';
+  const container = opts.container;
+  container.querySelectorAll('.s3d-still').forEach(c => c.remove());
+  const player = NAMES[opts.player] ? opts.player : 'anton';
   const reduced = !!opts.reducedMotion;
   const $ = s => container.querySelector(s);
   const hud = {
@@ -359,13 +361,14 @@ function createGame(opts, renderer) {
       const d = Math.hypot((tmp.x + 1) / 2 * w - sx, (1 - tmp.y) / 2 * h - sy) * bias;
       if (d < bestD) { bestD = d; best = { p: { x: p.x, y: p.y, z: p.z }, v, g }; }
     };
-    balls.forEach(b => { if (b.kind === 'enemy') consider(b.p, b.v, L.G, 0.7); });
+    balls.forEach(b => { if (b.kind === 'enemy' && !b.dead) consider(b.p, b.v, L.G, 0.7); });
     [...actors, sled].forEach(a => { if (hittable(a)) consider(centerOf(a, V()), velOf(a), 0, 1); });
     return best;
   }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9), backPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 22);
   function onPointer(e) {
+    if (paused) return;
     sound.unlock();
     if (e.button > 0) return;
     e.preventDefault();
@@ -382,12 +385,13 @@ function createGame(opts, renderer) {
   function onKey(e) {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
+    if (paused) return;
     sound.unlock();
     const r = canvas.getBoundingClientRect();
     const hit = nearestTarget(r.width / 2, r.height / 2, r.width, r.height, Infinity);
     throwAt(hit || { p: { x: 0, y: 0.9, z: -14 } });
   }
-  function onMute() { sound.unlock(); setMute(!isMuted()); }
+  function onMute() { if (!paused) sound.unlock(); setMute(!isMuted()); }
   function onLost(e) {
     e.preventDefault();
     glOk = false;
@@ -403,6 +407,7 @@ function createGame(opts, renderer) {
   function stepBalls(dt) {
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i];
+      if (b.dead) { scene.remove(b.mesh); balls.splice(i, 1); continue; }   // schon abgeschossen
       b.prev.x = b.p.x; b.prev.y = b.p.y; b.prev.z = b.p.z;
       L.stepBall(b, dt); b.age += dt;
       b.mesh.position.set(b.p.x, b.p.y, b.p.z);
@@ -415,7 +420,7 @@ function createGame(opts, renderer) {
         for (const e of balls) {
           if (e.kind !== 'enemy' || e.dead) continue;
           if (L.sweptHit(b.prev, b.p, e.prev, e.p, b.r + e.r + 0.3)) {
-            e.dead = true; gone = true;
+            e.dead = true; gone = true; scene.remove(e.mesh);
             sc = L.scoreBall(sc, 'intercept', b.kind === 'golden');
             tmp.set(e.p.x, e.p.y, e.p.z); splash(tmp, 0x8fe05a, 22); splash(tmp, 0xffffff, 14);
             pop(tmp, 'Abgefangen! +1', 'good'); sound.play('hit');
@@ -524,7 +529,7 @@ function createGame(opts, renderer) {
     dbg.frames++;
     if (phase === 'over' && t - overAt > 0.9) {   // kurz „Geschafft!“ zeigen, dann Lob von Flocke (finish in ui.js)
       looping = false; dbg.loops--;
-      if (!ended) { ended = true; if (opts.onEnd) opts.onEnd(sc.score); }
+      if (!ended) { ended = true; freeze(); if (opts.onEnd) opts.onEnd(sc.score); }
       return;
     }
     raf = requestAnimationFrame(frame);
@@ -540,13 +545,24 @@ function createGame(opts, renderer) {
   renderer.render(scene, camera);
   loop();
 
+  // letztes Bild als 2D-Kopie stehen lassen (gleicher Task wie das Rendern, Puffer ist noch da)
+  function freeze() {
+    try {
+      const still = document.createElement('canvas');
+      still.className = 's3d-canvas s3d-still'; still.width = canvas.width; still.height = canvas.height;
+      renderer.render(scene, camera);
+      still.getContext('2d').drawImage(canvas, 0, 0);
+      still.setAttribute('aria-hidden', 'true');
+      container.prepend(still);
+    } catch (_) {}
+  }
   function pause(on) {
     if (!alive || paused === !!on) return;
     paused = !!on;
     container.classList.toggle('paused', paused);
     sound.pause(paused);
     if (paused) { cancelAnimationFrame(raf); raf = 0; if (looping) { looping = false; dbg.loops--; } }
-    else if (phase !== 'over') loop();
+    else if (!ended) loop();          // auch im „Geschafft!“-Moment weiter, damit onEnd sicher kommt
   }
   function stopGame() {
     if (!alive) return;
@@ -560,7 +576,7 @@ function createGame(opts, renderer) {
     window.removeEventListener('resize', size);
     window.removeEventListener('orientationchange', size);
     if (ro) ro.disconnect();
-    sound.close();
+    if (ended) setTimeout(sound.close, 1500); else sound.close();   // Fanfare am Ende ausklingen lassen
     balls.forEach(b => scene.remove(b.mesh)); balls.length = 0;
     splashes.forEach(s => s.dispose()); splashes.length = 0;
     pops.forEach(p => p.el.remove()); pops.length = 0;
@@ -594,11 +610,17 @@ function start(opts) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
   catch (_) { glOk = false; return false; }
+  lastContainer = opts.container;
   try { game = createGame(opts, renderer); }
   catch (e) { try { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); } catch (_) {} game = null; console.warn('Schnee3D', e); return false; }
   return true;
 }
-function stop() { if (game) game.stop(); game = null; }
+let lastContainer = null;
+function stop() {
+  // erster Aufruf beendet das Spiel (Standbild bleibt hinter dem Ende-Dialog), der nächste räumt das Standbild weg
+  if (game) { game.stop(); game = null; return; }
+  if (lastContainer) lastContainer.querySelectorAll('.s3d-still').forEach(c => c.remove());
+}
 function pause(on) { if (game) game.pause(on); }
 
 window.Schnee3D = {

@@ -139,6 +139,7 @@
   const PRAISE = ['Super gemacht', 'Klasse', 'Wow, toll gespielt', 'Spitze'];
   function finish(game, value, scoreText, quiet) {
     running = false; cancelAnimationFrame(raf);
+    if (mode3d && window.Schnee3D) Schnee3D.stop();   // WebGL freigeben; das letzte Bild bleibt als Standbild
     const r = Core.saveScore(store, game, player, value, MODE[game]);
     const name = NAMES[player];
     let title = `${PRAISE[Math.floor(Math.random() * PRAISE.length)]}, ${name}!`;
