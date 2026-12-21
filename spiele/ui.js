@@ -179,7 +179,7 @@
   let sb = null;
   function startSchnee() {
     sb = { elapsed: 0, next: .4, score: 0 };
-    holes.forEach(h => { h.kind = null; h.life = 0; h.cool = 0; h.hit = false; h.el.classList.remove('up'); h.el.setAttribute('aria-label', h.label); });
+    holes.forEach(h => { h.kind = null; h.life = 0; h.cool = 0; h.hit = false; h.el.classList.remove('up'); h.splash.classList.remove('on'); h.el.setAttribute('aria-label', h.label); });
     sayEl.textContent = '';
     timebar.style.transform = 'scaleX(1)';
     showScore();
@@ -217,7 +217,7 @@
   }
   function hide(h) {
     h.kind = null; h.life = 0; h.cool = .3;
-    h.el.classList.remove('up'); h.el.setAttribute('aria-label', h.label);
+    h.el.classList.remove('up'); h.splash.classList.remove('on'); h.el.setAttribute('aria-label', h.label);
   }
   function whack(h) {
     if (!running || paused || current !== 'schneeball' || !h.kind || h.hit) return;
@@ -242,7 +242,7 @@
     if ($('#iglu').hidden) return;
     const wrap = $('#iglu');
     const top = canvas.getBoundingClientRect().top + window.scrollY;
-    const availH = Math.max(260, window.innerHeight - Math.min(top, 170) - 70);
+    const availH = Math.max(200, window.innerHeight - Math.min(top, 170) - 70);
     const w = Math.min(wrap.clientWidth, 560, availH * 1.3);
     const h = Math.min(w * 1.4, availH);
     dpr = window.devicePixelRatio || 1;
@@ -261,6 +261,7 @@
   function startIglu() {
     ig = { x: .5, target: .5, blocks: 0, items: [], pops: [], t: 0, next: .6 };
     sizeCanvas();
+    canvas.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     showTime();
     canvas.focus({ preventScroll: true });
     loop(stepIglu);
@@ -363,12 +364,14 @@
   canvas.addEventListener('pointerdown', e => { if (!running || !ig) return; dragging = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} pointTo(e); });
   canvas.addEventListener('pointermove', e => { if (dragging && running) pointTo(e); });
   ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { dragging = false; }));
-  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', a: 'left', d: 'right' };
+  const KEYMAP = { arrowleft: 'left', arrowright: 'right', a: 'left', d: 'right' };
   window.addEventListener('keydown', e => {
-    if (current !== 'iglu' || !running || !KEYMAP[e.key]) return;
-    e.preventDefault(); keys[KEYMAP[e.key]] = true;
+    const k = KEYMAP[e.key.toLowerCase()];
+    if (current !== 'iglu' || !running || !k) return;
+    e.preventDefault(); keys[k] = true;
   });
-  window.addEventListener('keyup', e => { if (KEYMAP[e.key]) { keys[KEYMAP[e.key]] = false; if (ig) ig.target = ig.x; } });
+  window.addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) { keys[k] = false; if (ig) ig.target = ig.x; } });
+  window.addEventListener('blur', () => { keys.left = keys.right = false; });
 
   /* ---------- Comic-Memory ---------- */
   const LABEL = { flocke: 'Flocke', grinch: 'Grinch', christkind: 'Christkind', iglu: 'Iglu', familie: 'Tante Bärbel und Onkel Michl', geschenk: 'Geschenk' };

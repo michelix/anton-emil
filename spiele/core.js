@@ -13,7 +13,7 @@
   function saveScore(store, game, player, value, mode) {
     const old = getBest(store, game, player);
     const isNew = old === null || (mode === 'high' ? value > old : value < old);
-    if (isNew) store.setItem(key(game, player), value);
+    if (isNew) { try { store.setItem(key(game, player), value); } catch (_) { /* Speicher voll: Ergebnis trotzdem melden */ } }
     return { best: isNew ? value : old, isNew };
   }
   const Core = { getBest, saveScore, safeStore };
