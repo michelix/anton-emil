@@ -76,16 +76,14 @@ ${bun
   const baerbel = () => person('#c8324a', '#7a4a2a', true);
   const michl = () => person('#2f6f8f', '#3a3a3a', false);
 
-  /* Grüner Handabdruck, Mitte bei 0,0, ca. 60 hoch */
+  /* Grüne Pfotenspur, Mitte bei 0,0, ca. 60 hoch */
   const hand = (x, y, s = 1, rot = 0, op = .85) => `
 <g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" fill="#56a82e" opacity="${op}">
-<path d="M-14 4 C-18 18 -8 28 4 28 C16 28 20 16 18 4 C16 -6 -10 -8 -14 4Z"/>
-<rect x="-15" y="-26" width="7" height="24" rx="3.5" transform="rotate(-8 -11 -4)"/>
-<rect x="-6" y="-32" width="7" height="28" rx="3.5"/>
-<rect x="3" y="-30" width="7" height="27" rx="3.5" transform="rotate(5 6 -4)"/>
-<rect x="11" y="-22" width="6.5" height="21" rx="3.2" transform="rotate(14 14 -2)"/>
-<rect x="-26" y="-2" width="16" height="7" rx="3.5" transform="rotate(-38 -14 2)"/>
-<circle cx="-3" cy="10" r="2.5" fill="#3f8a1c"/><circle cx="8" cy="16" r="2" fill="#3f8a1c"/><circle cx="-10" cy="17" r="1.6" fill="#3f8a1c"/>
+<path d="M-15 10 C-17 -2 -6 -6 0 -6 C6 -6 17 -2 15 10 C14 20 6 24 0 24 C-6 24 -14 20 -15 10Z"/>
+<ellipse cx="-17" cy="-12" rx="6" ry="8" transform="rotate(-20 -17 -12)"/>
+<ellipse cx="-6" cy="-22" rx="6" ry="8.5"/>
+<ellipse cx="7" cy="-22" rx="6" ry="8.5"/>
+<ellipse cx="18" cy="-11" rx="6" ry="8" transform="rotate(20 18 -11)"/>
 </g>`;
 
   const tree = () => `
