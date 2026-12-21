@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschau: Schneeballschlacht 3D – Welt und Figuren</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1736; overflow: hidden; font: 14px system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #info { position: fixed; left: 8px; top: 6px; color: #fff8; }
+  #info a { color: #ffe9a8; margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="info"><a href="?view=lineup">Figuren</a><a href="?view=game&kid=anton">Spielsicht Anton</a><a href="?view=game&kid=emil">Spielsicht Emil</a><a href="?view=faces">Gesichter</a><a href="?view=closeup">Grinch & Flocke</a></div>
+<script type="module">
+import * as THREE from '../vendor/three/three.module.min.js';
+import { createWorld, fitCamera, makeGrinch, makeFlocke, makeKid, makeSled, makeSnowball, makeSplash } from '../spiele/schnee3d-scene.js';
+
+const q = new URLSearchParams(location.search);
+const view = q.get('view') || 'lineup';
+const still = q.has('still');            // feste Zeit für Screenshots
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.appendChild(renderer.domElement);
+
+const world = createWorld(THREE, { reducedMotion: false });
+const { scene } = world;
+const loader = new THREE.TextureLoader();
+const load = url => new Promise((ok, fail) => loader.load(url, ok, undefined, fail));
+const [anton, emil] = await Promise.all([load('../img/anton-gesicht.jpg'), load('../img/emil-gesicht.jpg')]);
+
+const animated = []; // [obj, state, phase]
+const splashes = [];
+let camera = world.camera;
+
+if (view === 'game') {
+  const kid = makeKid(THREE, q.get('kid') === 'emil' ? emil : anton);
+  const s = world.kidSpot; kid.position.set(s.x, s.y, s.z); kid.rotation.y = s.rotY; scene.add(kid); animated.push([kid, 'idle', 0]);
+  const c = world.cover;
+  const g1 = makeGrinch(THREE); g1.position.set(c[0].x + 1.3, 0, c[0].z + 0.4); g1.rotation.y = -0.2; scene.add(g1); animated.push([g1, 'throw', 0.3]);
+  const g2 = makeGrinch(THREE); g2.position.set(c[3].x - 1.6, 0, c[3].z + 0.5); g2.rotation.y = -0.6; scene.add(g2); animated.push([g2, 'run', 0.1]);
+  const f = makeFlocke(THREE); f.position.set(c[2].x + 1.6, 0, c[2].z + 0.5); scene.add(f); animated.push([f, 'idle', 0.4]);
+  const sled = makeSled(THREE); sled.position.set(-2, 0, world.lanes[2].z + 0.5); sled.rotation.y = Math.PI / 2; scene.add(sled);
+  const g3 = makeGrinch(THREE); g3.position.set(0, sled.userData.seatY - 0.25, 0); sled.add(g3); g3.rotation.y = -Math.PI / 2 + 0.5; animated.push([g3, 'idle', 0.2]);
+  const own = makeSnowball(THREE, 'own'); own.position.set(-0.2, 2.1, -4); scene.add(own);
+  const en = makeSnowball(THREE, 'enemy'); en.position.set(1.6, 1.8, -5.5); scene.add(en);
+  const sp = makeSplash(THREE, new THREE.Vector3(2.8, 0.9, -12), 0xffffff); scene.add(sp.object); splashes.push(sp);
+} else if (view === 'faces') {
+  [anton, emil].forEach((tx, i) => { const k = makeKid(THREE, tx); k.position.set(-0.45 + i * 0.9, 0, 2); k.rotation.y = i ? -0.35 : 0.35; scene.add(k); animated.push([k, 'idle', i]); });
+  camera = new THREE.PerspectiveCamera(30, 1, 0.1, 600); camera.position.set(0, 1.5, 5.4); camera.lookAt(0, 1.3, 2);
+} else if (view === 'closeup') {
+  const items = [[makeGrinch(THREE), 'idle'], [makeGrinch(THREE), 'throw'], [makeGrinch(THREE), 'hit'], [makeFlocke(THREE), 'idle'], [makeFlocke(THREE), 'hit']];
+  items.forEach(([o, st], i) => { o.position.set(-2.6 + i * 1.3, 0, 2); o.rotation.y = (i - 2) * -0.12; scene.add(o); animated.push([o, st, i * 0.3]); });
+  camera = new THREE.PerspectiveCamera(35, 1, 0.1, 600); camera.position.set(0, 1.3, 9); camera.lookAt(0, 0.9, 2);
+} else {
+  // Figurenreihe vor der Mauer
+  const row = [];
+  const ka = makeKid(THREE, anton); row.push([ka, 'idle']);
+  const ke = makeKid(THREE, emil); row.push([ke, 'idle']);
+  ['idle', 'run', 'throw', 'hit'].forEach(st => row.push([makeGrinch(THREE), st]));
+  row.push([makeFlocke(THREE), 'idle']); row.push([makeFlocke(THREE), 'hit']);
+  const sled = makeSled(THREE); const gs = makeGrinch(THREE); gs.position.y = sled.userData.seatY - 0.25; gs.rotation.y = -0.7; sled.add(gs); animated.push([gs, 'idle', 0]);
+  row.push([sled, null]);
+  const span = 1.35;
+  row.forEach(([o, st], i) => {
+    o.position.set((i - (row.length - 1) / 2) * span, 0, 2.2); o.rotation.y = o.name === 'sled' ? 0.7 : 0.15 * ((i % 2) ? 1 : -1);
+    scene.add(o); if (st) animated.push([o, st, i * 0.37]);
+  });
+  ['own', 'golden', 'enemy'].forEach((k, i) => { const b = makeSnowball(THREE, k); b.position.set(-1 + i, 2.35, 2.2); scene.add(b); });
+  const sp = makeSplash(THREE, new THREE.Vector3(2.4, 2.2, 2.2), 0xffffff); scene.add(sp.object); splashes.push(sp);
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600); camera.position.set(0, 1.5, 12.5); camera.lookAt(0, 1.0, 2.2);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  if (camera === world.camera) fitCamera(camera, w / h); else { camera.aspect = w / h; camera.updateProjectionMatrix(); }
+}
+addEventListener('resize', resize); resize();
+
+// Selbsttest: alle Animationszustände einmal durchspielen, zweite Welt (reduzierte Bewegung) bauen und freigeben
+{
+  const probes = [[makeKid(THREE, anton), ['idle', 'throw', 'snowed']], [makeGrinch(THREE), ['idle', 'run', 'throw', 'hit']], [makeFlocke(THREE), ['idle', 'run', 'throw', 'hit']]];
+  probes.forEach(([o, states]) => states.forEach(st => [0, 0.2, 0.5, 1, 3.7].forEach(t => o.userData.anim(t, st))));
+  probes.forEach(([o]) => { if (!o.userData.hand || !(o.userData.radius > 0)) throw new Error('userData fehlt: ' + o.name); });
+  const w2 = createWorld(THREE, { reducedMotion: true }); w2.update(1); w2.dispose();
+  const sp = makeSplash(THREE, new THREE.Vector3(), 0x6fc23a, { reducedMotion: true }); let n = 0; while (sp.update(0.1)) n++;
+  if (n < 3 || n > 9) throw new Error('Platsch-Lebensdauer ' + n);
+}
+let frames = 0;
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta()), t = still ? 1.0 : clock.elapsedTime;
+  animated.forEach(([o, st, ph]) => o.userData.anim(t + ph, st));
+  for (let i = splashes.length - 1; i >= 0; i--) if (!splashes[i].update(still ? (frames < 6 ? 0.03 : 0) : dt)) splashes.splice(i, 1);
+  world.update(t);
+  renderer.render(scene, camera);
+  frames++;
+  if (frames === 8) { window.__stats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; window.__ready = true; }
+  requestAnimationFrame(frame);
+}
+frame();
+window.__variance = () => {
+  const c = document.createElement('canvas'), w = 160, h = 90; c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data; let s = 0, s2 = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; s += l; s2 += l * l; n++; }
+  const m = s / n; return s2 / n - m * m;
+};
+</script>
+</body>
+</html>
