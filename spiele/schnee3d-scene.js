@@ -79,7 +79,7 @@ function part(THREE, key, items, flat) {
   const geo = once('part:' + key, () => merge(THREE, items().map(([g, c]) => paint(THREE, g, c)), false));
   const mat = flat === 'soft'
     ? once('vcL', () => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xa0623e }))
-    : once('vc' + (flat ? 'F' : 'S'), () => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradientMap(THREE), flatShading: !!flat, side: THREE.DoubleSide }));
+    : once('vc' + (flat ? 'F' : 'S'), () => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradientMap(THREE), side: THREE.DoubleSide }));
   return new THREE.Mesh(geo, mat);
 }
 /* Ecken leicht verrücken: wirkt handgemacht (vor dem Einfärben aufrufen) */
@@ -698,7 +698,7 @@ export function makeKid(THREE, faceTexture) {
     });
     return it;
   }));
-  const faceMat = new THREE.MeshBasicMaterial({ color: 0xe0d0c6, map: faceTexture || null, alphaMap: faceAlpha(THREE), transparent: true, depthWrite: false });
+  const faceMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: faceTexture || null, alphaMap: faceAlpha(THREE), transparent: true, depthWrite: false });
   if (faceTexture) faceTexture.colorSpace = THREE.SRGBColorSpace;
   const face = mesh(THREE, once('kFace', () => faceCap(THREE, HR + 0.004, 1.7, 0.78, 1.5)), faceMat);
   face.scale.y = 1.04; face.renderOrder = 2; head.add(face);

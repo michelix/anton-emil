@@ -37,6 +37,35 @@
     else if (event === 'miss') s.streak = 0;
     return s;
   }
-  const Schnee3DLogic = { G, TOTAL, MAX_OWN_BALLS, SNOWED_MS, WAVES, waveAt, launch, stepBall, sphereHit, score };
+  // jede 6. Erscheinung ist Flocke (n = Anzahl bisheriger Erscheinungen)
+  const spawnKind = n => (n % 6 === 5 ? 'flocke' : 'grinch');
+  // Startgeschwindigkeit, damit ein Ball in genau t Sekunden bei `to` ist (Grinch-Würfe)
+  function lob(from, to, t) {
+    return { x: (to.x - from.x) / t, y: (to.y - from.y) / t + G * t / 2, z: (to.z - from.z) / t };
+  }
+  // Ort nach t Sekunden bei Geschwindigkeit v (g = Schwerkraft, 0 für Läufer)
+  const predict = (p, v, t, g) => ({ x: p.x + v.x * t, y: p.y + v.y * t - g * t * t / 2, z: p.z + v.z * t });
+  // Zielhilfe: dorthin werfen, wo das Ziel sein wird, wenn der Ball ankommt
+  function aim(from, p, v, g) {
+    let target = { x: p.x, y: p.y, z: p.z }, l = launch(from, target);
+    for (let i = 0; i < 5; i++) { target = predict(p, v, l.t, g); l = launch(from, target); }
+    return { target, v: l.v, t: l.t };
+  }
+  // Treffen sich zwei Kugeln während eines Schritts (a0→a1, b0→b1)? r = Summe der Radien
+  function sweptHit(a0, a1, b0, b1, r) {
+    const d0 = { x: a0.x - b0.x, y: a0.y - b0.y, z: a0.z - b0.z };
+    const dd = { x: a1.x - b1.x - d0.x, y: a1.y - b1.y - d0.y, z: a1.z - b1.z - d0.z };
+    const len2 = dd.x * dd.x + dd.y * dd.y + dd.z * dd.z;
+    const s = len2 > 0 ? clamp(-(d0.x * dd.x + d0.y * dd.y + d0.z * dd.z) / len2, 0, 1) : 0;
+    return Math.hypot(d0.x + dd.x * s, d0.y + dd.y * s, d0.z + dd.z * s) <= r;
+  }
+  // wie score(), aber der +3-Bonus zählt nur für den goldenen Ball selbst
+  function scoreBall(state, event, ballGolden) {
+    if (event !== 'grinch' || !state.golden || ballGolden) return score(state, event);
+    const s = score({ score: state.score, streak: state.streak, golden: false }, event);
+    s.golden = true; return s;
+  }
+  const timeLeft = ms => clamp(1 - ms / TOTAL, 0, 1);
+  const Schnee3DLogic = { G, TOTAL, MAX_OWN_BALLS, SNOWED_MS, WAVES, waveAt, launch, stepBall, sphereHit, score, spawnKind, lob, predict, aim, sweptHit, timeLeft, scoreBall };
   if (typeof module !== 'undefined' && module.exports) module.exports = Schnee3DLogic; else root.Schnee3DLogic = Schnee3DLogic;
 })(this);

@@ -20,6 +20,158 @@ async function waitForServer() {
   throw new Error('Server startet nicht');
 }
 
+const st = page => page.evaluate(() => Schnee3D._state);
+async function until(page, fn, arg, ms = 8000) {
+  try { await page.waitForFunction(fn, arg, { timeout: ms }); return true; } catch (_) { return false; }
+}
+
+async function schnee3d(page, viewport, label) {
+  const L = `${label} 3D`;
+  await page.click('button[data-game="schneeball"]');
+  await page.click('#go');
+  check(await until(page, () => window.Schnee3D && Schnee3D._state), `${L}: startet`);
+  check(await page.locator('#schnee3d canvas').count() === 1 && await page.locator('#schneeball').isHidden(), `${L}: ein WebGL-Canvas, kein 2D-Raster`);
+  check(await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }), `${L}: Canvas ist WebGL`);
+  check(await page.evaluate(() => Schnee3D._loops) === 1, `${L}: genau eine Render-Schleife`);
+  // HUD: Punkte und Gesicht
+  const face = page.locator('#schnee3d [data-s3d=face]');
+  check(await face.isVisible() && /anton-gesicht\.jpg$/.test(await face.getAttribute('src')) && await face.evaluate(i => i.complete && i.naturalWidth > 0), `${L}: Gesicht im HUD`);
+  check(await page.locator('#schnee3d [data-s3d=score]').innerText() === '0', `${L}: Punkte 0`);
+  check(/Welle 1 von 3/.test(await page.locator('#schnee3d [data-s3d=wave]').innerText()), `${L}: Wellenanzeige`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-intro.png` });
+
+  // Tippen wirft einen Ball; schnelles Mehrfach-Tippen: höchstens 3 eigene Bälle
+  await page.evaluate(() => Schnee3D._skip(0));
+  await until(page, () => Schnee3D._state.phase === 'play');
+  const box = await page.locator('#schnee3d canvas').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.45);
+  check((await st(page)).ownBalls === 1, `${L}: Tippen wirft einen Ball`);
+  for (let i = 0; i < 6; i++) await page.mouse.click(box.x + box.width * (0.3 + i * 0.08), box.y + box.height * 0.4);
+  const s1 = await st(page);
+  check(s1.ownBalls <= 3 && s1.ownBalls >= 2, `${L}: höchstens 3 Bälle gleichzeitig (${s1.ownBalls})`);
+  // auf einen Grinch zielen, bis er getroffen ist
+  let scored = false;
+  for (let i = 0; i < 30 && !scored; i++) {
+    const t = (await page.evaluate(() => Schnee3D._targets())).find(x => x.kind === 'grinch' || x.kind === 'sled');
+    if (t) await page.mouse.click(t.x, t.y);
+    await sleep(350);
+    scored = (await st(page)).score > 0;
+  }
+  check(scored, `${L}: Grinch getroffen, Punkte steigen`);
+  await sleep(100);
+  check(await page.locator('#schnee3d [data-s3d=score]').innerText() === String((await st(page)).score), `${L}: HUD zeigt Punkte`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-play.png` });
+
+  // Grinch wirft zurück: Schnee auf dem Schirm
+  await page.evaluate(() => Schnee3D._enemyThrow());
+  check((await st(page)).enemyBalls >= 1, `${L}: Grinch-Ball fliegt`);
+  check(await until(page, () => document.querySelector('#schnee3d [data-s3d=snow]').classList.contains('on'), null, 4000), `${L}: getroffen → Schnee auf dem Schirm`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-schnee.png` });
+
+  // Stumm-Knopf
+  await page.click('#schnee3d [data-s3d=mute]');
+  check(await page.getAttribute('#schnee3d [data-s3d=mute]', 'aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '1', `${L}: Stumm-Knopf`);
+  await page.click('#schnee3d [data-s3d=mute]');
+  check(await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '0', `${L}: Ton wieder an`);
+
+  // Pause bei verstecktem Tab: alles steht
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const p1 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.ms]);
+  await sleep(600);
+  const p2 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.ms, Schnee3D._loops, Schnee3D._state.audio]);
+  check(await page.locator('#pause').isVisible(), `${L}: Pause sichtbar`);
+  check(p1[0] === p2[0] && p1[1] === p2[1] && p2[2] === 0, `${L}: Pause friert Bild und Zeit ein`);
+  check(p2[3] !== 'running', `${L}: Ton pausiert (${p2[3]})`);
+  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.click('#resume');
+  await sleep(400);
+  const p3 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.ms, Schnee3D._loops]);
+  check(p3[0] > p2[0] && p3[1] > p2[1] && p3[1] - p2[1] < 1000 && p3[2] === 1, `${L}: weiter ohne Zeitsprung`);
+
+  // Drehen: Canvas passt sich an
+  await page.setViewportSize({ width: viewport.height, height: viewport.width });
+  await sleep(500);
+  const fit = () => page.evaluate(() => {
+    const c = document.querySelector('#schnee3d canvas'), r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    const box = document.querySelector('#schnee3d').getBoundingClientRect();
+    return r.width > 0 && Math.abs(c.width - Math.round(r.width * d)) <= 1 && Math.abs(c.height - Math.round(r.height * d)) <= 1 && r.width <= box.width && r.bottom <= window.innerHeight + 1;
+  });
+  check(await fit(), `${L}: Canvas passt nach dem Drehen`);
+  await page.setViewportSize(viewport);
+  await sleep(500);
+  check(await fit(), `${L}: Canvas passt nach dem Zurückdrehen`);
+
+  // Zurück zum Menü: Schleife steht, Renderer weg
+  const disposed = await page.evaluate(() => Schnee3D._disposed);
+  await page.click('#back');
+  const f1 = await page.evaluate(() => Schnee3D._frames);
+  await sleep(400);
+  const gone = await page.evaluate(() => ({ frames: Schnee3D._frames, loops: Schnee3D._loops, disposed: Schnee3D._disposed, state: Schnee3D._state, canvases: document.querySelectorAll('#schnee3d canvas').length }));
+  check(gone.frames === f1 && gone.loops === 0, `${L}: nach Zurück keine Animation mehr`);
+  check(gone.disposed === disposed + 1 && gone.state === null && gone.canvases === 0, `${L}: Renderer freigegeben`);
+
+  // Neustart doppelt nichts; Ende → Flockes Lob und Rekord
+  await page.click('button[data-game="schneeball"]');
+  await page.click('#go');
+  await until(page, () => Schnee3D._state);
+  check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Neustart: ein Canvas, eine Schleife`);
+  await page.evaluate(() => Schnee3D._skip(44950));
+  check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende zeigt Flockes Lob`);
+  check(/Punkt/.test(await page.locator('#endScore').innerText()), `${L}: Punkte im Ende-Dialog`);
+  check(await page.evaluate(() => Schnee3D._loops) === 0, `${L}: Schleife steht am Ende`);
+  check(await page.evaluate(() => Core.getBest(Core.safeStore(window), 'schneeball', 'anton')) !== null, `${L}: Rekord gespeichert`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-ende.png` });
+  await page.click('#again');
+  await until(page, () => Schnee3D._state);
+  check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Nochmal: ein Canvas, eine Schleife`);
+
+  // Kontext verloren → 2D-Version übernimmt
+  await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); g.getExtension('WEBGL_lose_context').loseContext(); });
+  check(await until(page, () => !document.querySelector('#schneeball').hidden && document.querySelectorAll('#schneeball .hole').length === 9, null, 4000), `${L}: Kontext verloren → 2D startet`);
+  check(await page.locator('#schnee3d canvas').count() === 0 && await page.evaluate(() => Schnee3D._loops) === 0, `${L}: 3D nach Kontextverlust aufgeräumt`);
+  await page.click('#back');
+}
+
+// Ohne WebGL: die bisherige 2D-Schneeballschlacht
+async function fallback(browser, viewport, label) {
+  const page = await browser.newPage({ viewport });
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/i.test(type) ? null : orig.call(this, type, ...a); };
+  });
+  await page.goto(URL);
+  await page.click('button[data-player="emil"]');
+  await page.click('button[data-game="schneeball"]');
+  await page.click('#go');
+  const holes = page.locator('#schneeball .hole');
+  await holes.first().waitFor();
+  check(await holes.count() === 9 && await page.locator('#schnee3d').isHidden(), `${label}: ohne WebGL startet 2D`);
+  await page.waitForSelector('#schneeball .hole.up', { timeout: 4000 });
+  await page.locator('#schneeball .hole.up').first().click();
+  for (let i = 0; i < 9; i++) await holes.nth(i).click();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-schneeball.png` });
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const bar1 = await page.evaluate(() => document.querySelector('#timebar').style.transform);
+  await sleep(600);
+  const bar2 = await page.evaluate(() => document.querySelector('#timebar').style.transform);
+  check(await page.locator('#pause').isVisible(), `${label}: Pause sichtbar`);
+  check(bar1 === bar2, `${label}: Zeit steht in der Pause`);
+  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.click('#resume');
+  await page.click('#back');
+  check(errors.length === 0, `${label}: keine Konsolenfehler ${errors.join(' | ')}`);
+  await page.close();
+}
+
 async function run(browser, viewport, label) {
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -55,30 +207,8 @@ async function run(browser, viewport, label) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-memory.png` });
   await page.click('#back');
 
-  // Schneeball: Haufen antippen
-  await page.click('button[data-game="schneeball"]');
-  await page.click('#go');
-  const holes = page.locator('#schneeball .hole');
-  await holes.first().waitFor();
-  check(await holes.count() === 9, `${label}: 9 Schneehaufen`);
-  await page.waitForSelector('#schneeball .hole.up', { timeout: 4000 });
-  await page.locator('#schneeball .hole.up').first().click();
-  for (let i = 0; i < 9; i++) await holes.nth(i).click();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-schneeball.png` });
-
-  // Pause bei verstecktem Tab
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  const bar1 = await page.evaluate(() => document.querySelector('#timebar').style.transform);
-  await sleep(600);
-  const bar2 = await page.evaluate(() => document.querySelector('#timebar').style.transform);
-  check(await page.locator('#pause').isVisible(), `${label}: Pause sichtbar`);
-  check(bar1 === bar2, `${label}: Zeit steht in der Pause`);
-  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
-  await page.click('#resume');
-  await page.click('#back');
+  // Schneeballschlacht in 3D
+  await schnee3d(page, viewport, label);
 
   // Iglu: Canvas vorhanden und passt sich an
   await page.click('button[data-game="iglu"]');
@@ -120,9 +250,10 @@ async function run(browser, viewport, label) {
   let browser;
   try {
     await waitForServer();
-    browser = await chromium.launch();
+    browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     await run(browser, { width: 390, height: 844 }, 'handy');
     await run(browser, { width: 1200, height: 900 }, 'desktop');
+    await fallback(browser, { width: 390, height: 844 }, 'handy ohne WebGL');
   } catch (e) {
     console.log('FAIL ' + (e && e.message || e)); failures++;
   } finally {

@@ -15,7 +15,7 @@
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const num = v => String(v).replace('.', ',');
   const fmt = {
-    schneeball: v => `${v} Treffer`,
+    schneeball: v => `${v} ${v === 1 ? 'Punkt' : 'Punkte'}`,
     iglu: v => `${num(v)} Sekunden`,
     memory: v => `${v} ${v === 1 ? 'Zug' : 'Züge'}`
   };
@@ -27,9 +27,13 @@
   let paused = false;
   let raf = 0, last = 0;
   let timers = [];
+  let mode3d = false;      // Schneeballschlacht läuft in 3D (spiele/schnee3d.js)
+  let session = 0;         // zählt Starts, damit verspätete Rückrufe nichts mehr anrichten
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
 
   /* ---------- Töne (erst nach dem ersten Tippen) ---------- */
+  const MUTE_KEY = 'spiele:stumm';   // Stumm-Knopf der 3D-Schneeballschlacht, gilt für alle Töne
+  const muted = () => { try { return store.getItem(MUTE_KEY) === '1'; } catch (_) { return false; } };
   let ac = null;
   function audio() {
     if (ac) return ac;
@@ -39,7 +43,7 @@
   }
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   function tone(m, delay = 0, dur = .35, vol = .15, type = 'sine') {
-    if (!ac) return;
+    if (!ac || muted()) return;
     const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.value = hz(m); o.connect(g); g.connect(ac.destination);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -91,7 +95,7 @@
     $('#home').hidden = true; $('#play').hidden = false;
     $('#title').textContent = TITLES[game];
     stat.textContent = '';
-    ['schneeball', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
+    ['schneeball', 'schnee3d', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
     $('#introImg').src = INTRO[game][0];
     $('#introText').textContent = INTRO[game][1];
     $('#intro').hidden = false;
@@ -101,11 +105,13 @@
   function start() {
     $('#intro').hidden = true; $('#end').hidden = true;
     $('#' + current).hidden = false;
-    running = true; paused = false;
+    running = true; paused = false; session++;
     ({ schneeball: startSchnee, iglu: startIglu, memory: startMemory })[current]();
   }
   function stop() {
-    running = false; paused = false;
+    if (mode3d && window.Schnee3D) Schnee3D.stop();
+    mode3d = false; $('#schnee3d').hidden = true;
+    running = false; paused = false; session++;
     cancelAnimationFrame(raf); raf = 0;
     timers.forEach(clearTimeout); timers = [];
     keys.left = keys.right = false;
@@ -131,7 +137,7 @@
     raf = requestAnimationFrame(frame);
   }
   const PRAISE = ['Super gemacht', 'Klasse', 'Wow, toll gespielt', 'Spitze'];
-  function finish(game, value, scoreText) {
+  function finish(game, value, scoreText, quiet) {
     running = false; cancelAnimationFrame(raf);
     const r = Core.saveScore(store, game, player, value, MODE[game]);
     const name = NAMES[player];
@@ -144,17 +150,21 @@
     if (r.isNew) { const s = document.createElement('span'); s.className = 'new'; s.textContent = 'Neuer Rekord!'; rec.append(s); }
     else rec.textContent = `Dein Rekord: ${fmt[game](r.best)}`;
     $('#end').hidden = false;
-    chime([72, 76, 79, 84, 88], .1, .16);
+    if (!quiet) chime([72, 76, 79, 84, 88], .1, .16);
     $('#again').focus();
   }
   $('#go').addEventListener('click', start);
   $('#back').addEventListener('click', home);
   $('#again').addEventListener('click', () => { stop(); start(); });
   $('#toHome').addEventListener('click', home);
-  $('#resume').addEventListener('click', () => { paused = false; last = performance.now(); $('#pause').hidden = true; });
+  $('#resume').addEventListener('click', () => {
+    paused = false; last = performance.now(); $('#pause').hidden = true;
+    if (mode3d && window.Schnee3D) Schnee3D.pause(false);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && running && (current === 'schneeball' || current === 'iglu') && !paused) {
       paused = true; keys.left = keys.right = false;
+      if (mode3d && window.Schnee3D) Schnee3D.pause(true);
       $('#pause').hidden = false;
       $('#resume').focus();
     }
@@ -177,7 +187,36 @@
   }
   const SRC = { grinch: 'img/grinch.jpg', flocke: 'img/flocke.jpg' };
   let sb = null;
+  // 3D-Modul (ES-Modul) lädt nach ui.js; kurz darauf warten, sonst 2D
+  function when3dReady(cb) {
+    if (window.Schnee3D || window.Schnee3DFailed) { cb(); return; }
+    let done = false;
+    const go = () => { if (done) return; done = true; document.removeEventListener('schnee3d:ready', go); cb(); };
+    document.addEventListener('schnee3d:ready', go);
+    later(go, 6000);
+  }
   function startSchnee() {
+    const mine = session;
+    $('#schneeball').hidden = true;
+    when3dReady(() => {
+      if (!running || current !== 'schneeball' || session !== mine) return;
+      const S = window.Schnee3D;
+      if (S && S.supported()) {
+        const stage = $('#schnee3d');
+        stage.hidden = false; stat.textContent = '';
+        const ok = S.start({
+          container: stage, player, reducedMotion: reduced,
+          onEnd: score => { if (session === mine && running) finish('schneeball', score, fmt.schneeball(score), true); },
+          onFail: () => { if (session !== mine || !running) return; mode3d = false; stage.hidden = true; startSchnee2D(); }
+        });
+        if (ok) { mode3d = true; return; }
+        stage.hidden = true;
+      }
+      startSchnee2D();
+    });
+  }
+  function startSchnee2D() {
+    $('#schneeball').hidden = false;
     sb = { elapsed: 0, next: .4, score: 0 };
     holes.forEach(h => { h.kind = null; h.life = 0; h.cool = 0; h.hit = false; h.el.classList.remove('up'); h.splash.classList.remove('on'); h.el.setAttribute('aria-label', h.label); });
     sayEl.textContent = '';
@@ -185,7 +224,7 @@
     showScore();
     loop(stepSchnee);
   }
-  const showScore = () => { stat.innerHTML = '<small>Treffer</small>'; stat.append(String(sb.score)); };
+  const showScore = () => { stat.innerHTML = '<small>Punkte</small>'; stat.append(String(sb.score)); };
   function stepSchnee(dt) {
     if (!dt) return;
     sb.elapsed += dt * 1000;
