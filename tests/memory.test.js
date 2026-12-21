@@ -1,0 +1,10 @@
+const test = require('node:test'); const assert = require('node:assert');
+const M = require('../spiele/memory.js');
+const fixed = () => 0.5;
+const idx = (st, id) => st.cards.map((c, i) => c.id === id ? i : -1).filter(i => i >= 0);
+test('new game has 12 cards, each id twice', () => { const st = M.newGame(Math.random); assert.strictEqual(st.cards.length, 12); for (const id of M.IDS) assert.strictEqual(idx(st, id).length, 2); assert.strictEqual(st.moves, 0); });
+test('tapping the same card twice is ignored', () => { const st = M.newGame(fixed); assert.strictEqual(M.flip(st, 0), 'first'); assert.strictEqual(M.flip(st, 0), 'ignored'); });
+test('a pair is a match and counts one move', () => { const st = M.newGame(fixed); const [a, b] = idx(st, 'grinch'); M.flip(st, a); assert.strictEqual(M.flip(st, b), 'match'); assert.strictEqual(st.moves, 1); assert.ok(st.cards[a].done && st.cards[b].done); });
+test('a miss blocks a third card until cover', () => { const st = M.newGame(fixed); const a = idx(st, 'grinch')[0], b = idx(st, 'flocke')[0], c = idx(st, 'iglu')[0]; M.flip(st, a); assert.strictEqual(M.flip(st, b), 'miss'); assert.strictEqual(st.busy, true); assert.strictEqual(M.flip(st, c), 'ignored'); M.cover(st); assert.strictEqual(st.cards[a].open, false); assert.strictEqual(M.flip(st, c), 'first'); });
+test('finding all pairs wins', () => { const st = M.newGame(fixed); for (const id of M.IDS) { const [a, b] = idx(st, id); M.flip(st, a); M.flip(st, b); } assert.strictEqual(M.won(st), true); assert.strictEqual(st.moves, 6); });
+test('matched cards are ignored', () => { const st = M.newGame(fixed); const [a, b] = idx(st, 'iglu'); M.flip(st, a); M.flip(st, b); assert.strictEqual(M.flip(st, a), 'ignored'); });
