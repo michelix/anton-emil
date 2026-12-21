@@ -144,7 +144,9 @@ h1,h2,h3{line-height:1.05;margin:0}
 .wait h2{font-size:clamp(32px,6vw,46px);text-align:center}
 .wait .lead{text-align:center;color:var(--ice);margin:6px 0 10px}
 .allbtn{display:block;margin:0 auto 26px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:26px 18px;list-style:none;margin:0;padding:0}
+.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:26px 14px;list-style:none;margin:0;padding:0}
+
+.cards li{flex:0 1 178px;min-width:min(100%,170px)}
 .card{position:relative;width:100%;height:262px;perspective:900px;cursor:pointer;border:0;background:none;padding:0;color:inherit;text-align:center}
 .face{position:absolute;inset:0;border-radius:26px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .8s cubic-bezier(.3,1.4,.5,1);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
 .front{background:radial-gradient(circle at 35% 30%,#ffffff,#dce9f8 60%,#b9cfe9);color:#0f2747;box-shadow:0 10px 0 #7d9cc4}
@@ -164,7 +166,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 <section class="wait">
   <div class="sec">
     <h2>So läuft eure Iglu-Nacht ab</h2>
-    <p class="lead">Vier Schneebälle, vier Überraschungen. Tippt sie der Reihe nach an!</p>
+    <p class="lead">Fünf Schneebälle, fünf Überraschungen. Tippt sie der Reihe nach an!</p>
     <button class="allbtn" id="allbtn" type="button">Alle aufdecken</button>
     <ol class="cards" id="cards"></ol>
   </div>
@@ -269,6 +271,7 @@ const ICON = {
   rodeln:`<svg viewBox="0 0 96 72"><path d="M10 58 Q50 66 86 46" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-dasharray="4 5"/><rect x="26" y="34" width="44" height="10" rx="3" fill="#d7263d"/><path d="M28 44 V52 M66 44 V50 M20 54 Q44 58 76 50 Q84 48 82 42" ${st}/><path d="M40 16 l2 6 l6 0 l-5 4 l2 6 l-5 -4 l-5 4 l2 -6 l-5 -4 l6 0Z" fill="#ffc861"/><circle cx="66" cy="18" r="2.5" fill="#ffc861"/></svg>`,
   escape:`<svg viewBox="0 0 96 72"><rect x="30" y="32" width="36" height="30" rx="5" fill="#ffc861" stroke="#0f2747" stroke-width="3"/><path d="M38 32 V22 A10 10 0 0 1 58 22 V32" ${st}/><circle cx="48" cy="44" r="4" fill="#0f2747"/><path d="M48 46 V54" ${st}/><path d="M74 14 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#36c3ff"/></svg>`,
   nacht:`<svg viewBox="0 0 96 72"><path d="M14 64 A34 34 0 0 1 82 64Z" fill="#fff" stroke="#8fb0d6" stroke-width="3"/><path d="M20 52 H76 M30 40 H66 M48 31 V40 M34 52 V64 M62 52 V64 M40 40 V52 M56 40 V52" stroke="#8fb0d6" stroke-width="2"/><path d="M40 64 V56 A8 8 0 0 1 56 56 V64Z" fill="#ffb347"/><path d="M78 6 A10 10 0 1 0 88 18 A8 8 0 1 1 78 6Z" fill="#ffc861"/></svg>`,
+  mehr:`<svg viewBox="0 0 96 72"><path d="M48 6 l6 14 15 2 -11 10 3 15 -13 -7 -13 7 3 -15 -11 -10 15 -2Z" fill="#ffc861" stroke="#e0a92e" stroke-width="2"/><path d="M18 46 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#36c3ff"/><path d="M78 44 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#d7263d"/></svg>`,
   morgen:`<svg viewBox="0 0 96 72"><path d="M58 22 A12 12 0 0 1 82 22" fill="#ffb347"/><path d="M70 2 V6 M56 8 L59 11 M84 8 L81 11" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M52 22 H88" ${st}/><path d="M14 36 H48 V56 Q48 66 38 66 H24 Q14 66 14 56Z" fill="#cfe4fb" stroke="#0f2747" stroke-width="3"/><path d="M48 42 Q58 42 58 50 Q58 58 48 58" ${st}/><path d="M24 28 q-4 -5 0 -10 M32 28 q-4 -5 0 -10 M40 28 q-4 -5 0 -10" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
 };
 /* Ablauf laut Iglu-Lodge: [Symbol, Zeit/Moment, Titel, Text, optional] */
@@ -277,6 +280,7 @@ const CARDS = [
   ['fondue','Abendessen','Käsefondue','Gemeinsam am Tisch im Iglu-Restaurant Brot in geschmolzenen Käse tunken. Mmmh!'],
   ['sauna','Aufwärmen','Fass-Sauna','Schwitzen in einer Sauna, die aussieht wie ein großes Holzfass. Mit Blick auf die Sterne!'],
   ['nacht','Nachtruhe','Schlafen im Iglu','Warm eingepackt im dicken Schlafsack schlaft ihr im Iglu. Gute Nacht!'],
+  ['mehr','Und noch','… und vieles mehr!','Lasst euch überraschen, was oben am Berg sonst noch alles auf euch wartet!'],
 ];
 document.getElementById('cards').innerHTML = CARDS.map(([k,kick,t,p,opt],i)=>`
   <li><button class="card" type="button" aria-label="Station ${i+1} aufdecken">
