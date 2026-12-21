@@ -464,7 +464,8 @@ function star(g, x, y, r) {
 }
 
 /* ---------- Grinch (eigene Figur: kleiner zotteliger Moos-Kerl mit Kapuzenumhang) ---------- */
-export function makeGrinch(THREE) {
+export function makeGrinch(THREE, models) {
+  if (models && models.grinch) return grinchFromModel(THREE, models.grinch);
   const root = new THREE.Group(); root.name = 'grinch';
   const body = new THREE.Group(); root.add(body);
   root.add(blobShadow(THREE, 0.55));
@@ -528,12 +529,20 @@ export function makeGrinch(THREE) {
   root.userData.radius = 0.55; root.userData.center = new THREE.Vector3(0, 0.8, 0);
 
   const faces = { normal: grinchFace(THREE, false), dizzy: grinchFace(THREE, true) };
-  root.userData.anim = function (t, state) {
+  root.userData.anim = grinchAnim({ body, head, armL, armR, footL, footR }, dizzy => {
+    const want = dizzy ? faces.dizzy : faces.normal;
+    if (faceMat.map !== want) { faceMat.map = want; faceMat.needsUpdate = true; }
+  });
+  root.userData.anim(0, 'idle');
+  return sized(THREE, root, 1.2);
+}
+/* Bewegungen des Grinch (für Code- und Blender-Figur gleich). setDizzy(true) = Spiral-Augen */
+function grinchAnim({ body, head, armL, armR, footL, footR }, setDizzy) {
+  return function (t, state) {
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1);
     head.rotation.set(0, 0, 0); footL.position.y = footR.position.y = 0.28; footL.rotation.x = footR.rotation.x = 0;
     armL.rotation.set(0, 0, -0.45); armR.rotation.set(0, 0, 0.45);
-    const want = state === 'hit' ? faces.dizzy : faces.normal;
-    if (faceMat.map !== want) { faceMat.map = want; faceMat.needsUpdate = true; }
+    setDizzy(state === 'hit');
     if (state === 'run') {
       const p = t * 14;
       body.position.y = Math.abs(Math.sin(p)) * 0.1; body.rotation.z = Math.sin(p) * 0.08; body.rotation.x = 0.12;
@@ -557,12 +566,11 @@ export function makeGrinch(THREE) {
       head.rotation.z = Math.sin(p * 0.5) * 0.12; head.rotation.y = Math.sin(p * 0.37) * 0.25;
     }
   };
-  root.userData.anim(0, 'idle');
-  return sized(THREE, root, 1.2);
 }
 
 /* ---------- Flocke: runder kleiner Eisbär mit rot-weißem Schal ---------- */
-export function makeFlocke(THREE) {
+export function makeFlocke(THREE, models) {
+  if (models && models.flocke) return flockeFromModel(THREE, models.flocke);
   const root = new THREE.Group(); root.name = 'flocke';
   const scarfMat = toon(THREE, 0xffffff, { map: scarfTex(THREE), key: 'scarf' });
   const body = new THREE.Group(); root.add(body);
@@ -607,12 +615,20 @@ export function makeFlocke(THREE) {
   root.userData.hand = hand;
   root.userData.radius = 0.5; root.userData.center = new THREE.Vector3(0, 0.65, 0);
   const faces = { normal: bearFace(THREE, false), ouch: bearFace(THREE, true) };
-  root.userData.anim = function (t, state) {
-    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1); head.rotation.set(0, 0, 0);
-    arms[0].rotation.set(0, 0, -0.5); arms[1].rotation.set(0, 0, 0.5); tail.rotation.set(-0.35, 0.3, 0.35);
-    feet.forEach(f => { f.position.y = 0.08; });
-    const want = state === 'hit' ? faces.ouch : faces.normal;
+  root.userData.anim = flockeAnim({ body, head, arms, feet, tail }, ouch => {
+    const want = ouch ? faces.ouch : faces.normal;
     if (faceMat.map !== want) { faceMat.map = want; faceMat.needsUpdate = true; }
+  });
+  root.userData.anim(0, 'idle');
+  return sized(THREE, root, 1.15);
+}
+/* Bewegungen von Flocke (Code- und Blender-Figur). tailRest: Ruhelage des Schal-Endes */
+function flockeAnim({ body, head, arms, feet, tail }, setOuch, tailRest = [-0.35, 0.3, 0.35]) {
+  return function (t, state) {
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1); head.rotation.set(0, 0, 0);
+    arms[0].rotation.set(0, 0, -0.5); arms[1].rotation.set(0, 0, 0.5); tail.rotation.set(tailRest[0], tailRest[1], tailRest[2]);
+    feet.forEach(f => { f.position.y = 0.08; });
+    setOuch(state === 'hit');
     if (state === 'run') {
       const p = t * 12;
       body.position.y = Math.abs(Math.sin(p)) * 0.08; body.rotation.z = Math.sin(p) * 0.12;
@@ -630,8 +646,6 @@ export function makeFlocke(THREE) {
       head.rotation.z = Math.sin(p) * -0.1; arms[1].rotation.z = 0.5 + (Math.sin(p * 1.5) * 0.5 + 0.5) * 0.4;
     }
   };
-  root.userData.anim(0, 'idle');
-  return sized(THREE, root, 1.15);
 }
 
 /* ---------- Kind (Anton oder Emil) ---------- */
@@ -644,7 +658,8 @@ function faceAlpha(THREE) {
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, 7); g.fill(); g.restore();
   });
 }
-export function makeKid(THREE, faceTexture) {
+export function makeKid(THREE, faceTexture, models, who = 'anton') {
+  if (models && models[who]) return kidFromModel(THREE, models[who]);
   const root = new THREE.Group(); root.name = 'kid';
   const sweater = toon(THREE, 0xffffff, { map: sweaterTex(THREE), key: 'sweater' });
   const body = new THREE.Group(); root.add(body);
@@ -721,7 +736,13 @@ export function makeKid(THREE, faceTexture) {
   root.userData.hand = hand;
   root.userData.ball = ball;
   root.userData.radius = 0.45; root.userData.center = new THREE.Vector3(0, 0.9, 0);
-  root.userData.anim = function (t, state) {
+  root.userData.anim = kidAnim({ body, head, arms, legs, ball, snowCap });
+  root.userData.anim(0, 'idle');
+  return root;
+}
+/* Bewegungen des Kindes (Code- und Blender-Figur) */
+function kidAnim({ body, head, arms, legs, ball, snowCap }) {
+  return function (t, state) {
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0);
     arms[0].rotation.set(0, 0, -0.18); arms[1].rotation.set(0, 0, 0.18); legs.forEach(l => l.rotation.set(0, 0, 0));
     snowCap.visible = state === 'snowed'; ball.visible = true;
@@ -741,8 +762,93 @@ export function makeKid(THREE, faceTexture) {
       arms[1].rotation.x = -0.5 + Math.sin(p * 1.4) * 0.12; arms[0].rotation.x = -0.15;
     }
   };
+}
+
+/* ---------- Blender-Figuren (models/*.glb, gebaut von tools/blender/figuren.py) ----------
+   Jede .glb hat benannte Teile (Koerper, Kopf, ArmL/ArmR, BeinL/BeinR bzw. FussL/FussR, Augen, …),
+   deren Ursprung der Drehpunkt ist. Die Teile werden in dieselbe Gruppen-Struktur gehängt wie die
+   Code-Figuren, damit dieselben Bewegungen (…Anim) passen. Fehlt eine Datei, gibt loadModels null
+   zurück und alle make*-Funktionen bauen die Code-Figuren. */
+const MODEL_NAMES = ['anton', 'emil', 'grinch', 'flocke'];
+export async function loadModels(THREE, base = new URL('../models/', import.meta.url)) {
+  try {
+    const { GLTFLoader } = await import('../vendor/three/addons/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+    const scenes = await Promise.all(MODEL_NAMES.map(n => loader.loadAsync(new URL(n + '.glb', base).href)));
+    const mat = figureMaterial(THREE);
+    const out = {};
+    scenes.forEach((g, i) => {
+      g.scene.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; } });
+      out[MODEL_NAMES[i]] = g.scene;
+    });
+    return out;
+  } catch (e) {
+    console.warn('Schnee3D: Blender-Figuren nicht geladen, nehme Code-Figuren', e && e.message);
+    return null;
+  }
+}
+/* weiches Toon-Material mit Vertex-Farben (4 Stufen statt 3: Gesichter ohne harte Kanten) */
+function figureMaterial(THREE) {
+  return once('glbMat', () => {
+    const d = new Uint8Array([120, 120, 120, 255, 175, 175, 175, 255, 225, 225, 225, 255, 255, 255, 255, 255]);
+    const g = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat);
+    g.minFilter = g.magFilter = THREE.LinearFilter; g.generateMipmaps = false; g.needsUpdate = true;
+    return new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: g });
+  });
+}
+function modelParts(model) {
+  const scene = model.clone(true), P = {};
+  scene.traverse(o => { if (o.name) P[o.name] = o; });
+  return P;
+}
+function kidFromModel(THREE, model) {
+  const P = modelParts(model);
+  const root = new THREE.Group(); root.name = 'kid';
+  const body = new THREE.Group(); root.add(body);
+  root.add(blobShadow(THREE, 0.42));
+  const head = P.Kopf, arms = [P.ArmL, P.ArmR], legs = [P.BeinL, P.BeinR];
+  body.add(P.Koerper, head, arms[0], arms[1]);
+  legs.forEach(l => root.add(l));
+  const hand = P.HandR;
+  const ball = mesh(THREE, once('kBall', () => new THREE.IcosahedronGeometry(0.09, 1)), toon(THREE, C.snow));
+  ball.position.copy(hand.position); arms[1].add(ball);
+  // Schnee-Haube für 'snowed': auf die Mütze
+  head.geometry.computeBoundingBox();
+  const top = head.geometry.boundingBox.max.y;
+  const snowCap = mesh(THREE, once('kSnow', () => wobble(new THREE.SphereGeometry(0.27, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.45), 0.03, 7)), toon(THREE, C.snow), 0, top - 0.17, -0.04);
+  snowCap.scale.setScalar(1.15); snowCap.visible = false; head.add(snowCap);
+  root.userData = { hand, ball, radius: 0.45, center: new THREE.Vector3(0, 0.9, 0) };
+  root.userData.anim = kidAnim({ body, head, arms, legs, ball, snowCap });
   root.userData.anim(0, 'idle');
   return root;
+}
+function grinchFromModel(THREE, model) {
+  const P = modelParts(model);
+  const root = new THREE.Group(); root.name = 'grinch';
+  const body = new THREE.Group(); root.add(body);
+  root.add(blobShadow(THREE, 0.55));
+  body.add(P.Koerper, P.Kopf, P.ArmL, P.ArmR);
+  root.add(P.FussL, P.FussR);
+  const eyes = P.Augen, dizzy = P.AugenAua;
+  root.userData = { hand: P.HandR, radius: 0.55, center: new THREE.Vector3(0, 0.8, 0) };
+  root.userData.anim = grinchAnim({ body, head: P.Kopf, armL: P.ArmL, armR: P.ArmR, footL: P.FussL, footR: P.FussR },
+    on => { eyes.visible = !on; dizzy.visible = on; });
+  root.userData.anim(0, 'idle');
+  return sized(THREE, root, 1.2);
+}
+function flockeFromModel(THREE, model) {
+  const P = modelParts(model);
+  const root = new THREE.Group(); root.name = 'flocke';
+  const body = new THREE.Group(); root.add(body);
+  root.add(blobShadow(THREE, 0.5));
+  body.add(P.Koerper, P.Kopf, P.SchalEnde, P.ArmL, P.ArmR);
+  root.add(P.FussL, P.FussR);
+  const eyes = P.Augen, ouch = P.AugenAua;
+  root.userData = { hand: P.HandR, radius: 0.5, center: new THREE.Vector3(0, 0.65, 0) };
+  root.userData.anim = flockeAnim({ body, head: P.Kopf, arms: [P.ArmL, P.ArmR], feet: [P.FussL, P.FussR], tail: P.SchalEnde },
+    on => { eyes.visible = !on; ouch.visible = on; }, [-0.15, 0.1, 0.1]);
+  root.userData.anim(0, 'idle');
+  return sized(THREE, root, 1.15);
 }
 
 /* ---------- Schlitten (für den Grinch in Welle 3) ---------- */

@@ -51,7 +51,7 @@ PAL = {
     'mouth': 0x7a1d2a, 'tongue': 0xf07c8a, 'teeth': 0xfffdf4,
     'jeans': 0x34508c, 'boot': 0x7a4826, 'bootDark': 0x4e2d16, 'blue': 0x2f6fc8, 'blueDark': 0x24589f,
     'moss': 0x8a9c2c, 'mossLight': 0xa9b83e, 'mossDark': 0x66771f, 'mossDeep': 0x33400f,
-    'hood': 0x3f4a3d, 'hoodDark': 0x2b332a, 'yellow': 0xf7e46a, 'grinchIris': 0x8fbf2a,
+    'hood': 0x56664f, 'hoodDark': 0x3b4737, 'yellow': 0xf7e46a, 'grinchIris': 0x8fbf2a,
     'bear': 0xf4f3ee, 'bearShade': 0xdcd6c8, 'ink': 0x1b1b24, 'pink': 0xf4a6b4,
 }
 
@@ -510,8 +510,8 @@ def grinch():
     # Lippenwulst: weicher Ring entlang des Mundrands (deckt die Kanten der Höhle ab)
     lip_u = [(-W + i * 2 * W / 30) for i in range(31)]
     lip = [(u, top_v(u)) for u in lip_u] + [(u, bot_v(u)) for u in reversed(lip_u[1:-1])]
-    lip_pts = [surface(HM, u, v, 0.004)[0] for (u, v) in lip]
-    tube(head, lip_pts, [0.02 if abs(u) < W - 0.05 else 0.026 for (u, v) in lip], 'mossDark', closed=True, seg=8)
+    lip_pts = [surface(HM, u, v, 0.002)[0] for (u, v) in lip]
+    tube(head, lip_pts, [0.011 if abs(u) < W - 0.05 else 0.015 for (u, v) in lip], 'mossDark', closed=True, seg=8)
     # Zähne: kleine runde Klötzchen oben in der Höhle
     for t in (-1.5, -0.5, 0.5, 1.5):
         u0 = t * 0.1
@@ -549,7 +549,7 @@ def grinch():
     back = Vector((0, 0.15, -1)).normalized()
     for scale, color in ((1.0, 'hood'), (0.965, 'hoodDark')):
         rows = [[hoodM @ (((1 - t) * r + t * back).normalized() * scale) for r in rim_dirs]
-                for t in [(i / 11) ** 1.2 * 0.97 for i in range(12)]]
+                for t in [(i / 9) ** 1.2 * 0.97 for i in range(10)]]
         centre = Vector(hc)
         ring = grid(head, rows, color, closed_u=True)
         last = [head.bm.verts.new(x) for x in rows[-1]]
@@ -627,7 +627,6 @@ def flocke():
     parts = []
     body = Part('Koerper')
     B = sphere(body, (0, 0.47, 0), (0.4, 0.42, 0.37), 'bear', seg=40)
-    decal(body, B, 0, -0.15, ellipse(0.55, 0.62, 26), 'bearShade', lift=0.003)
     # Schal: rot-weiß geringelt
     loop = [(math.cos(a) * 0.27, 0.8 + 0.02 * math.sin(a), math.sin(a) * 0.25) for a in (k / 40 * 2 * math.pi for k in range(40))]
     stripes = lambda c: col('red') if int((math.atan2(c.z, c.x) + math.pi) / (2 * math.pi) * 16) % 2 else col('white')

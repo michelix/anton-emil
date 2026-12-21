@@ -1,14 +1,17 @@
 /* Schneeballschlacht 3D: Spielablauf, Eingabe, Sound und HUD.
-   Brücke zu ui.js: window.Schnee3D = { supported(), start({container, player, reducedMotion, onEnd, onFail}), pause(on), stop() }
+   Brücke zu ui.js: // Figuren laden, bevor das Spiel startbar ist (ui.js zeigt so lange „Gleich geht's los…“); null = Code-Figuren
+const models = await loadModels(THREE);
+
+window.Schnee3D = { supported(), start({container, player, reducedMotion, onEnd, onFail}), pause(on), stop() }
    Logik (Punkte, Wurfbahnen, Wellen) steckt in schnee3d-logic.js, Welt und Figuren in schnee3d-scene.js. */
 import * as THREE from '../vendor/three/three.module.min.js';
-import { createWorld, fitCamera, makeGrinch, makeFlocke, makeKid, makeSled, makeSnowball, makeSplash } from './schnee3d-scene.js';
+import { createWorld, fitCamera, loadModels, makeGrinch, makeFlocke, makeKid, makeSled, makeSnowball, makeSplash } from './schnee3d-scene.js';
 
 const L = window.Schnee3DLogic;
 const FACES = { anton: 'img/anton-gesicht.jpg', emil: 'img/emil-gesicht.jpg' };
 const NAMES = { anton: 'Anton', emil: 'Emil' };
 const MUTE_KEY = 'spiele:stumm';
-const INTRO = 1.8;            // Sekunden: Kind schaut zu uns, dreht sich um, dann „Los!“
+const INTRO = 1.8;            // Sekunden: „Bereit, …?“, dann „Los!“ (das Kind sieht man nur von hinten)
 const ENEMY_FLIGHT = 1.4;     // Flugzeit der grünen Grinch-Bälle
 const BIG = 1.35;             // Figuren etwas größer, damit sie auf dem Handy gut zu treffen sind
 const store = window.Core ? Core.safeStore(window) : null;
@@ -145,8 +148,9 @@ function createGame(opts, renderer) {
 
   const world = createWorld(THREE, { reducedMotion: reduced });
   const { scene, camera } = world;
-  const faceTex = new THREE.TextureLoader().load(FACES[player]);
-  const kid = makeKid(THREE, faceTex);
+  // Blender-Figuren; nur wenn sie fehlen, braucht die Code-Figur das Foto-Gesicht
+  const faceTex = models ? null : new THREE.TextureLoader().load(FACES[player]);
+  const kid = makeKid(THREE, faceTex, models, player);
   const ks = world.kidSpot;
   kid.position.set(ks.x, ks.y, ks.z); kid.rotation.y = ks.rotY; scene.add(kid);
   const kidBall = kid.userData.ball, snowMat = kidBall.material, goldMat = makeSnowball(THREE, 'golden').material;
@@ -154,9 +158,9 @@ function createGame(opts, renderer) {
 
   // Figuren-Pool: werden nur sichtbar geschaltet, nie neu gebaut
   const actor = (obj, kind) => { obj.visible = false; obj.scale.setScalar(BIG); scene.add(obj); return { obj, kind, active: false }; };
-  const grinches = Array.from({ length: 5 }, () => actor(makeGrinch(THREE), 'grinch'));
-  const flocke = actor(makeFlocke(THREE), 'flocke');
-  const sledObj = makeSled(THREE), sledRider = makeGrinch(THREE);
+  const grinches = Array.from({ length: 5 }, () => actor(makeGrinch(THREE, models), 'grinch'));
+  const flocke = actor(makeFlocke(THREE, models), 'flocke');
+  const sledObj = makeSled(THREE), sledRider = makeGrinch(THREE, models);
   sledRider.position.set(0, sledObj.userData.seatY - 0.25, 0); sledObj.add(sledRider);
   const sled = actor(sledObj, 'sled');
   const actors = [...grinches, flocke];
@@ -482,12 +486,8 @@ function createGame(opts, renderer) {
     world.update(t);
     if (phase === 'intro') {
       introT += dt;
-      // Kind schaut kurz zu uns, dann dreht es sich zum Feld
-      const k = Math.min(1, Math.max(0, (introT - 0.9) / 0.6)), s = k * k * (3 - 2 * k);
-      const faceUs = faceCam(kid);
-      kid.rotation.y = faceUs + (ks.rotY - faceUs) * s;
       if (introT >= INTRO) {
-        kid.rotation.y = ks.rotY; phase = 'play';
+        phase = 'play';
         banner('Los!', 1.2, 'big'); sound.music(true);
       }
     } else if (phase === 'play') {
@@ -588,7 +588,7 @@ function createGame(opts, renderer) {
     if (hud.snow) hud.snow.classList.remove('on');
     container.classList.remove('paused');
     world.dispose();
-    faceTex.dispose();
+    if (faceTex) faceTex.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
@@ -627,6 +627,9 @@ function stop() {
   if (lastContainer) lastContainer.querySelectorAll('.s3d-still').forEach(c => c.remove());
 }
 function pause(on) { if (game) game.pause(on); }
+
+// Figuren laden, bevor das Spiel startbar ist (ui.js zeigt so lange „Gleich geht's los…“); null = Code-Figuren
+const models = await loadModels(THREE);
 
 window.Schnee3D = {
   supported, start, stop, pause,
