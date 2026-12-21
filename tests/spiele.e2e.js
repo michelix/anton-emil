@@ -33,6 +33,9 @@ async function schnee3d(page, viewport, label) {
   check(await page.locator('#schnee3d canvas').count() === 1 && await page.locator('#schneeball').isHidden(), `${L}: ein WebGL-Canvas, kein 2D-Raster`);
   check(await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }), `${L}: Canvas ist WebGL`);
   check(await page.evaluate(() => Schnee3D._loops) === 1, `${L}: genau eine Render-Schleife`);
+  await sleep(300);
+  const first = await st(page);   // noch im „Bereit?“-Moment: nur Welt und Kind, gut vergleichbar
+  check(first.models && first.tris > 0, `${L}: Blender-Figuren im Spiel (${first.tris} Dreiecke)`);
   // HUD: Punkte und Gesicht
   const face = page.locator('#schnee3d [data-s3d=face]');
   check(await face.isVisible() && /anton-gesicht\.jpg$/.test(await face.getAttribute('src')) && await face.evaluate(i => i.complete && i.naturalWidth > 0), `${L}: Gesicht im HUD`);
@@ -125,6 +128,9 @@ async function schnee3d(page, viewport, label) {
   await page.click('#go');
   await until(page, () => Schnee3D._state);
   check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Neustart: ein Canvas, eine Schleife`);
+  await sleep(300);
+  const st2 = await st(page);
+  check(st2.models && st2.tris > 0 && Math.abs(st2.tris - first.tris) / first.tris < 0.1, `${L}: Neustart zeigt wieder die Blender-Figuren (${first.tris} / ${st2.tris} Dreiecke)`);
   await page.evaluate(() => Schnee3D._skip(44950));
   const endThrow = await page.evaluate(() => new Promise(res => {
     const f = () => { const s = Schnee3D._state; if (s && s.phase === 'over') { Schnee3D._enemyThrow(); res(Schnee3D._state.enemyBalls); return; } requestAnimationFrame(f); };

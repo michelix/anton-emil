@@ -1,8 +1,5 @@
 /* Schneeballschlacht 3D: Spielablauf, Eingabe, Sound und HUD.
-   Brücke zu ui.js: // Figuren laden, bevor das Spiel startbar ist (ui.js zeigt so lange „Gleich geht's los…“); null = Code-Figuren
-const models = await loadModels(THREE);
-
-window.Schnee3D = { supported(), start({container, player, reducedMotion, onEnd, onFail}), pause(on), stop() }
+   Brücke zu ui.js: window.Schnee3D = { supported(), start({container, player, reducedMotion, onEnd, onFail}), pause(on), stop() }
    Logik (Punkte, Wurfbahnen, Wellen) steckt in schnee3d-logic.js, Welt und Figuren in schnee3d-scene.js. */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { createWorld, fitCamera, loadModels, makeGrinch, makeFlocke, makeKid, makeSled, makeSnowball, makeSplash } from './schnee3d-scene.js';
@@ -148,9 +145,8 @@ function createGame(opts, renderer) {
 
   const world = createWorld(THREE, { reducedMotion: reduced });
   const { scene, camera } = world;
-  // Blender-Figuren; nur wenn sie fehlen, braucht die Code-Figur das Foto-Gesicht
-  const faceTex = models ? null : new THREE.TextureLoader().load(FACES[player]);
-  const kid = makeKid(THREE, faceTex, models, player);
+  // keine Fotos auf 3D-Köpfen: auch die Code-Figur (Rückfall) bekommt kein Foto-Gesicht
+  const kid = makeKid(THREE, null, models, player);
   const ks = world.kidSpot;
   kid.position.set(ks.x, ks.y, ks.z); kid.rotation.y = ks.rotY; scene.add(kid);
   const kidBall = kid.userData.ball, snowMat = kidBall.material, goldMat = makeSnowball(THREE, 'golden').material;
@@ -588,7 +584,6 @@ function createGame(opts, renderer) {
     if (hud.snow) hud.snow.classList.remove('on');
     container.classList.remove('paused');
     world.dispose();
-    if (faceTex) faceTex.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
@@ -597,7 +592,7 @@ function createGame(opts, renderer) {
   }
   return {
     pause, stop: stopGame,
-    get state() { return { phase, ms, score: sc.score, golden: sc.golden, streak: sc.streak, ownBalls: ownCount(), goldenBalls: balls.filter(b => b.kind === 'golden').length, enemyBalls: balls.length - ownCount(), actors: actors.filter(a => a.active).length + (sled.active ? 1 : 0), paused, audio: sound.state, wave: waveIdx }; },
+    get state() { return { phase, ms, score: sc.score, golden: sc.golden, streak: sc.streak, ownBalls: ownCount(), goldenBalls: balls.filter(b => b.kind === 'golden').length, enemyBalls: balls.length - ownCount(), actors: actors.filter(a => a.active).length + (sled.active ? 1 : 0), paused, audio: sound.state, wave: waveIdx, models: !!models, tris: renderer.info.render.triangles }; },
     // nur für Tests: Zeit vorspulen, Grinch-Wurf erzwingen
     _skip(toMs) { if (phase === 'intro') introT = INTRO; ms = Math.max(ms, toMs); },
     _setGolden() { sc = { score: sc.score, streak: 0, golden: true }; },

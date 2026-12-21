@@ -13,7 +13,10 @@ const C = {
 
 /* ---------- kleine Helfer ---------- */
 const cache = new Map();     // Materialien/Texturen, die von allen Figuren geteilt werden
-function once(key, make) { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); }
+function once(key, make) {
+  if (!cache.has(key)) { const v = make(); if (v && v.isBufferGeometry) v.userData.shared = true; cache.set(key, v); }
+  return cache.get(key);
+}
 
 function gradientMap(THREE) {
   return once('grad', () => {
@@ -284,7 +287,8 @@ export function createWorld(THREE, opts = {}) {
 
   function dispose() {
     scene.traverse(o => {
-      if (o.geometry && !own.includes(o.geometry)) o.geometry.dispose();
+      // geteilte Figuren-Geometrien (Cache, .glb) bleiben für den nächsten Start heil
+      if (o.geometry && !own.includes(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
     });
     own.forEach(x => x.dispose && x.dispose());
     trees.dispose(); mounds.dispose();
@@ -713,7 +717,7 @@ export function makeKid(THREE, faceTexture, models, who = 'anton') {
     });
     return it;
   }));
-  const faceMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: faceTexture || null, alphaMap: faceAlpha(THREE), transparent: true, depthWrite: false });
+  const faceMat = new THREE.MeshBasicMaterial({ color: faceTexture ? 0xffffff : C.skin, map: faceTexture || null, alphaMap: faceAlpha(THREE), transparent: true, depthWrite: false });
   if (faceTexture) faceTexture.colorSpace = THREE.SRGBColorSpace;
   const face = mesh(THREE, once('kFace', () => faceCap(THREE, HR + 0.004, 1.7, 0.78, 1.5)), faceMat);
   face.scale.y = 1.04; face.renderOrder = 2; head.add(face);
@@ -770,6 +774,21 @@ function kidAnim({ body, head, arms, legs, ball, snowCap }) {
    Code-Figuren, damit dieselben Bewegungen (…Anim) passen. Fehlt eine Datei, gibt loadModels null
    zurück und alle make*-Funktionen bauen die Code-Figuren. */
 const MODEL_NAMES = ['anton', 'emil', 'grinch', 'flocke'];
+// Teile, die kidFromModel/grinchFromModel/flockeFromModel brauchen; fehlt einer, nehmen alle die Code-Figuren
+const KID_PARTS = ['Koerper', 'Kopf', 'ArmL', 'ArmR', 'BeinL', 'BeinR', 'HandR'];
+export const MODEL_PARTS = {
+  anton: KID_PARTS, emil: KID_PARTS,
+  grinch: ['Koerper', 'Kopf', 'ArmL', 'ArmR', 'FussL', 'FussR', 'HandR', 'Augen', 'AugenAua'],
+  flocke: ['Koerper', 'Kopf', 'SchalEnde', 'ArmL', 'ArmR', 'FussL', 'FussR', 'HandR', 'Augen', 'AugenAua']
+};
+// fehlende Teilnamen einer geladenen Figur (leer = vollständig); der Kinderkopf muss ein Mesh sein (Schnee-Haube)
+export function missingParts(name, scene) {
+  const found = new Map();
+  scene.traverse(o => { if (o.name && !found.has(o.name)) found.set(o.name, o); });
+  const miss = (MODEL_PARTS[name] || []).filter(n => !found.has(n));
+  if (KID_PARTS === MODEL_PARTS[name] && found.has('Kopf') && !found.get('Kopf').geometry) miss.push('Kopf(Mesh)');
+  return miss;
+}
 export async function loadModels(THREE, base = new URL('../models/', import.meta.url)) {
   try {
     const { GLTFLoader } = await import('../vendor/three/addons/loaders/GLTFLoader.js');
@@ -777,8 +796,10 @@ export async function loadModels(THREE, base = new URL('../models/', import.meta
     const scenes = await Promise.all(MODEL_NAMES.map(n => loader.loadAsync(new URL(n + '.glb', base).href)));
     const mat = figureMaterial(THREE);
     const out = {};
+    const broken = MODEL_NAMES.map((n, i) => [n, missingParts(n, scenes[i].scene)]).filter(([, m]) => m.length);
+    if (broken.length) throw new Error('Teile fehlen: ' + broken.map(([n, m]) => `${n} (${m.join(', ')})`).join('; '));
     scenes.forEach((g, i) => {
-      g.scene.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; } });
+      g.scene.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.geometry.userData.shared = true; } });
       out[MODEL_NAMES[i]] = g.scene;
     });
     return out;

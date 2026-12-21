@@ -26,6 +26,8 @@ async function shot(browser, query, viewport, file, maxCalls, opts = {}) {
   const page = await browser.newPage({ viewport });
   const errors = [], missing = [];
   // Rückfall-Test: alle .glb mit 404 beantworten; diese 404 sind erwartet, alles andere bleibt ein Fehler
+  // unvollständige Figur: grinch.glb ist in Wahrheit anton.glb (ohne Augen/AugenAua/FussL…) → alle auf Code-Figuren
+  if (opts.wrongModel) await page.route('**/models/grinch.glb', r => r.fulfill({ path: path.join(ROOT, 'models/anton.glb'), contentType: 'model/gltf-binary' }));
   if (opts.noModels) await page.route('**/models/*.glb', r => { missing.push(r.request().url()); return r.fulfill({ status: 404, body: 'weg' }); });
   const expected = t => opts.noModels && /\.glb\b|404 \(Not Found\)|status of 404/.test(t);
   page.on('console', m => { if (m.type() === 'error' && !expected(m.text())) errors.push(m.text()); });
@@ -43,7 +45,9 @@ async function shot(browser, query, viewport, file, maxCalls, opts = {}) {
   check(variance > 100, `${file}: Bild nicht einfarbig (Varianz ${Math.round(variance)})`);
   if (maxCalls) check(stats.calls > 0 && stats.calls < maxCalls, `${file}: Draw-Calls ${stats.calls} < ${maxCalls}`);
   const models = await page.evaluate(() => window.__models);
-  if (opts.noModels) {
+  if (opts.wrongModel) {
+    check(models === false, `${file}: Figur ohne nötige Teile → Code-Figuren statt Absturz (models=${models})`);
+  } else if (opts.noModels) {
     check(models === false && missing.length >= 4, `${file}: ohne .glb → Code-Figuren (models=${models}, 404=${missing.length})`);
   } else {
     check(models === true, `${file}: Blender-Figuren geladen (models=${models})`);
@@ -65,6 +69,7 @@ async function shot(browser, query, viewport, file, maxCalls, opts = {}) {
     await shot(browser, 'view=closeup', { width: 1200, height: 700 }, 'schnee3d-closeup.png');
     await shot(browser, 'view=faces', { width: 1200, height: 700 }, 'schnee3d-faces.png');
     await shot(browser, 'view=game&kid=anton', { width: 1200, height: 800 }, 'schnee3d-fallback.png', 150, { noModels: true });
+    await shot(browser, 'view=game&kid=anton', { width: 1200, height: 800 }, 'schnee3d-fallback-teile.png', 150, { wrongModel: true });
   } catch (e) {
     console.error(e); failures++;
   } finally {

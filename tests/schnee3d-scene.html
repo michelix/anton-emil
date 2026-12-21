@@ -26,13 +26,12 @@ document.body.appendChild(renderer.domElement);
 
 const world = createWorld(THREE, { reducedMotion: false });
 const { scene } = world;
-const loader = new THREE.TextureLoader();
-const load = url => new Promise((ok, fail) => loader.load(url, ok, undefined, fail));
-const [anton, emil] = await Promise.all([load('../img/anton-gesicht.jpg'), load('../img/emil-gesicht.jpg')]);
 // Blender-Figuren (models/*.glb); ?nomodels oder ein 404 → Code-Figuren
 const models = q.has('nomodels') ? null : await loadModels(THREE);
 window.__models = !!models;
-const makeKid = (THREE, tex) => mkKid(THREE, tex, models, tex === emil ? 'emil' : 'anton');
+// keine Fotos auf 3D-Köpfen, auch nicht bei den Code-Figuren
+const anton = 'anton', emil = 'emil';
+const makeKid = (THREE, who) => mkKid(THREE, null, models, who);
 const makeGrinch = THREE => mkGrinch(THREE, models);
 const makeFlocke = THREE => mkFlocke(THREE, models);
 
