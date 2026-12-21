@@ -50,8 +50,8 @@ PAL = {
     'iris': 0x5b8fc4, 'irisDark': 0x34618f, 'pupil': 0x1b1b2a, 'lash': 0x4a3020,
     'mouth': 0x7a1d2a, 'tongue': 0xf07c8a, 'teeth': 0xfffdf4,
     'jeans': 0x34508c, 'boot': 0x7a4826, 'bootDark': 0x4e2d16, 'blue': 0x2f6fc8, 'blueDark': 0x24589f,
-    'moss': 0x5f8f2a, 'mossLight': 0x6e9e34, 'mossDark': 0x46701e, 'mossDeep': 0x2b4510,
-    'hood': 0x22582c, 'hoodDark': 0x173f1f, 'yellow': 0xf7e46a, 'grinchIris': 0x8fbf2a,
+    'moss': 0x8a9c2c, 'mossLight': 0xa9b83e, 'mossDark': 0x66771f, 'mossDeep': 0x33400f,
+    'hood': 0x3f4a3d, 'hoodDark': 0x2b332a, 'yellow': 0xf7e46a, 'grinchIris': 0x8fbf2a,
     'bear': 0xf4f3ee, 'bearShade': 0xdcd6c8, 'ink': 0x1b1b24, 'pink': 0xf4a6b4,
 }
 
@@ -422,86 +422,127 @@ def grinch():
     material = reset()
     parts = []
     body = Part('Koerper')
-    B = sphere(body, (0, 0.7, 0), (0.31, 0.5, 0.28), 'moss', seg=36, lumpy=0.01, seed=1)
-    decal(body, B, 0, -0.15, ellipse(0.55, 0.75, 24), 'mossLight', lift=0.003)
+    rng = lambda i, k: (math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1.0
+
+    def tuft(part, M, yaw, pitch, ln, r, color, droop=0.6, out=0.5, i=0):
+        """Fellbüschel: kurzer, spitzer Schlauch, wächst aus dem Ellipsoid M und hängt etwas herab."""
+        base, n = surface(M, yaw, pitch, -0.01)
+        side = Vector((math.cos(yaw), 0, -math.sin(yaw))) * (rng(i, 7) - 0.5) * 0.4
+        d = (n * out + Vector((0, -droop, 0)) + side).normalized()
+        tip = base + d * ln
+        tube(part, [base, base.lerp(tip, 0.5) + n * ln * 0.15, tip], [r, r * 0.6, 0.0], color, seg=8)
+
+    # zotteliger Körper: schlanker Rumpf + viele Fellbüschel
+    B = sphere(body, (0, 0.7, 0), (0.31, 0.5, 0.28), 'moss', seg=32, lumpy=0.015, seed=1)
+    k = 0
+    for row, pitch in enumerate((0.75, 0.45, 0.15, -0.15, -0.45, -0.75)):
+        n_row = 14 if abs(pitch) < 0.6 else 10
+        for j in range(n_row):
+            yaw = -math.pi + (j + (row % 2) * 0.5 + rng(k, 1) * 0.3) / n_row * 2 * math.pi
+            tuft(body, B, yaw, pitch + (rng(k, 2) - 0.5) * 0.15, 0.13 + rng(k, 3) * 0.05, 0.06 + rng(k, 4) * 0.015,
+                 'mossDark' if rng(k, 5) > 0.75 else 'moss', droop=1.0, out=0.12, i=k)
+            k += 1
     for i in range(16):        # zottelige Fransen unten
         a = i / 16 * 2 * math.pi
         base = Vector((math.sin(a) * 0.25, 0.34, math.cos(a) * 0.23))
-        tip = base + Vector((math.sin(a) * 0.1, -0.16, math.cos(a) * 0.08))
-        tube(body, [base, base.lerp(tip, 0.5) + Vector((0, 0, 0)), tip], [0.085, 0.06, 0.0],
-             'moss' if i % 2 else 'mossDark', seg=10)
-    # Kapuzen-Kragen mit goldener Schließe
-    tube(body, [(math.cos(a) * 0.2, 1.13 + 0.02 * math.cos(a * 2), math.sin(a) * 0.18) for a in (k / 36 * 2 * math.pi for k in range(36))],
-         0.07, 'hood', closed=True, seg=12)
-    sphere(body, (0, 1.12, 0.25), (0.055, 0.055, 0.04), 'gold', seg=16)
+        tip = base + Vector((math.sin(a) * 0.1, -0.16 - rng(i, 9) * 0.05, math.cos(a) * 0.08))
+        tube(body, [base, base.lerp(tip, 0.5), tip], [0.085, 0.06, 0.0], 'moss' if i % 2 else 'mossDark', seg=8)
+    # Kapuzen-Umhang an den Schultern
+    tube(body, [(math.cos(a) * 0.22, 1.12 + 0.02 * math.cos(a * 2), math.sin(a) * 0.2) for a in (k / 36 * 2 * math.pi for k in range(36))],
+         0.08, 'hood', closed=True, seg=12)
     parts.append(body)
 
+    # Kopf: breit an den Backen, schmal zum Kinn, Fellbüschel an Backen und Stirn
     head = Part('Kopf', pivot=(0, 1.14, 0.04))
-    H = (0, 1.5, 0.05)
-    HM = sphere(head, H, (0.42, 0.37, 0.36), 'moss', seg=44)
-    sphere(head, surface(HM, 0, -0.08, -0.01)[0], (0.07, 0.055, 0.06), 'mossDark', seg=18)   # Knubbelnase
-    for s in (-1, 1):
-        decal(head, HM, s * 0.55, -0.22, ellipse(0.12, 0.07, 20), 0xd98a6a, lift=0.0015)          # Bäckchen
-    # Brauen: eine frech hochgezogen
-    stroke(head, HM, [(u, 0.36 + 0.04 * math.sin((u + 0.5) * 3)) for u in (-0.52, -0.42, -0.32, -0.2, -0.12)], 0.07, 'mossDeep', lift=0.002)
-    stroke(head, HM, [(u, 0.42 + 0.08 * math.sin((u - 0.1) * 4)) for u in (0.1, 0.2, 0.3, 0.42, 0.52)], 0.07, 'mossDeep', lift=0.002)
-    # verschmitztes Grinsen: breit, nach oben gebogen, runde Zähne
-    W = 0.5
-    top = [(u, -0.27 + 0.12 * (u / W) ** 2 + 0.02 * u / W) for u in [(-W + i * 2 * W / 16) for i in range(17)]]
-    bottom = [(W * math.cos(t), -0.27 - 0.17 * math.sin(t) + 0.12 * math.cos(t) ** 2 + 0.02 * math.cos(t))
-              for t in [(i / 16 * math.pi) for i in range(1, 16)]]
-    decal(head, HM, 0, 0, top + bottom, 'mouth', lift=0.0015, center=(0, -0.33))
-    teeth = [(u, v - 0.004) for (u, v) in top[2:-2]] + [(u, v - 0.06) for (u, v) in reversed(top[3:-3])]
-    decal(head, HM, 0, 0, teeth, 'teeth', lift=0.003, center=(0, -0.29))
-    for k in range(5):        # Zahnlücken-Striche
-        u = -0.24 + k * 0.12
-        stroke(head, HM, [(u, -0.27 + 0.12 * (u / W) ** 2 - 0.004), (u, -0.27 + 0.12 * (u / W) ** 2 - 0.05)], 0.012, 0xd8d0b8, lift=0.0036, taper=1)
-    decal(head, HM, 0.05, -0.39, ellipse(0.13, 0.04, 20), 'tongue', lift=0.003)
-    for s in (-1, 1):
-        stroke(head, HM, [(s * (W - 0.02), -0.13), (s * (W + 0.04), -0.15), (s * (W + 0.05), -0.2)], 0.035, 'mossDeep', lift=0.002)
+    H = Vector((0, 1.5, 0.05))
+    HM = sphere(head, H, (0.4, 0.37, 0.35), 'moss', seg=44)
 
-    # Kapuze: nur Hinterkopf und Scheitel, das Gesicht bleibt ganz frei
-    K, C0 = 0.55, -0.12                      # Öffnung: z + K*y > C0 wird weggeschnitten
-    hoodM = sphere(head, (0, 1.53, 0.0), (0.47, 0.43, 0.42), 'hood', rot=(0, 0, 0), seg=36,
-                   keep=lambda q: q.z + K * q.y < C0)
+    def warp(v):
+        dy = v.y - H.y
+        fx = 1 + 0.2 * math.exp(-((dy + 0.04) / 0.14) ** 2) - 0.55 * min(1.0, max(0.0, (-dy - 0.1) / 0.24)) ** 1.3
+        v.x = H.x + (v.x - H.x) * fx
+        if dy < -0.15:                         # Kinn etwas nach vorn und unten
+            v.y -= 0.12 * (-dy - 0.15)
+            v.z += 0.1 * (-dy - 0.15)
+    sphere(head, surface(HM, 0, -0.06, -0.012)[0], (0.05, 0.038, 0.04), 0x9a4634, seg=18)       # kleine rotbraune Nase
+    # dicke Brauen, schräg zur Mitte hin abfallend (frech-grimmig)
+    for s in (-1, 1):
+        stroke(head, HM, [(s * u, 0.3 + 0.45 * (u - 0.06)) for u in (0.06, 0.15, 0.24, 0.33, 0.42)], 0.1, 'mossDeep', lift=0.004, taper=0.45)
+    # sehr breites, schlaues Grinsen bis zu den Backen
+    W = 0.64
+    top_v = lambda u: -0.3 + 0.26 * (u / W) ** 2
+    us = [(-W + i * 2 * W / 24) for i in range(25)]
+    top = [(u, top_v(u)) for u in us]
+    bottom = [(u, top_v(u) - 0.25 * (1 - (u / W) ** 2) ** 0.8) for u in reversed(us[1:-1])]
+    decal(head, HM, 0, 0, top + bottom, 0x4a1016, lift=0.0015, center=(0, -0.38))
+    for t in range(-2, 3):     # ein paar sichtbare Zähne oben
+        u0 = t * 0.075
+        tooth = [(u0 - 0.03, top_v(u0) - 0.004), (u0 + 0.03, top_v(u0 + 0.03) - 0.004),
+                 (u0 + 0.028, top_v(u0) - 0.055), (u0, top_v(u0) - 0.062), (u0 - 0.028, top_v(u0) - 0.055)]
+        decal(head, HM, 0, 0, tooth, 'teeth', lift=0.003, center=(u0, top_v(u0) - 0.03))
+    decal(head, HM, 0.03, -0.49, ellipse(0.14, 0.045, 18), 0xd05a5e, lift=0.0028)
+    for s in (-1, 1):          # Mundwinkel: kleine Kringel nach oben
+        stroke(head, HM, [(s * (W - 0.04), top_v(W) - 0.02), (s * (W + 0.02), top_v(W) + 0.02), (s * (W + 0.03), top_v(W) + 0.07)],
+               0.03, 'mossDeep', lift=0.002, taper=0.5)
+    # Fell: Backenbüschel zur Seite, Stirnbüschel nach oben/vorn
+    for j, (yaw, pitch) in enumerate([(1.0, -0.05), (1.15, -0.25), (1.05, -0.45), (1.3, 0.05), (1.3, -0.15), (1.25, -0.38)]):
+        for s in (-1, 1):
+            tuft(head, HM, s * yaw, pitch, 0.13 + rng(j, 1) * 0.04, 0.06, 'mossLight' if j % 2 else 'moss', droop=0.35, out=1.0, i=j + (s > 0) * 10)
+    for j in range(5):
+        yaw = -0.4 + j * 0.2
+        base, n = surface(HM, yaw, 0.72 + 0.05 * (j % 2), -0.01)
+        tip = base + n * 0.05 + Vector((yaw * 0.1, -0.09, 0.07))
+        tube(head, [base, base.lerp(tip, 0.5) + n * 0.02, tip], [0.055, 0.035, 0.0], 'moss' if j % 2 else 'mossLight', seg=8)
+    for v in head.bm.verts:
+        warp(v.co)
+
+    # Kapuze: dunkel grau-grün, rahmt das Gesicht
+    K, C0 = 0.45, 0.02                       # Öffnung: z + K*y > C0 wird weggeschnitten
+    hoodM = sphere(head, (0, 1.52, -0.02), (0.55, 0.5, 0.46), 'hood', seg=36, keep=lambda q: q.z + K * q.y < C0)
     nrm = Vector((0, K, 1)).normalized()
     d = C0 / Vector((0, K, 1)).length
     u1, u2 = Vector((1, 0, 0)), nrm.cross(Vector((1, 0, 0)))
     rr = math.sqrt(1 - d * d)
     rim = [hoodM @ (nrm * d + (u1 * math.cos(a) + u2 * math.sin(a)) * rr) for a in (k / 44 * 2 * math.pi for k in range(44))]
-    tube(head, rim, 0.05, 'hoodDark', closed=True, seg=10)
-    tip_base = hoodM @ Vector((0, 0.55, -0.6))
+    tube(head, rim, 0.055, 'hoodDark', closed=True, seg=10)
+    tip_base = hoodM @ Vector((0, 0.5, -0.65))
     tip = [tip_base, tip_base + Vector((0.05, 0.22, -0.12)), tip_base + Vector((0.2, 0.33, -0.28)), tip_base + Vector((0.36, 0.28, -0.4))]
-    tube(head, tip, [0.2, 0.13, 0.07, 0.02], 'hood', seg=14)
-    sphere(head, tip[-1] + Vector((0.05, -0.04, -0.03)), (0.1, 0.1, 0.1), 'gold', seg=18, lumpy=0.012, seed=5)
+    tube(head, tip, [0.2, 0.13, 0.07, 0.02], 'hood', seg=12)
     parts.append(head)
 
-    # Augen (normal): gelb, mit schrägen Lidern → verschmitzt
+    # Augen (normal): gelb, kleine Pupillen, schwere Lider innen tiefer → verschmitzt
     eyes = Part('Augen', pivot=head.pivot, parent='Kopf')
     for s in (-1, 1):
-        EM = eye(eyes, HM, s * 0.25, 0.13, (0.105, 0.11, 0.06), sclera='yellow', iris=('mossDeep', 'grinchIris'),
-                 look=(s * 0.06, -0.12), pupil=0.3, iris_r=0.52, rot_z=0)
-        # Oberlid: Schale über der oberen Augenhälfte, schräg (außen tiefer)
-        sphere(eyes, EM.to_translation(), (0.114, 0.12, 0.072), 'mossDark', rot=(-0.12, s * 0.25, -s * 0.3), seg=28,
-               keep=lambda q: q.y > 0.18)
+        EM = eye(eyes, HM, s * 0.2, 0.1, (0.1, 0.085, 0.055), sclera='yellow', look=(-s * 0.12, -0.15),
+                 pupil=0.2, highlights=False)
+        decal(eyes, EM, -s * 0.12 - 0.06, -0.08, ellipse(0.07, 0.08, 10), 'white', lift=0.005)
+        sphere(eyes, EM.to_translation(), (0.11, 0.095, 0.066), 'mossDark', rot=(-0.1, s * 0.2, s * 0.38), seg=26,
+               keep=lambda q: q.y > 0.05)
+    for v in eyes.bm.verts:
+        warp(v.co)
     parts.append(eyes)
     # Augen (getroffen): Spiralen
     dizzy = Part('AugenAua', pivot=head.pivot, parent='Kopf')
     for s in (-1, 1):
-        EM = eye(dizzy, HM, s * 0.25, 0.13, (0.105, 0.11, 0.06), sclera='yellow', pupil=0.0001, highlights=False)
-        spiral = [(s * math.cos(t) * t * 0.085, math.sin(t) * t * 0.085) for t in [0.3 + i * 0.35 for i in range(28)]]
+        EM = eye(dizzy, HM, s * 0.2, 0.1, (0.1, 0.085, 0.055), sclera='yellow', pupil=0.0001, highlights=False)
+        spiral = [(s * math.cos(t) * t * 0.08, math.sin(t) * t * 0.08) for t in [0.3 + i * 0.35 for i in range(28)]]
         stroke(dizzy, EM, spiral, 0.1, 'mossDeep', lift=0.004, taper=0.6, steps=2)
+    for v in dizzy.bm.verts:
+        warp(v.co)
     parts.append(dizzy)
 
     for s, nm in ((-1, 'ArmL'), (1, 'ArmR')):
-        x = s * 0.3
+        x = s * 0.37
         arm = Part(nm, pivot=(x, 1.0, 0.02))
-        tube(arm, [(x, 1.02, 0.02), (x, 0.8, 0.02), (x, 0.57, 0.02)], [0.075, 0.068, 0.062], 'moss', seg=12)
-        sphere(arm, (x, 1.02, 0.02), (0.075, 0.075, 0.075), 'moss', seg=14)
-        sphere(arm, (x, 0.52, 0.03), (0.09, 0.08, 0.085), 'mossDark', seg=16)
+        A = sphere(arm, (x, 0.8, 0.02), (0.095, 0.24, 0.095), 'moss', seg=16)
+        for j in range(8):
+            tuft(arm, A, j / 8 * 2 * math.pi, 0.3 - (j % 2) * 0.5, 0.07, 0.035, 'mossDark' if j % 3 == 0 else 'moss', i=j + 40)
+        sphere(arm, (x, 0.53, 0.03), (0.095, 0.085, 0.09), 'mossDark', seg=16)
         for k in (-1, 0, 1):
-            b = Vector((x + k * 0.05, 0.47, 0.05))
-            tube(arm, [b, b + Vector((k * 0.02, -0.07, 0.02)), b + Vector((k * 0.03, -0.12, 0.07))], [0.03, 0.024, 0.0], 'mossDark', seg=8)
+            b = Vector((x + k * 0.05, 0.48, 0.05))
+            tube(arm, [b, b + Vector((k * 0.025, -0.08, 0.02)), b + Vector((k * 0.035, -0.14, 0.07))], [0.032, 0.025, 0.0], 'mossDark', seg=8)
+        b = Vector((x - s * 0.08, 0.54, 0.08))  # Daumen
+        tube(arm, [b, b + Vector((-s * 0.04, -0.04, 0.04))], [0.03, 0.0], 'mossDark', seg=8)
         if s > 0:
             arm.empty('HandR', (x, 0.48, 0.07))
         parts.append(arm)
