@@ -41,6 +41,7 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 @media(max-height:480px){.start{padding:10px 24px}.key{width:80px;margin-bottom:4px}.start h1{font-size:40px}.start p{margin-bottom:16px}.start .big{min-height:56px}}
 </style>
 <canvas id="fx" aria-hidden="true"></canvas>
+<div class="flash" id="flash" aria-hidden="true"></div>
 <div class="ctrl">
   <button id="btnSound" aria-pressed="true" aria-label="Musik an oder aus" title="Musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
 </div>
@@ -57,10 +58,20 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:linear-gradient(#030a16,#0b2142 60%,#173a66)}
 #aurora{position:absolute;inset:0;width:100%;height:70%}
 .land{position:relative;width:100%;height:auto;display:block}
-@media(max-width:700px){.land{height:clamp(320px,58svh,560px)}#santa{transform:translate(690px,318px) scale(.72)}.title{top:9%}}
+@media(max-width:700px){.land{height:clamp(320px,58svh,560px)}#santa{transform:translate(700px,352px) scale(.6)}.title{top:9%}}
 .blk{opacity:0;transform:translateY(-60px);transition:opacity .35s,transform .5s cubic-bezier(.3,1.6,.5,1)}
 .built .blk{opacity:1;transform:none}
 #glow{opacity:0;transition:opacity 1.5s}
+#mainIglu{transform-box:fill-box;transform-origin:50% 60%;opacity:0;transform:scale(.35) rotate(-6deg);filter:blur(6px);transition:opacity .9s,transform 1.6s cubic-bezier(.25,1.5,.45,1),filter 1.2s}
+.built #mainIglu{opacity:1;transform:none;filter:none}
+#mainIglu .halo{opacity:0;transition:opacity 1.2s}
+.lit #mainIglu .halo{opacity:.85;animation:halo 2.4s ease-in-out infinite}
+@keyframes halo{50%{opacity:.45}}
+.lit #mainIglu{animation:pop .7s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{40%{transform:scale(1.07)}}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:7;background:radial-gradient(circle at 50% 40%,#fff6d8,#ffc86100 60%);opacity:0}
+.flash.go{animation:flash .9s ease-out}
+@keyframes flash{12%{opacity:.85}100%{opacity:0}}
 .lit #glow{opacity:1}
 #santa .arm{transform-origin:150px 140px;animation:wave 2s ease-in-out infinite}
 @keyframes wave{0%,50%,100%{transform:rotate(0)}65%,85%{transform:rotate(-24deg)}75%{transform:rotate(-6deg)}}
@@ -85,25 +96,24 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
     <h1>ihr schlaft im Iglu!</h1>
   </div>
   <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
-  <svg class="land" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-label="Ein Iglu im Schnee unter Nordlichtern, daneben der kleine Eisbär Flocke">
+  <svg class="land" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-label="Anton und Emil liegen lachend im leuchtenden Iglu neben einem Christbaum, unter Nordlichtern, daneben der kleine Eisbär Flocke">
     <defs>
       <radialGradient id="gg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc861" stop-opacity=".9"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/></radialGradient>
       <clipPath id="flc"><rect width="200" height="186" rx="22"/></clipPath>
-      <clipPath id="dome"><path d="M440 470 A160 160 0 0 1 760 470Z"/></clipPath>
+      <clipPath id="picclip"><rect x="315" y="94" width="570" height="380" rx="26"/></clipPath>
+      <filter id="picglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
     </defs>
     <path d="M0 330 L160 210 L250 270 L400 120 L520 250 L640 170 L760 290 L900 150 L1040 260 L1200 200 V560 H0Z" fill="#20426e"/>
     <path d="M400 120 L445 165 L425 162 L410 178 L392 160 L372 163Z M640 170 L675 205 L655 202 L640 215 L625 203 L606 205Z M900 150 L940 190 L918 186 L900 200 L883 187 L862 190Z" fill="#e7f0fc"/>
     <path d="M0 420 Q300 380 600 410 T1200 400 V560 H0Z" fill="#2c5486"/>
     <path d="M0 470 Q320 440 600 468 T1200 462 V560 H0Z" fill="#e3edfb"/>
     <ellipse id="glow" cx="600" cy="440" rx="320" ry="150" fill="url(#gg)"/>
-    <g id="bricks" clip-path="url(#dome)"></g>
-    <path d="M440 470 A160 160 0 0 1 760 470" fill="none" stroke="#b7cbe4" stroke-width="5"/>
-    <g class="blk" style="transition-delay:3.2s">
-      <path d="M548 470 V438 A52 46 0 0 1 652 438 V470Z" fill="#f2f7ff" stroke="#b7cbe4" stroke-width="4"/>
-      <path d="M574 470 V446 A26 26 0 0 1 626 446 V470Z" fill="#ffb347"/>
-      <path d="M584 470 V449 A16 17 0 0 1 616 449 V470Z" fill="#ff8f2e"/>
+    <g id="mainIglu">
+      <rect class="halo" x="315" y="94" width="570" height="380" rx="26" fill="#ffc861" filter="url(#picglow)"/>
+      <image href="img/iglu-nacht.jpg" x="315" y="94" width="570" height="380" preserveAspectRatio="xMidYMid slice" clip-path="url(#picclip)"/>
+      <rect x="315" y="94" width="570" height="380" rx="26" fill="none" stroke="#ffc861" stroke-width="7"/>
     </g>
-    <g id="santa" transform="translate(790 300) scale(.95)"></g>
+    <g id="santa" transform="translate(895 300) scale(.9)"></g>
     <g fill="#183a5e"><path d="M120 470 l26 -80 l26 80Z M160 474 l20 -60 l20 60Z M1030 468 l28 -86 l28 86Z M1080 472 l18 -56 l18 56Z"/></g>
   </svg>
   <a class="down" href="#mehr">Weiter nach unten</a>
@@ -120,20 +130,7 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 .count span{font-size:24px;font-weight:700}
 .date{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:800;padding:6px 18px;border-radius:999px;font-size:20px}
 </style>
-<style>
-.dream{background:linear-gradient(#0f2747,#f4f8ff);padding:40px 16px 56px;text-align:center}
-.dream figure{max-width:980px;margin:0 auto}
-.dream img{width:100%;height:auto;border-radius:28px;border:6px solid #ffc861;box-shadow:0 18px 40px #0008}
-.dream figcaption{margin-top:14px;font:clamp(26px,5vw,38px)/1.1 "Gochi Hand",cursive;color:#0f2747}
-</style>
-<section class="dream" id="mehr">
-  <figure>
-    <img src="img/iglu-nacht.jpg" alt="Anton und Emil liegen lachend auf Fellen im leuchtenden Iglu, daneben ein geschmückter Christbaum im Schnee" loading="lazy">
-    <figcaption>So sieht das bald aus, ihr zwei!</figcaption>
-  </figure>
-</section>
-
-<section class="when">
+<section class="when" id="mehr">
   <div class="sec">
     <div>
       <h2>Wann geht’s los?</h2>
@@ -254,18 +251,6 @@ document.getElementById('santa').innerHTML = `
 <rect width="200" height="186" rx="22" fill="none" stroke="#ffc861" stroke-width="6"/>`;
 
 
-/* ---------- Iglu aus Schneeblöcken ---------- */
-const R = 160, CX = 600, BY = 470, RH = 30;
-let out = '', n = 0;
-for(let row=0; row*RH < R; row++){
-  const y = BY - (row+1)*RH, half = Math.sqrt(Math.max(0, R*R - (row*RH)**2));
-  const w = 58, off = row%2 ? w/2 : 0;
-  for(let x = CX-half-off; x < CX+half; x += w){
-    out += `<rect class="blk" style="transition-delay:${(.15+n*.045).toFixed(2)}s" x="${x.toFixed(1)}" y="${y}" width="${w-3}" height="${RH-3}" rx="5" fill="${n%3?'#f4f8ff':'#e8f0fb'}" stroke="#b7cbe4" stroke-width="2"/>`;
-    n++;
-  }
-}
-document.getElementById('bricks').innerHTML = out;
 
 /* ---------- Ablauf der Iglu-Nacht ---------- */
 const st = 'stroke="#0f2747" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"';
@@ -332,18 +317,86 @@ function fxSize(){ fx.width = innerWidth*DPR; fx.height = innerHeight*DPR; }
 fxSize(); addEventListener('resize', fxSize);
 const snow = Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.7,s:Math.random()*.0011+.0005,w:Math.random()*6}));
 let conf = [];
-function burst(){
+function confetti(){
   const cols = ['#ffc861','#d7263d','#3ddc97','#ffffff','#36c3ff'];
-  for(let i=0;i<160;i++) conf.push({x:.5,y:.35,vx:(Math.random()-.5)*.02,vy:-Math.random()*.02-.004,c:cols[i%5],r:Math.random()*5+3,a:Math.random()*6,life:1});
+  for(const side of [0,1]) for(let i=0;i<110;i++){
+    const ang = (side ? -2.2 : -.95) + (Math.random()-.5)*.7, sp = .012+Math.random()*.02;
+    conf.push({x:side?1.02:-.02,y:.95,vx:Math.cos(ang)*sp*.6,vy:Math.sin(ang)*sp,c:cols[i%5],r:Math.random()*5+3,a:Math.random()*6,life:1.4});
+  }
+}
+/* Feuerwerk: Raketen mit Leuchtspur, Explosionen in Farben, Glitzer und Knall */
+let rockets = [], sparks = [];
+const PAL = [['#ffd54a','#fff3b0'],['#ff4d6d','#ffc2cf'],['#3ddc97','#c9ffe8'],['#36c3ff','#d2f1ff'],['#c77dff','#f0d9ff'],['#ff9f1c','#ffe1b3']];
+function boom(big){
+  if(!ac || !music) return;
+  const t = ac.currentTime, len = big ? 1.6 : 1.1;
+  const b = ac.createBuffer(1, ac.sampleRate*len, ac.sampleRate), d = b.getChannelData(0);
+  for(let i=0;i<d.length;i++){ const k=i/d.length; d[i]=(Math.random()*2-1)*Math.pow(1-k,big?2.2:3)*(k<.004?k/.004:1); }
+  const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = b; lp.type='lowpass'; lp.frequency.setValueAtTime(big?1400:1000,t); lp.frequency.exponentialRampToValueAtTime(140,t+len);
+  g.gain.value = big ? .55 : .35; src.connect(lp); lp.connect(g); g.connect(ac.destination); src.start(t);
+  // Knistern
+  for(let i=0;i<(big?26:14);i++){ const tt = t+.25+Math.random()*(big?1.3:.8), s2 = ac.createBufferSource(), g2 = ac.createGain(), hp = ac.createBiquadFilter();
+    const nb = ac.createBuffer(1, ac.sampleRate*.03, ac.sampleRate), nd = nb.getChannelData(0); for(let j=0;j<nd.length;j++) nd[j]=(Math.random()*2-1)*(1-j/nd.length);
+    s2.buffer = nb; hp.type='highpass'; hp.frequency.value=3000; g2.gain.value=.06+Math.random()*.06; s2.connect(hp); hp.connect(g2); g2.connect(ac.destination); s2.start(tt); }
+}
+function whistle(){
+  if(!ac || !music) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(2400,t+.8);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.05,t+.1); g.gain.exponentialRampToValueAtTime(.0001,t+.85);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.9);
+}
+function rocket(x, ty, big){
+  rockets.push({x, y:1.02, vx:(Math.random()-.5)*.0015, vy:-(.016+(1.02-ty)*.012), ty, big, pal:PAL[Math.random()*PAL.length|0]});
+  whistle();
+}
+function explode(r){
+  const n = r.big ? 320 : 170, ring = !r.big && Math.random()<.35, ar = innerWidth/innerHeight;
+  for(let i=0;i<n;i++){
+    const ang = i/n*Math.PI*2 + Math.random()*.05, sp = ring ? .014 : (r.big ? .006+Math.random()*.02 : .005+Math.random()*.014);
+    sparks.push({x:r.x, y:r.y, vx:Math.cos(ang)*sp/ar, vy:Math.sin(ang)*sp, c: Math.random()<.25 ? r.pal[1] : r.pal[0], life:1, dec:.005+Math.random()*.005, tw:Math.random()<.4, px:r.x, py:r.y});
+  }
+  if(r.big) for(let i=0;i<80;i++){ const ang=Math.random()*7, sp=Math.random()*.006; sparks.push({x:r.x,y:r.y,vx:Math.cos(ang)*sp/ar,vy:Math.sin(ang)*sp,c:'#fff8d6',life:1.3,dec:.004,tw:true,px:r.x,py:r.y}); }
+  boom(r.big);
+  const fl = document.getElementById('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+}
+function burst(){
+  confetti();
+  if(still) return;
+  const plan = [[.5,.22,1,0],[.25,.3,0,350],[.75,.28,0,650],[.38,.18,0,1000],[.62,.2,0,1300],[.15,.25,0,1650],[.85,.24,0,1900],[.5,.14,1,2400],[.3,.26,0,2800],[.7,.22,0,3100],[.5,.2,1,3600]];
+  for(const [x,y,big,d] of plan) setTimeout(()=>rocket(x+(Math.random()-.5)*.06, y+(Math.random()-.5)*.04, !!big), d);
+}
+function drawFireworks(){
+  const W = fx.width, H = fx.height;
+  rockets = rockets.filter(r=>{
+    r.x += r.vx; r.y += r.vy; r.vy += .00028;
+    fc.fillStyle = '#fff3c4'; fc.beginPath(); fc.arc(r.x*W, r.y*H, 2.6*DPR, 0, 7); fc.fill();
+    for(let k=1;k<6;k++){ fc.globalAlpha = .5/k; fc.beginPath(); fc.arc((r.x-r.vx*k*2)*W,(r.y-r.vy*k*2)*H,2*DPR,0,7); fc.fill(); }
+    fc.globalAlpha = 1;
+    if(Math.random()<.6) sparks.push({x:r.x,y:r.y,vx:(Math.random()-.5)*.001,vy:.001,c:'#ffd27a',life:.6,dec:.03,tw:false,px:r.x,py:r.y});
+    if(r.y <= r.ty || r.vy > -.002){ explode(r); return false; }
+    return true;
+  });
+  fc.globalCompositeOperation = 'lighter';
+  sparks = sparks.filter(p=>p.life>0);
+  for(const p of sparks){
+    p.px = p.x; p.py = p.y; p.vx *= .968; p.vy = p.vy*.968 + .00009; p.x += p.vx; p.y += p.vy; p.life -= p.dec;
+    let a = Math.max(0, p.life); if(p.tw && p.life < .6) a *= Math.random()<.5 ? 1 : .2;
+    fc.globalAlpha = a; fc.strokeStyle = p.c; fc.lineWidth = 3.4*DPR; fc.lineCap = 'round';
+    fc.beginPath(); fc.moveTo(p.px*W, p.py*H); fc.lineTo(p.x*W, p.y*H); fc.stroke();
+  }
+  fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = 1;
 }
 function frame(t){
   if(auOn<1 && document.body.classList.contains('reveal')) auOn = Math.min(1, auOn+.008);
   if(scrollY < au.clientHeight) drawAurora(t);   // nur zeichnen, solange man es sieht
   fc.clearRect(0,0,fx.width,fx.height); fc.fillStyle='#ffffffcc';
   for(const f of snow){ f.y+=f.s; f.x+=Math.sin(t/1400+f.w)*.0004; if(f.y>1.02){f.y=-.02;f.x=Math.random();} fc.beginPath(); fc.arc(f.x*fx.width,f.y*fx.height,f.r*DPR,0,7); fc.fill(); }
+  drawFireworks();
   conf = conf.filter(p=>p.life>0);
   for(const p of conf){
-    p.vy += .0004; p.x += p.vx; p.y += p.vy; p.a += .2; p.life -= .006;
+    p.vy += .00035; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2; p.life -= .005;
     fc.save(); fc.globalAlpha = Math.max(0,p.life); fc.translate(p.x*fx.width,p.y*fx.height); fc.rotate(p.a); fc.fillStyle = p.c;
     fc.fillRect(-p.r*DPR,-p.r*DPR/2,p.r*2*DPR,p.r*DPR); fc.restore();
   }
