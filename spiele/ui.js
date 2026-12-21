@@ -97,7 +97,10 @@
     stat.textContent = '';
     ['schneeball', 'schnee3d', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
     $('#introImg').src = INTRO[game][0];
-    $('#introText').textContent = INTRO[game][1];
+    let intro = INTRO[game][1];
+    // in 3D wird gewischt statt gezogen; ohne WebGL (2D-Rückfall) bleibt der alte Text
+    if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) intro = 'Tippen = werfen. Wischen = ausweichen, nach unten = ducken. Am Computer: Leertaste und Pfeiltasten. Triff den Grinch, aber nicht Flocke!';
+    $('#introText').textContent = intro;
     $('#intro').hidden = false;
     window.scrollTo(0, 0);
     $('#go').focus();
