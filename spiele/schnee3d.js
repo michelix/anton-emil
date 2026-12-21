@@ -20,7 +20,7 @@ function supported() {
   if (glOk !== null) return glOk;
   try {
     const c = document.createElement('canvas');
-    const g = window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'));
+    const g = window.WebGL2RenderingContext && c.getContext('webgl2');   // three r188 braucht WebGL2
     glOk = !!g;
     const lose = g && g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
   } catch (_) { glOk = false; }
@@ -222,8 +222,9 @@ function createGame(opts, renderer) {
       if (sc.golden && shownGold === false) sound.play('sparkle');
       shownGold = sc.golden; shownStreak = sc.streak;
     }
-    kidBall.material = sc.golden ? goldMat : snowMat;
-    kidBall.scale.setScalar(sc.golden ? 1.6 : 1);
+    const gold = goldReady();
+    kidBall.material = gold ? goldMat : snowMat;
+    kidBall.scale.setScalar(gold ? 1.6 : 1);
   }
   function setMute(on) {
     try { if (store) store.setItem(MUTE_KEY, on ? '1' : '0'); } catch (_) {}
@@ -285,7 +286,7 @@ function createGame(opts, renderer) {
       a.throwT += dt; anim = 'throw'; at = a.throwT; o.rotation.y = faceCam(o);
       if (a.throwT >= 0.5 && !a.thrown) { a.thrown = true; enemyThrow(a); }
       if (a.throwT >= 0.9) { a.throwT = -2; }
-    } else if (a.throwAt >= 0 && a.age >= a.throwAt && a.throwT === -1 && !a.leaving) {
+    } else if (phase === 'play' && a.throwAt >= 0 && a.age >= a.throwAt && a.throwT === -1 && !a.leaving) {
       a.throwT = 0; a.thrown = false; anim = 'throw'; at = 0; sound.play('grinch');
     } else if (a.waveAt >= 0 && a.age >= a.waveAt && a.age < a.waveAt + 0.7 && !a.leaving) {
       anim = 'throw'; o.rotation.y = faceCam(o);          // Flocke bleibt stehen und winkt
@@ -330,6 +331,7 @@ function createGame(opts, renderer) {
   /* --- Würfe --- */
   const handPos = out => { kid.userData.hand.getWorldPosition(out); out.y = Math.max(out.y, 1.55); return out; };
   function enemyThrow(a) {
+    if (phase !== 'play') return;          // im „Geschafft!“-Moment wird nicht mehr geworfen
     const from = a.obj.userData.hand.getWorldPosition(V());
     const fwd = camera.getWorldDirection(V());
     const to = camera.position.clone().addScaledVector(fwd, 0.85); to.y -= 0.12; to.x += (Math.random() - 0.5) * 0.3;
@@ -340,12 +342,14 @@ function createGame(opts, renderer) {
     sound.play('whoosh', 0.1);
     if (!warned) { warned = true; banner('Schieß den grünen Ball ab!', 1.4, 'small'); }
   }
+  const goldInAir = () => balls.some(b => b.kind === 'golden');
+  const goldReady = () => sc.golden && !goldInAir();   // immer nur ein goldener Ball gleichzeitig
   const ownCount = () => balls.reduce((n, b) => n + (b.kind !== 'enemy' ? 1 : 0), 0);
   function throwAt(aimed) {
     if (phase !== 'play' || paused || ownCount() >= L.MAX_OWN_BALLS) return false;
     const from = handPos(V());
     const shot = aimed.v ? L.aim(from, aimed.p, aimed.v, aimed.g || 0) : L.launch(from, aimed.p);
-    const kind = sc.golden ? 'golden' : 'own';
+    const kind = goldReady() ? 'golden' : 'own';
     const mesh = makeSnowball(THREE, kind); mesh.position.copy(from); scene.add(mesh);
     balls.push({ mesh, kind, p: { x: from.x, y: from.y, z: from.z }, v: shot.v, prev: { x: from.x, y: from.y, z: from.z }, age: 0, r: mesh.userData.radius });
     throwT = 0.16;   // Wurfanimation, schon beim Ausholen
@@ -593,9 +597,10 @@ function createGame(opts, renderer) {
   }
   return {
     pause, stop: stopGame,
-    get state() { return { phase, ms, score: sc.score, golden: sc.golden, streak: sc.streak, ownBalls: ownCount(), enemyBalls: balls.length - ownCount(), actors: actors.filter(a => a.active).length + (sled.active ? 1 : 0), paused, audio: sound.state, wave: waveIdx }; },
+    get state() { return { phase, ms, score: sc.score, golden: sc.golden, streak: sc.streak, ownBalls: ownCount(), goldenBalls: balls.filter(b => b.kind === 'golden').length, enemyBalls: balls.length - ownCount(), actors: actors.filter(a => a.active).length + (sled.active ? 1 : 0), paused, audio: sound.state, wave: waveIdx }; },
     // nur für Tests: Zeit vorspulen, Grinch-Wurf erzwingen
     _skip(toMs) { if (phase === 'intro') introT = INTRO; ms = Math.max(ms, toMs); },
+    _setGolden() { sc = { score: sc.score, streak: 0, golden: true }; },
     _enemyThrow() { enemyThrow(grinches.find(g => g.active && !g.hit) || grinches[0]); },
     _targets() {
       const r = canvas.getBoundingClientRect();
@@ -631,6 +636,7 @@ window.Schnee3D = {
   get _state() { return game ? game.state : null; },
   _skip(ms) { if (game) game._skip(ms); },
   _enemyThrow() { if (game) game._enemyThrow(); },
+  _setGolden() { if (game) game._setGolden(); },
   _targets() { return game ? game._targets() : []; }
 };
 document.dispatchEvent(new Event('schnee3d:ready'));

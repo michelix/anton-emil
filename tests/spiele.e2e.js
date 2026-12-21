@@ -49,6 +49,12 @@ async function schnee3d(page, viewport, label) {
   for (let i = 0; i < 6; i++) await page.mouse.click(box.x + box.width * (0.3 + i * 0.08), box.y + box.height * 0.4);
   const s1 = await st(page);
   check(s1.ownBalls <= 3 && s1.ownBalls >= 2, `${L}: höchstens 3 Bälle gleichzeitig (${s1.ownBalls})`);
+  // goldener Schneeball: immer nur einer gleichzeitig in der Luft
+  await until(page, () => Schnee3D._state.ownBalls === 0, null, 4000);
+  await page.evaluate(() => Schnee3D._setGolden());
+  for (let i = 0; i < 3; i++) await page.mouse.click(box.x + box.width * (0.35 + i * 0.1), box.y + box.height * 0.4);
+  const sg = await st(page);
+  check(sg.ownBalls >= 2 && sg.goldenBalls === 1, `${L}: nur ein goldener Ball gleichzeitig (${sg.goldenBalls} von ${sg.ownBalls})`);
   // auf einen Grinch zielen, bis er getroffen ist
   let scored = false;
   for (let i = 0; i < 30 && !scored; i++) {
@@ -59,7 +65,8 @@ async function schnee3d(page, viewport, label) {
   }
   check(scored, `${L}: Grinch getroffen, Punkte steigen`);
   await sleep(100);
-  check(await page.locator('#schnee3d [data-s3d=score]').innerText() === String((await st(page)).score), `${L}: HUD zeigt Punkte`);
+  // in einem Rutsch lesen, sonst kann ein Ball dazwischen treffen; HUD wird pro Frame nachgeführt
+  check(await until(page, () => document.querySelector('#schnee3d [data-s3d=score]').textContent === String(Schnee3D._state.score), null, 2000), `${L}: HUD zeigt Punkte`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-play.png` });
 
   // Grinch wirft zurück: Schnee auf dem Schirm
@@ -119,6 +126,12 @@ async function schnee3d(page, viewport, label) {
   await until(page, () => Schnee3D._state);
   check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Neustart: ein Canvas, eine Schleife`);
   await page.evaluate(() => Schnee3D._skip(44950));
+  const endThrow = await page.evaluate(() => new Promise(res => {
+    const f = () => { const s = Schnee3D._state; if (s && s.phase === 'over') { Schnee3D._enemyThrow(); res(Schnee3D._state.enemyBalls); return; } requestAnimationFrame(f); };
+    f();
+  }));
+  check(endThrow === 0, `${L}: im „Geschafft!“-Moment wirft kein Grinch mehr`);
+  check(await page.locator('#schnee3d [data-s3d=banner]').innerText() === 'Geschafft!', `${L}: „Geschafft!“ bleibt stehen`);
   check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende zeigt Flockes Lob`);
   check(/Punkt/.test(await page.locator('#endScore').innerText()), `${L}: Punkte im Ende-Dialog`);
   check(await page.evaluate(() => Schnee3D._loops) === 0, `${L}: Schleife steht am Ende`);
@@ -162,6 +175,43 @@ async function schnee3d(page, viewport, label) {
   check(await until(page, () => !document.querySelector('#schneeball').hidden && document.querySelectorAll('#schneeball .hole').length === 9, null, 4000), `${L}: Kontext verloren → 2D startet`);
   check(await page.locator('#schnee3d canvas').count() === 0 && await page.evaluate(() => Schnee3D._loops) === 0, `${L}: 3D nach Kontextverlust aufgeräumt`);
   await page.click('#back');
+}
+
+// 3D-Modul lädt langsam: Hinweis, Pause greift auch dann; kaputtes Modul → sofort 2D
+async function slowModule(browser, viewport, label) {
+  let page = await browser.newPage({ viewport });
+  await page.route('**/spiele/schnee3d.js', async route => { await sleep(2500); await route.continue(); });
+  await page.goto(URL, { waitUntil: 'commit' });   // Modul-Skripte halten „load“ auf
+  await page.waitForFunction(() => document.readyState !== 'loading');   // ui.js ist gelaufen, 3D-Modul noch nicht
+  await page.click('button[data-player="anton"]');
+  await page.click('button[data-game="schneeball"]');
+  await page.click('#go');
+  await sleep(300);
+  check(await page.locator('#schnee3d .s3d-wait').isVisible(), `${label}: „Gleich geht's los…“ während das 3D lädt`);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  check(await until(page, () => window.Schnee3D && Schnee3D._state, null, 8000), `${label}: 3D startet nach dem Laden`);
+  await sleep(300);
+  const s = await page.evaluate(() => ({ loops: Schnee3D._loops, paused: Schnee3D._state.paused }));
+  check(s.loops === 0 && s.paused && await page.locator('#pause').isVisible(), `${label}: verspätetes 3D startet pausiert`);
+  check(await page.locator('#schnee3d .s3d-wait').isHidden(), `${label}: Hinweis weg, wenn 3D da ist`);
+  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.click('#resume');
+  check(await page.evaluate(() => Schnee3D._loops) === 1, `${label}: nach Weiter läuft es`);
+  await page.close();
+
+  page = await browser.newPage({ viewport });
+  await page.route('**/spiele/schnee3d.js', route => route.fulfill({ contentType: 'text/javascript', body: "throw new Error('kaputt'); export {};" }));
+  await page.goto(URL);
+  await page.click('button[data-player="anton"]');
+  await page.click('button[data-game="schneeball"]');
+  const t0 = Date.now();
+  await page.click('#go');
+  check(await until(page, () => !document.querySelector('#schneeball').hidden, null, 3000) && Date.now() - t0 < 3000, `${label}: kaputtes 3D-Modul → sofort 2D`);
+  check(await page.locator('#schnee3d').isHidden(), `${label}: 3D-Bühne bleibt weg`);
+  await page.close();
 }
 
 // Ohne WebGL: die bisherige 2D-Schneeballschlacht
@@ -283,6 +333,7 @@ async function run(browser, viewport, label) {
     await run(browser, { width: 390, height: 844 }, 'handy');
     await run(browser, { width: 1200, height: 900 }, 'desktop');
     await fallback(browser, { width: 390, height: 844 }, 'handy ohne WebGL');
+    await slowModule(browser, { width: 390, height: 844 }, 'handy langsames Modul');
   } catch (e) {
     console.log('FAIL ' + (e && e.message || e)); failures++;
   } finally {

@@ -127,6 +127,11 @@ h1,h2,h3{line-height:1.05;margin:0}
 .s3d-snow.on{animation:snowed 1.2s ease-out forwards}
 @keyframes snowed{0%{opacity:0;transform:scale(1.25)}10%{opacity:1;transform:scale(1)}65%{opacity:.95}100%{opacity:0;transform:scale(1.02) translateY(30px)}}
 .s3d.paused *{animation-play-state:paused!important}
+.s3d-wait{display:none}
+.s3d.waiting .s3d-hud,.s3d.waiting .s3d-gold{display:none}
+.s3d.waiting .s3d-wait{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:clamp(28px,6vw,40px)/1.1 "Gochi Hand",cursive;background:radial-gradient(circle at 50% 40%,#2a3f7a,#0d1736 70%)}
+.s3d-wait img{width:120px;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:50% 25%;border:5px solid var(--gold);animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px) rotate(3deg)}}
 
 /* Iglu */
 #iglu canvas{display:block;margin:0 auto;border-radius:22px;border:5px solid var(--gold);touch-action:none;background:#cfe7f7;max-width:100%}
@@ -229,6 +234,7 @@ h1,h2,h3{line-height:1.05;margin:0}
     <div class="s3d-pops" data-s3d="pops"></div>
     <div class="s3d-banner" data-s3d="banner" aria-live="polite"></div>
     <div class="s3d-gold" data-s3d="gold"><i data-s3d="dot"></i><i data-s3d="dot"></i><i data-s3d="dot"></i><span data-s3d="goldText">3 in Folge = goldener Schneeball!</span></div>
+    <p class="s3d-wait" role="status"><img src="img/flocke.jpg" alt="">Gleich geht's los…</p>
     <div class="s3d-snow" data-s3d="snow" aria-hidden="true">
       <svg viewBox="-20 -40 440 380"><path fill="#fff" d="M353 131Q342 150 344 167Q345 184 331 197Q317 210 325 241Q333 273 297 265Q261 256 242 267Q223 279 203 265Q182 250 154 265Q126 279 120 254Q115 229 71 234Q27 239 48 210Q70 181 56 165Q42 150 52 134Q62 118 67 101Q73 84 90 74Q107 64 105 22Q104 -19 143 14Q182 48 203 29Q225 9 240 33Q254 56 294 41Q334 26 326 58Q318 89 341 100Q364 111 353 131Z"/><circle cx="20" cy="60" r="14" fill="#fff"/><circle cx="385" cy="250" r="11" fill="#fff"/><circle cx="375" cy="40" r="8" fill="#fff"/><circle cx="40" cy="300" r="9" fill="#fff"/><path fill="#e3eefa" d="M150 120q12-14 34-6t14 26-30 10-18-30zM238 175q10-8 22 0t0 18-20-2-2-16z"/></svg>
       <b>Huch, Schnee!</b>

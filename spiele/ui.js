@@ -110,7 +110,7 @@
   }
   function stop() {
     if (mode3d && window.Schnee3D) Schnee3D.stop();
-    mode3d = false; $('#schnee3d').hidden = true;
+    mode3d = false; $('#schnee3d').hidden = true; $('#schnee3d').classList.remove('waiting');
     running = false; paused = false; session++;
     cancelAnimationFrame(raf); raf = 0;
     timers.forEach(clearTimeout); timers = [];
@@ -189,8 +189,16 @@
   const SRC = { grinch: 'img/grinch.jpg', flocke: 'img/flocke.jpg' };
   let sb = null;
   // 3D-Modul (ES-Modul) lädt nach ui.js; kurz darauf warten, sonst 2D
+  // Fehler beim Ausführen des Moduls (nicht nur beim Laden): sofort 2D statt 6 s warten
+  window.addEventListener('error', e => {
+    if (window.Schnee3D || window.Schnee3DFailed || !/schnee3d|three/.test(String(e.filename || ''))) return;
+    window.Schnee3DFailed = true;
+    document.dispatchEvent(new Event('schnee3d:ready'));
+  });
   function when3dReady(cb) {
     if (window.Schnee3D || window.Schnee3DFailed) { cb(); return; }
+    const stage = $('#schnee3d');
+    stage.hidden = false; stage.classList.add('waiting');   // „Gleich geht's los…“
     let done = false;
     const go = () => { if (done) return; done = true; document.removeEventListener('schnee3d:ready', go); cb(); };
     document.addEventListener('schnee3d:ready', go);
@@ -201,6 +209,7 @@
     $('#schneeball').hidden = true;
     when3dReady(() => {
       if (!running || current !== 'schneeball' || session !== mine) return;
+      $('#schnee3d').classList.remove('waiting'); $('#schnee3d').hidden = true;
       const S = window.Schnee3D;
       if (S && S.supported()) {
         const stage = $('#schnee3d');
@@ -210,7 +219,7 @@
           onEnd: score => { if (session === mine && running) finish('schneeball', score, fmt.schneeball(score), true); },
           onFail: () => { if (session !== mine || !running) return; mode3d = false; stage.hidden = true; startSchnee2D(); }
         });
-        if (ok) { mode3d = true; return; }
+        if (ok) { mode3d = true; if (paused) S.pause(true); return; }   // Tab wurde schon beim Laden versteckt
         stage.hidden = true;
       }
       startSchnee2D();
