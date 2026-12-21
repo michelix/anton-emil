@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071428">
 <title>Das Geheimnis</title>
 <meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach ein Countdown bis zur Reise, vier Karten zum Aufdecken und Links zur Karte und zur Unterkunft.">
 <style>
@@ -14,7 +15,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--sky);color:var(--snow);font:18px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
 button,a{font:inherit}
-h1,h2,h3{line-height:1.05;margin:0}
+h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="art.js"></script>
@@ -27,7 +28,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .ctrl button{width:48px;height:48px;border-radius:50%;border:2px solid #ffffff55;background:#071428cc;color:var(--snow);cursor:pointer;display:grid;place-items:center}
 .ctrl button[aria-pressed=false]{opacity:.55}
 .ctrl svg{width:24px;height:24px}
-.start{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 45%,#1d4a7a,#030a16 75%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity 1s}
+.start{position:fixed;inset:0;overflow:auto;z-index:30;background:radial-gradient(ellipse at 50% 45%,#1d4a7a,#030a16 75%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity 1s}
 .start.gone{opacity:0;pointer-events:none}
 .start h1{font-size:clamp(38px,9vw,62px);font-weight:800;color:var(--gold);margin-bottom:8px}
 .start p{margin:0 auto 26px;max-width:22em;color:var(--ice);font-size:20px}
@@ -37,6 +38,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .big:active{transform:translateY(4px);box-shadow:0 4px 0 #b9852a}
 .big:focus-visible,.ctrl button:focus-visible,a:focus-visible,.card:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
 @keyframes pulse{50%{transform:scale(1.05)}}
+@media(max-height:480px){.start{padding:10px 24px}.key{width:80px;margin-bottom:4px}.start h1{font-size:40px}.start p{margin-bottom:16px}.start .big{min-height:56px}}
 </style>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="ctrl">
@@ -69,8 +71,12 @@ h1,h2,h3{line-height:1.05;margin:0}
 .bubble{position:absolute;z-index:4;left:4%;bottom:46%;max-width:min(330px,62vw);background:var(--snow);color:#13243d;border-radius:22px;padding:12px 16px;font-size:18px;line-height:1.35;font-weight:700;box-shadow:0 10px 30px #0007;opacity:0;transition:.4s}
 .bubble.on{opacity:1}
 .bubble::after{content:"";position:absolute;left:40px;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:var(--snow)}
-.down{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;color:#13243d;font-weight:800;text-decoration:none;background:#f4f8ffdd;padding:6px 18px;border-radius:999px;opacity:0;transition:opacity .6s 1.5s}
+.down{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;color:#13243d;font-weight:800;text-decoration:none;background:#f4f8ffdd;min-height:48px;display:flex;align-items:center;white-space:nowrap;padding:0 20px;border-radius:999px;opacity:0;transition:opacity .6s 1.5s}
 .show .down{opacity:1}
+@media(max-width:480px) and (orientation:portrait){.bubble{max-width:78vw;font-size:17px}}
+@media(max-width:359px){.title h1{font-size:33px}}
+/* Handy quer: Überschrift oben, Sprechblase links daneben, alles auf einem Bildschirm */
+@media(max-height:480px){.land{height:100vh;height:100svh}.title{top:8px}.title .who{font-size:24px}.title h1{font-size:40px}.bubble{left:2%;bottom:36%;max-width:min(290px,34vw);font-size:16px;padding:10px 14px}.down{bottom:8px}}
 </style>
 <header class="hero" id="hero">
   <canvas id="aurora" aria-hidden="true"></canvas>
@@ -161,6 +167,9 @@ h1,h2,h3{line-height:1.05;margin:0}
 .card.flip .back{transform:rotateY(0)}
 .opt{position:absolute;top:10px;right:10px;background:#ffc861;color:#3b2000;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px}
 .card.flip .opt{opacity:0}
+/* Handy: zwei Karten nebeneinander statt langer Schlange */
+@media(max-width:480px){.cards{gap:24px 12px}.cards li{flex:0 0 calc(50% - 6px);min-width:0}.card{height:274px}.face{padding:10px}}
+@media(max-width:359px){.cards li{flex-basis:100%}.card{height:230px}}
 </style>
 <section class="wait">
   <div class="sec">
@@ -192,7 +201,7 @@ h1,h2,h3{line-height:1.05;margin:0}
       <div class="note">Stiefel, Skihose, Schianzug, Mütze, Handschuhe, zwei Paar Socken, warme Unterwäsche und ein Handtuch für die Sauna. Alles kommt in einen Rucksack, keinen Koffer! Schlafsack und Fell gibt es dort.</div>
     </div>
     <div>
-      <img class="pic" src="img/iglu.jpg" alt="Gemaltes Iglu im Schnee, drinnen leuchtet eine Laterne">
+      <img class="pic" src="img/iglu.jpg" loading="lazy" alt="Gemaltes Iglu im Schnee, drinnen leuchtet eine Laterne">
       <h2>Schaut es euch an</h2>
       <div class="btns">
         <a class="main" href="https://iglu-lodge.de/">Zur Iglu-Lodge</a>
@@ -207,7 +216,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .story h2{font-size:clamp(30px,6vw,44px)}
 .story p{font-size:20px}
 .fam{margin:0;text-align:center}.fam img{width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #7a4f1a55}
-.fam a{display:inline-block;margin-top:10px;font-weight:800;color:#a8232b}
+.fam a{display:inline-block;margin-top:4px;padding:12px 8px;font-weight:800;color:#a8232b}
 .pic{width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #0f274744;margin-bottom:18px}
 .gn{position:relative;display:inline-block;margin-top:8px;padding:12px 20px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(24px,5vw,32px)/1.1 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(-3deg)}
 .play{margin:34px 0 0}
@@ -218,12 +227,12 @@ h1,h2,h3{line-height:1.05;margin:0}
 </style>
 <section class="story">
   <div class="sec">
-    <figure class="fam"><img id="family" src="img/familie.jpg" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"><figcaption><a href="img/comic.jpg">Die ganze Geschichte als Comic ansehen</a></figcaption></figure>
+    <figure class="fam"><img id="family" src="img/familie.jpg" loading="lazy" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"><figcaption><a href="img/comic.jpg">Die ganze Geschichte als Comic ansehen</a></figcaption></figure>
     <div>
       <h2>Das Ende der Geschichte</h2>
       <p>Das Christkind hat dem Grinch das Geheimnis wieder abgeluchst, und ihr zwei habt sein Zahlenschloss geknackt. Dieses Abenteuer schenken euch <b>Tante Bärbel und Onkel Michl</b>!</p>
       <p>Und der Grinch? Der sitzt jetzt schmollend auf seinem Berg und hat euch noch einen Zettel dagelassen:</p>
-      <div class="gn">Grrr … na gut. Viel Spaß im Iglu! Aber vergesst eure Handschuhe nicht, da oben ist es SAUKALT! – G.</div>
+      <div class="gn">Grrr … na gut. Viel Spaß im Iglu! Aber vergesst eure Handschuhe nicht, da oben ist es SAUKALT! – <span style="font-family:'Baloo 2',sans-serif;font-weight:800">G.</span></div>
       <p class="play"><a href="spiele.html"><img src="img/flocke.jpg" alt="">Zu Flockes Spielecke</a></p>
     </div>
   </div>
@@ -297,20 +306,21 @@ else if(days === 0){ dEl.textContent = 'Heute!'; lEl.textContent = 'Heute geht�
 else { dEl.textContent = '★'; lEl.textContent = 'Was für ein Abenteuer!'; }
 
 /* ---------- Nordlicht ---------- */
+const DPR = Math.min(2, devicePixelRatio||1);   // spart Akku auf Handys mit 3-fach-Auflösung
 const au = document.getElementById('aurora'), ax = au.getContext('2d');
-function auSize(){ au.width = au.clientWidth*devicePixelRatio; au.height = au.clientHeight*devicePixelRatio; }
+function auSize(){ au.width = au.clientWidth*DPR; au.height = au.clientHeight*DPR; }
 auSize(); addEventListener('resize', auSize);
 const STARS = Array.from({length:90},()=>[Math.random(),Math.random()*.9,Math.random()*1.6+.4,Math.random()*6]);
 let auOn = 0;
 function drawAurora(t){
   const W = au.width, H = au.height; ax.clearRect(0,0,W,H);
-  for(const [x,y,r,p] of STARS){ ax.globalAlpha = .4+.6*Math.abs(Math.sin(t/900+p)); ax.fillStyle='#fff'; ax.beginPath(); ax.arc(x*W,y*H,r*devicePixelRatio,0,7); ax.fill(); }
+  for(const [x,y,r,p] of STARS){ ax.globalAlpha = .4+.6*Math.abs(Math.sin(t/900+p)); ax.fillStyle='#fff'; ax.beginPath(); ax.arc(x*W,y*H,r*DPR,0,7); ax.fill(); }
   ax.globalAlpha = auOn; ax.globalCompositeOperation = 'lighter';
   [['#3ddc97',.30,0],['#36c3ff',.22,2],['#b26bff',.14,4]].forEach(([c,a,ph])=>{
-    for(let i=0;i<W;i+=3*devicePixelRatio){
+    for(let i=0;i<W;i+=3*DPR){
       const y = H*(.35 + .12*Math.sin(i/W*5 + t/2600 + ph) + .05*Math.sin(i/W*13 + t/1700));
       const g = ax.createLinearGradient(0,y-H*.28,0,y); g.addColorStop(0,'transparent'); g.addColorStop(1,c);
-      ax.fillStyle = g; ax.globalAlpha = auOn*a*(.6+.4*Math.sin(i/W*9+t/1300+ph)); ax.fillRect(i,y-H*.28,3*devicePixelRatio,H*.28);
+      ax.fillStyle = g; ax.globalAlpha = auOn*a*(.6+.4*Math.sin(i/W*9+t/1300+ph)); ax.fillRect(i,y-H*.28,3*DPR,H*.28);
     }
   });
   ax.globalCompositeOperation = 'source-over'; ax.globalAlpha = 1;
@@ -318,7 +328,7 @@ function drawAurora(t){
 
 /* ---------- Schnee und Konfetti ---------- */
 const fx = document.getElementById('fx'), fc = fx.getContext('2d');
-function fxSize(){ fx.width = innerWidth*devicePixelRatio; fx.height = innerHeight*devicePixelRatio; }
+function fxSize(){ fx.width = innerWidth*DPR; fx.height = innerHeight*DPR; }
 fxSize(); addEventListener('resize', fxSize);
 const snow = Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.7,s:Math.random()*.0011+.0005,w:Math.random()*6}));
 let conf = [];
@@ -328,14 +338,14 @@ function burst(){
 }
 function frame(t){
   if(auOn<1 && document.body.classList.contains('reveal')) auOn = Math.min(1, auOn+.008);
-  drawAurora(t);
+  if(scrollY < au.clientHeight) drawAurora(t);   // nur zeichnen, solange man es sieht
   fc.clearRect(0,0,fx.width,fx.height); fc.fillStyle='#ffffffcc';
-  for(const f of snow){ f.y+=f.s; f.x+=Math.sin(t/1400+f.w)*.0004; if(f.y>1.02){f.y=-.02;f.x=Math.random();} fc.beginPath(); fc.arc(f.x*fx.width,f.y*fx.height,f.r*devicePixelRatio,0,7); fc.fill(); }
+  for(const f of snow){ f.y+=f.s; f.x+=Math.sin(t/1400+f.w)*.0004; if(f.y>1.02){f.y=-.02;f.x=Math.random();} fc.beginPath(); fc.arc(f.x*fx.width,f.y*fx.height,f.r*DPR,0,7); fc.fill(); }
   conf = conf.filter(p=>p.life>0);
   for(const p of conf){
     p.vy += .0004; p.x += p.vx; p.y += p.vy; p.a += .2; p.life -= .006;
     fc.save(); fc.globalAlpha = Math.max(0,p.life); fc.translate(p.x*fx.width,p.y*fx.height); fc.rotate(p.a); fc.fillStyle = p.c;
-    fc.fillRect(-p.r*devicePixelRatio,-p.r*devicePixelRatio/2,p.r*2*devicePixelRatio,p.r*devicePixelRatio); fc.restore();
+    fc.fillRect(-p.r*DPR,-p.r*DPR/2,p.r*2*DPR,p.r*DPR); fc.restore();
   }
   if(!still) requestAnimationFrame(frame);
 }

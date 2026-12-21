@@ -14,6 +14,7 @@
     memory: ['img/geschenk.jpg', 'Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!']
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // Handy: keine Tastatur-Hinweise
   const num = v => String(v).replace('.', ',');
   const fmt = {
     schneeball: v => `${v} ${v === 1 ? 'Punkt' : 'Punkte'}`,
@@ -102,7 +103,7 @@
     const setIntro = () => {
       let intro = INTRO[game][1];
       // in 3D wird gewischt statt gezogen; ohne WebGL (2D-Rückfall) bleibt der alte Text
-      if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) intro = 'Tippen = werfen. Wischen = ausweichen, nach unten = ducken. Am Computer: Leertaste und Pfeiltasten. Triff den Grinch, aber nicht Flocke!';
+      if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) intro = 'Tippen = werfen. Wischen = ausweichen, nach unten = ducken. ' + (touchOnly ? '' : 'Am Computer: Leertaste und Pfeiltasten. ') + 'Triff den Grinch, aber nicht Flocke!';
       $('#introText').textContent = intro;
     };
     setIntro();
@@ -305,10 +306,11 @@
     if ($('#iglu').hidden) return;
     const wrap = $('#iglu');
     const top = canvas.getBoundingClientRect().top + window.scrollY;
-    const availH = Math.max(200, window.innerHeight - Math.min(top, 170) - 70);
-    const w = Math.min(wrap.clientWidth, 560, availH * 1.3);
+    const low = innerHeight <= 480 && innerWidth > innerHeight;   // Handy quer: Hinweis ist aus, Feld darf breiter sein
+    const availH = Math.max(200, window.innerHeight - Math.min(top, 170) - (low ? 10 : 70));
+    const w = Math.min(wrap.clientWidth, 560, availH * (low ? 1.7 : 1.3));
     const h = Math.min(w * 1.4, availH);
-    dpr = window.devicePixelRatio || 1;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.style.width = Math.round(w) + 'px'; canvas.style.height = Math.round(h) + 'px';
     canvas.width = Math.round(Math.round(w) * dpr); canvas.height = Math.round(Math.round(h) * dpr);
     W = Math.round(w); H = Math.round(h);
@@ -475,12 +477,16 @@
     if (!mem || current !== 'memory') return;
     const [a, b] = Memory.grid(mem.level);
     const wide = innerWidth > innerHeight;
-    const cols = wide ? Math.max(a, b) : Math.min(a, b), rows = mem.cards.length / cols;
     const gap = parseFloat(getComputedStyle(cardsEl).columnGap) || 8;
     const top = cardsEl.getBoundingClientRect().top + scrollY;
-    const availH = Math.max(240, innerHeight - top - 60) - gap * (rows - 1);
-    const availW = Math.min(cardsEl.parentElement.clientWidth, 900) - gap * (cols - 1);
-    const cardW = Math.max(40, Math.min(availW / cols, availH / rows * 3 / 4));
+    const low = wide && innerHeight <= 480;   // Handy quer
+    const availH = low ? Math.max(180, innerHeight - top - 40) : Math.max(240, innerHeight - top - 60);
+    const availW = Math.min(cardsEl.parentElement.clientWidth, 900), n = mem.cards.length;
+    const fit = c => Math.min((availW - gap * (c - 1)) / c, (availH - gap * (n / c - 1)) / (n / c) * 3 / 4);
+    let cols = wide ? Math.max(a, b) : Math.min(a, b);
+    // Handy quer: die Spaltenzahl nehmen, bei der die Karten am größten werden
+    if (low) for (let c = 2; c <= n; c++) if (n % c === 0 && fit(c) > fit(cols)) cols = c;
+    const cardW = Math.max(40, fit(cols));
     cardsEl.style.gridTemplateColumns = `repeat(${cols},1fr)`;
     cardsEl.style.maxWidth = Math.floor(cardW * cols + gap * (cols - 1)) + 'px';
   }

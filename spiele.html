@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fdf3df">
 <title>Flockes Spielecke</title>
 <meta name="claude:search" content="Drei kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Iglu bauen und Comic-Memory, mit Rekorden für jeden Spieler.">
 <style>
@@ -50,7 +51,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
 .tile{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;color:var(--ink);transition:transform .15s}
 .tile:nth-child(1){transform:rotate(-1.2deg)}.tile:nth-child(3){transform:rotate(1deg)}
-.tile:hover{transform:rotate(0) translateY(-3px)}
+@media (hover:hover){.tile:hover{transform:rotate(0) translateY(-3px)}}
+.tile:active{transform:scale(.98)}
 .tile img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-bottom:5px solid var(--gold)}
 .tile .txt{display:block;padding:10px 16px 14px}
 .tile .tt{display:block;font-size:26px;font-weight:800;color:var(--green)}
@@ -172,7 +174,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .levelup small{display:block;font-size:.55em;color:var(--ink)}
 
 /* Pause und Ende */
-.over{position:fixed;inset:0;z-index:30;background:#3a241299;display:grid;place-items:center;padding:16px}
+.over{position:fixed;inset:0;overflow:auto;z-index:30;background:#3a241299;display:grid;place-items:center;padding:16px}
 .over .frame{max-width:420px;width:100%;text-align:center;padding:22px 20px 24px}
 .over img{width:130px;aspect-ratio:1;object-fit:cover;object-position:50% 25%;border-radius:50%;border:5px solid var(--gold)}
 .over h2{font:clamp(30px,7vw,40px)/1.1 "Gochi Hand",cursive;color:var(--red);margin:6px 0 4px}
@@ -190,6 +192,39 @@ h1,h2,h3{line-height:1.05;margin:0}
   .tile .d{font-size:16px}
   .tile .rec{font-size:20px}
   .head{grid-template-columns:auto 1fr}
+}
+@media (max-width:360px){
+  .tile img{width:32%}
+  .tile .tt{font-size:20px}
+  .tile .txt{padding:10px 12px}
+  .bar{gap:6px}
+  .bar h2{font-size:18px}
+  .stat{font-size:17px;padding:2px 8px}
+  .hearts{font-size:14px;margin-left:5px}
+  .intro{padding:16px 14px 20px}
+  .intro img{width:104px}
+  .s3d-hud{gap:6px;padding:8px}
+  .s3d-me{padding-right:10px}
+  .s3d-wave{font-size:18px;white-space:nowrap}
+  .s3d-gold{font-size:14px;gap:5px;padding:4px 10px 4px 7px}
+  .s3d-gold i{width:13px;height:13px}
+}
+/* Handy quer: wenig Höhe, darum schlanker Rahmen und das Spielfeld so groß wie möglich */
+@media (max-height:480px) and (orientation:landscape){
+  .wrap{padding:6px 16px 10px}
+  .bar{margin-bottom:6px}
+  .bar h2{font-size:22px}
+  .intro{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;align-items:center;justify-items:center;max-width:700px;padding:14px 24px 20px}
+  .intro img{grid-row:span 2}
+  .intro p{font-size:24px;margin:0;max-width:none}
+  .s3d{height:calc(100vh - 76px);height:calc(100dvh - 76px);min-height:200px}
+  #iglu .hint{display:none}
+  #memSay{min-height:30px;margin:2px 0 0;font-size:22px}
+  .over{padding:8px}
+  .over .frame{padding:10px 20px 16px}
+  .over img{width:72px}
+  .over h2{font-size:28px;margin:2px 0}
+  .over .row{margin-top:8px}
 }
 @media (max-width:520px) and (orientation:portrait){.cards{grid-template-columns:repeat(3,1fr);max-width:400px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hole .splash.on{opacity:1}.s3d-snow.on{opacity:1}}
