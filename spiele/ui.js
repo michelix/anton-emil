@@ -5,12 +5,13 @@
   const store = Core.safeStore(window);
   const PLAYER_KEY = 'spiele:spieler';
   const NAMES = { anton: 'Anton', emil: 'Emil' };
-  const MODE = { schneeball: 'high', iglu: 'low', memory: 'low' };
+  const MODE = { schneeball: 'high', iglu: 'low', memory: 'low', 'memory-level': 'high' };
+  const REC = { memory: 'memory-level' };   // Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt
   const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu bauen', memory: 'Comic-Memory' };
   const INTRO = {
     schneeball: ['img/grinch.jpg', 'Triff den Grinch! Aber pass auf: Flocke nicht treffen!'],
     iglu: ['img/iglu.jpg', 'Fang die weißen Schneeblöcke und bau ein Iglu!'],
-    memory: ['img/geschenk.jpg', 'Deck zwei Karten auf und finde die Paare!']
+    memory: ['img/geschenk.jpg', 'Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!']
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const num = v => String(v).replace('.', ',');
@@ -19,6 +20,7 @@
     iglu: v => `${num(v)} Sekunden`,
     memory: v => `${v} ${v === 1 ? 'Zug' : 'Züge'}`
   };
+  fmt['memory-level'] = v => `Level ${v}`;
 
   let player = store.getItem(PLAYER_KEY);
   if (!NAMES[player]) player = null;
@@ -60,8 +62,8 @@
     document.querySelectorAll('[data-game]').forEach(t => {
       const g = t.dataset.game, rec = t.querySelector('.rec');
       if (!player) { rec.textContent = ''; return; }
-      const best = Core.getBest(store, g, player);
-      rec.textContent = best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[g](best)}`;
+      const best = Core.getBest(store, REC[g] || g, player);
+      rec.textContent = best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[REC[g] || g](best)}`;
     });
   }
   document.querySelectorAll('[data-player]').forEach(b => b.addEventListener('click', () => {
@@ -373,45 +375,120 @@
   window.addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) { keys[k] = false; if (ig) ig.target = ig.x; } });
   window.addEventListener('blur', () => { keys.left = keys.right = false; });
 
-  /* ---------- Comic-Memory ---------- */
-  const LABEL = { flocke: 'Flocke', grinch: 'Grinch', christkind: 'Christkind', iglu: 'Iglu', familie: 'Tante Bärbel und Onkel Michl', geschenk: 'Geschenk' };
+  /* ---------- Comic-Memory: Level für Level, bis die Herzen weg sind ---------- */
+  const LABEL = {
+    flocke: 'Flocke', grinch: 'Grinch mit Geschenk', christkind: 'Christkind', iglu: 'Iglu', familie: 'Onkel Michl und Tante Bärbel',
+    geschenk: 'Geschenk für Anton und Emil', sack: 'Flocke mit dem Sack', schloss: 'Zahlenschloss', fliegen: 'Christkind fliegt',
+    zweig: 'Tannenzweig', kerzen: 'Adventskranz', mond: 'Fenster in der Nacht', niesen: 'Grinch niest', spuren: 'Grüne Spuren',
+    baum: 'Weihnachtsbaum', beten: 'Christkind freut sich', grinchsack: 'Grinch mit dem Sack', iglunacht: 'Anton und Emil im Iglu'
+  };
   const PAW = '<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="#56a82e" stroke="#1f5a2c" stroke-width="2"><ellipse cx="30" cy="40" rx="14" ry="12"/><ellipse cx="13" cy="25" rx="6" ry="7.5"/><ellipse cx="23" cy="14" rx="6" ry="7.5"/><ellipse cx="37" cy="14" rx="6" ry="7.5"/><ellipse cx="47" cy="25" rx="6" ry="7.5"/></g></svg>';
-  const cardsEl = $('#cards');
-  let mem = null, cardEls = [];
+  const cardsEl = $('#cards'), memSay = $('#memSay'), levelup = $('#levelup');
+  const SLIP = ['Die kanntest du schon!', 'Hoppla, die war schon offen!', 'Oh, die hast du schon gesehen!'];
+  const GOOD = ['Super!', 'Paar gefunden!', 'Klasse!', 'Toll gemerkt!'];
+  let mem = null, cardEls = [], lives = 0, lostAt = -1;
   function startMemory() {
-    mem = Memory.newGame(Math.random);
+    lives = Memory.LIVES;
+    levelup.hidden = true;
+    memLevel(1);
+  }
+  function memLevel(level) {
+    mem = Memory.newGame(Math.random, level);
     cardsEl.textContent = '';
+    cardsEl.classList.toggle('many', Memory.pairs(level) > 10);
     cardEls = mem.cards.map((c, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'card';
-      b.innerHTML = `<span class="in"><span class="face backside">${PAW}</span><span class="face front"><img src="img/${c.id}.jpg" alt=""></span></span>`;
+      b.innerHTML = `<span class="in"><span class="face backside">${PAW}</span><span class="face front"><img src="img/memory/${c.id}.jpg" alt=""></span></span>`;
       b.addEventListener('click', () => flipCard(i));
       cardsEl.append(b);
       return b;
     });
+    memSay.textContent = level === 1 ? 'Level 1: Finde alle Paare!' : `Level ${level}: ${mem.cards.length} Karten!`;
+    lostAt = -1;
+    layoutCards();
     renderCards();
   }
+  // Spalten und Kartengröße so wählen, dass alles ohne Scrollen auf den Bildschirm passt
+  function layoutCards() {
+    if (!mem || current !== 'memory') return;
+    const [a, b] = Memory.grid(mem.level);
+    const wide = innerWidth > innerHeight;
+    const cols = wide ? Math.max(a, b) : Math.min(a, b), rows = mem.cards.length / cols;
+    const gap = parseFloat(getComputedStyle(cardsEl).columnGap) || 8;
+    const top = cardsEl.getBoundingClientRect().top + scrollY;
+    const availH = Math.max(240, innerHeight - top - 60) - gap * (rows - 1);
+    const availW = Math.min(cardsEl.parentElement.clientWidth, 900) - gap * (cols - 1);
+    const cardW = Math.max(40, Math.min(availW / cols, availH / rows * 3 / 4));
+    cardsEl.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+    cardsEl.style.maxWidth = Math.floor(cardW * cols + gap * (cols - 1)) + 'px';
+  }
+  window.addEventListener('resize', layoutCards);
   function renderCards() {
     mem.cards.forEach((c, i) => {
       const b = cardEls[i], shown = c.open || c.done;
       b.classList.toggle('open', shown); b.classList.toggle('done', c.done);
       b.setAttribute('aria-label', shown ? LABEL[c.id] + (c.done ? ', gefunden' : '') : `Karte ${i + 1}, verdeckt`);
     });
-    stat.innerHTML = '<small>Züge</small><span id="moves"></span>';
-    $('#moves').textContent = mem.moves;
+    stat.innerHTML = '<small>Level</small><span id="level"></span><span class="hearts" id="hearts"></span>';
+    $('#level').textContent = mem.level;
+    const h = $('#hearts');
+    h.setAttribute('aria-label', `${lives} ${lives === 1 ? 'Herz' : 'Herzen'}`);
+    for (let i = 0; i < Memory.MAX_LIVES; i++) {
+      const s = document.createElement('i'); s.textContent = '♥';
+      if (i >= lives) s.className = 'gone';
+      if (i === lostAt) s.classList.add('lost');
+      h.append(s);
+    }
   }
   function flipCard(i) {
-    if (!running || current !== 'memory') return;
+    if (!running || current !== 'memory' || !levelup.hidden) return;
     const r = Memory.flip(mem, i);
     if (r === 'ignored') return;
-    renderCards();
-    if (r === 'first') tone(88, 0, .15, .08);
-    else if (r === 'match') {
+    lostAt = -1;
+    if (r === 'first') { tone(88, 0, .15, .08); renderCards(); return; }
+    if (r === 'match') {
+      renderCards();
       chime([76, 81, 88], .07, .14);
-      if (Memory.won(mem)) later(() => finish('memory', mem.moves, `Geschafft in ${mem.moves} ${mem.moves === 1 ? 'Zug' : 'Zügen'}!`), 700);
-    } else if (r === 'miss') {
-      tone(64, 0, .25, .08, 'triangle');
-      later(() => { Memory.cover(mem); renderCards(); }, 1000);
+      if (Memory.won(mem)) later(levelDone, 600);
+      else memSay.textContent = GOOD[Math.floor(Math.random() * GOOD.length)];
+      return;
     }
+    // daneben
+    if (mem.slip) {
+      lives--; lostAt = lives;
+      memSay.textContent = lives > 0 ? SLIP[Math.floor(Math.random() * SLIP.length)] : 'Oh nein, keine Herzen mehr!';
+      tone(60, 0, .3, .1, 'triangle'); tone(55, .15, .35, .1, 'triangle');
+    } else {
+      memSay.textContent = '';
+      tone(64, 0, .25, .08, 'triangle');
+    }
+    renderCards();
+    const pair = cardEls.filter((_, j) => mem.cards[j].open);
+    later(() => {
+      Memory.cover(mem); renderCards();
+      if (mem.slip && !reduced) pair.forEach(b => { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); });
+      if (lives <= 0) later(memoryOver, 500);
+    }, 1000);
+  }
+  function levelDone() {
+    if (!running || current !== 'memory') return;
+    const gain = lives < Memory.MAX_LIVES;
+    if (gain) { lives++; lostAt = -1; renderCards(); }
+    const b = levelup.querySelector('b');
+    b.textContent = `Level ${mem.level} geschafft!`;
+    const s = document.createElement('small');
+    s.textContent = gain ? 'Du bekommst ein Herz dazu ♥' : 'Weiter geht\'s!';
+    b.append(s);
+    levelup.hidden = false;
+    memSay.textContent = '';
+    chime([72, 76, 79, 84], .09, .15);
+    const next = mem.level + 1;
+    later(() => { levelup.hidden = true; memLevel(next); }, 1900);
+  }
+  function memoryOver() {
+    if (!running || current !== 'memory') return;
+    const lvl = mem.level;
+    finish('memory-level', lvl, lvl === 1 ? 'Du hast Level 1 gespielt.' : `Du bist bis Level ${lvl} gekommen!`);
   }
 })();
