@@ -109,3 +109,36 @@ test('scoreBall: only a golden ball cashes in the golden bonus', () => {
   assert.deepStrictEqual(L.scoreBall(ready, 'miss', true), { score: 5, streak: 0, golden: true });
   assert.deepStrictEqual(L.scoreBall(ready, 'intercept', false), { score: 6, streak: 0, golden: true });
 });
+test('dodge constants', () => {
+  assert.deepStrictEqual(L.SPOTS, [-2.2, 0, 2.2]);
+  assert.strictEqual(L.SWIPE_PX, 40); assert.strictEqual(L.DUCK_MAX_MS, 1500); assert.strictEqual(L.MOVE_MS, 250);
+});
+test('classifyGesture: small wobble is a tap, bigger moves are swipes', () => {
+  assert.strictEqual(L.classifyGesture(0, 0), 'tap');
+  assert.strictEqual(L.classifyGesture(25, -25), 'tap');       // 35 px Wackler
+  assert.strictEqual(L.classifyGesture(39, 0), 'tap');
+  assert.strictEqual(L.classifyGesture(40, 0), 'tap');         // genau 40 zählt noch als Tippen
+  assert.strictEqual(L.classifyGesture(41, 0), 'right');
+  assert.strictEqual(L.classifyGesture(-80, 20), 'left');
+  assert.strictEqual(L.classifyGesture(10, 60), 'down');
+  assert.strictEqual(L.classifyGesture(-20, -70), 'up');
+  assert.strictEqual(L.classifyGesture(50, 50), 'right');      // Diagonale: waagerecht gewinnt
+});
+test('nextSpot moves one step and stays inside 0..2', () => {
+  assert.strictEqual(L.nextSpot(1, 'left'), 0);
+  assert.strictEqual(L.nextSpot(1, 'right'), 2);
+  assert.strictEqual(L.nextSpot(0, 'left'), 0);
+  assert.strictEqual(L.nextSpot(2, 'right'), 2);
+  assert.strictEqual(L.nextSpot(1, 'down'), 1);
+  assert.strictEqual(L.nextSpot(1, 'tap'), 1);
+});
+test('enemyHitsKid: only same spot and standing', () => {
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 1, kidSpot: 1, ducking: false, moving: null }), true);
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 1, kidSpot: 1, ducking: true, moving: null }), false);
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 1, kidSpot: 0, ducking: false, moving: null }), false);
+  // während eines Laufs zählt das Laufziel
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 1, kidSpot: 1, ducking: false, moving: 2 }), false);
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 2, kidSpot: 1, ducking: false, moving: 2 }), true);
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 2, kidSpot: 1, ducking: true, moving: 2 }), false);
+  assert.strictEqual(L.enemyHitsKid({ targetSpot: 0, kidSpot: 0 }), true);
+});

@@ -66,6 +66,21 @@
     s.golden = true; return s;
   }
   const timeLeft = ms => clamp(1 - ms / TOTAL, 0, 1);
-  const Schnee3DLogic = { G, TOTAL, MAX_OWN_BALLS, SNOWED_MS, WAVES, waveAt, launch, stepBall, sphereHit, score, spawnKind, lob, predict, aim, sweptHit, timeLeft, scoreBall };
+  // Ausweichen: 3 Stellen hinter der Mauer (x), Wisch ab SWIPE_PX, Ducken höchstens DUCK_MAX_MS, Lauf dauert MOVE_MS
+  const SPOTS = [-2.2, 0, 2.2], SWIPE_PX = 40, DUCK_MAX_MS = 1500, MOVE_MS = 250;
+  // Fingerbewegung zwischen Auflegen und Loslassen: bis SWIPE_PX Tippen, sonst die Hauptrichtung (waagerecht gewinnt)
+  function classifyGesture(dx, dy) {
+    if (Math.hypot(dx, dy) <= SWIPE_PX) return 'tap';
+    if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+    return dy > 0 ? 'down' : 'up';
+  }
+  const nextSpot = (i, dir) => clamp(i + (dir === 'left' ? -1 : dir === 'right' ? 1 : 0), 0, SPOTS.length - 1);
+  // Grinch-Ball trifft nur, wenn das Kind an der Zielstelle steht und nicht geduckt ist.
+  // moving = Zielstelle eines laufenden Wechsels (sonst null/undefined): die zählt statt kidSpot
+  function enemyHitsKid({ targetSpot, kidSpot, ducking, moving }) {
+    const at = typeof moving === 'number' && moving >= 0 ? moving : kidSpot;
+    return at === targetSpot && !ducking;
+  }
+  const Schnee3DLogic = { G, TOTAL, MAX_OWN_BALLS, SNOWED_MS, WAVES, waveAt, launch, stepBall, sphereHit, score, spawnKind, lob, predict, aim, sweptHit, timeLeft, scoreBall, SPOTS, SWIPE_PX, DUCK_MAX_MS, MOVE_MS, classifyGesture, nextSpot, enemyHitsKid };
   if (typeof module !== 'undefined' && module.exports) module.exports = Schnee3DLogic; else root.Schnee3DLogic = Schnee3DLogic;
 })(this);

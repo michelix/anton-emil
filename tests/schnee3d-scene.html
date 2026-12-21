@@ -41,7 +41,7 @@ let camera = world.camera;
 
 if (view === 'game') {
   const kid = makeKid(THREE, q.get('kid') === 'emil' ? emil : anton);
-  const s = world.kidSpot; kid.position.set(s.x, s.y, s.z); kid.rotation.y = s.rotY; scene.add(kid); animated.push([kid, 'idle', 0]);
+  const s = world.kidSpot; kid.position.set(s.x, s.y, s.z); kid.rotation.y = s.rotY; kid.scale.setScalar(s.scale); scene.add(kid); animated.push([kid, 'idle', 0]);
   const c = world.cover;
   const g1 = makeGrinch(THREE); g1.position.set(c[0].x + 1.3, 0, c[0].z + 0.4); g1.rotation.y = -0.2; scene.add(g1); animated.push([g1, 'throw', 0.3]);
   const g2 = makeGrinch(THREE); g2.position.set(c[3].x - 1.6, 0, c[3].z + 0.5); g2.rotation.y = -0.6; scene.add(g2); animated.push([g2, 'run', 0.1]);
@@ -53,7 +53,7 @@ if (view === 'game') {
   const sp = makeSplash(THREE, new THREE.Vector3(2.8, 0.9, -12), 0xffffff); scene.add(sp.object); splashes.push(sp);
 } else if (view === 'backs') {
   // im Spiel sieht man die Kinder nur von hinten
-  [anton, emil].forEach((tx, i) => { const k = makeKid(THREE, tx); k.position.set(-0.5 + i * 1.0, 0, 2); k.rotation.y = Math.PI + (i ? -0.35 : 0.35); scene.add(k); animated.push([k, 'idle', i]); });
+  [anton, emil].forEach((tx, i) => { const k = makeKid(THREE, tx); k.position.set(-0.5 + i * 1.0, 0, 2); k.rotation.y = Math.PI + (i ? -0.35 : 0.35); scene.add(k); animated.push([k, q.get('pose') || 'idle', i]); });   // ?pose=duck|run zum Ansehen
   camera = new THREE.PerspectiveCamera(30, 1, 0.1, 600); camera.position.set(0, 1.7, 5.4); camera.lookAt(0, 1.2, 2);
 } else if (view === 'faces') {
   // Gesichter von Grinch und Flocke aus der Nähe (normal und getroffen)
@@ -91,7 +91,7 @@ addEventListener('resize', resize); resize();
 
 // Selbsttest: alle Animationszustände einmal durchspielen, zweite Welt (reduzierte Bewegung) bauen und freigeben
 {
-  const probes = [[makeKid(THREE, anton), ['idle', 'throw', 'snowed']], [makeGrinch(THREE), ['idle', 'run', 'throw', 'hit']], [makeFlocke(THREE), ['idle', 'run', 'throw', 'hit']]];
+  const probes = [[makeKid(THREE, anton), ['idle', 'throw', 'snowed', 'run', 'duck']], [makeGrinch(THREE), ['idle', 'run', 'throw', 'hit']], [makeFlocke(THREE), ['idle', 'run', 'throw', 'hit']]];
   probes.forEach(([o, states]) => states.forEach(st => [0, 0.2, 0.5, 1, 3.7].forEach(t => o.userData.anim(t, st))));
   probes.forEach(([o]) => { if (!o.userData.hand || !(o.userData.radius > 0)) throw new Error('userData fehlt: ' + o.name); });
   const w2 = createWorld(THREE, { reducedMotion: true }); w2.update(1); w2.dispose();

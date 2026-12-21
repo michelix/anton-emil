@@ -41,6 +41,7 @@ async function schnee3d(page, viewport, label) {
   check(await face.isVisible() && /anton-gesicht\.jpg$/.test(await face.getAttribute('src')) && await face.evaluate(i => i.complete && i.naturalWidth > 0), `${L}: Gesicht im HUD`);
   check(await page.locator('#schnee3d [data-s3d=score]').innerText() === '0', `${L}: Punkte 0`);
   check(/Welle 1 von 3/.test(await page.locator('#schnee3d [data-s3d=wave]').innerText()), `${L}: Wellenanzeige`);
+  check((await st(page)).hint && await page.locator('#schnee3d [data-s3d=hint]').isVisible(), `${L}: Anleitung „Tippen = werfen · Wischen = ausweichen“ beim Start`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-intro.png` });
 
   // Tippen wirft einen Ball; schnelles Mehrfach-Tippen: höchstens 3 eigene Bälle
@@ -72,10 +73,59 @@ async function schnee3d(page, viewport, label) {
   check(await until(page, () => document.querySelector('#schnee3d [data-s3d=score]').textContent === String(Schnee3D._state.score), null, 2000), `${L}: HUD zeigt Punkte`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-play.png` });
 
-  // Grinch wirft zurück: Schnee auf dem Schirm
+  check(!(await st(page)).hint, `${L}: Anleitung nach 2 s wieder weg`);
+
+  // Ausweichen: Wisch nach links bewegt das Kind und wirft keinen Ball
+  await page.evaluate(() => Schnee3D._calm());   // ab hier werfen nur noch die Test-Würfe
+  await until(page, () => Schnee3D._state.ownBalls === 0 && Schnee3D._state.enemyBalls === 0, null, 4000);
+  const cx = box.x + box.width * 0.5, cy = box.y + box.height * 0.55;
+  async function swipe(dx, dy) {
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    for (let i = 1; i <= 3; i++) await page.mouse.move(cx + dx * i / 3, cy + dy * i / 3);
+    await page.mouse.up();
+  }
+  const d0 = await st(page);
+  await swipe(-120, 10);
+  const d1 = await st(page);
+  check(d1.spot === d0.spot - 1 && d1.ownBalls === 0, `${L}: Wisch nach links bewegt das Kind (${d0.spot} → ${d1.spot}) und wirft keinen Ball (${d1.ownBalls})`);
+  check(await until(page, () => !Schnee3D._state.moving && Math.abs(Schnee3D._state.kidX - (-2.2)) < 0.01, null, 3000), `${L}: Kind kommt an der linken Stelle an`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-links.png` });
+  await swipe(-120, 0);
+  check((await st(page)).spot === 0 && (await st(page)).ownBalls === 0, `${L}: am Rand bleibt das Kind stehen, kein Wurf`);
+  // kleiner Wackler (< 40 px) zählt als Tippen und wirft
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 15, cy - 12); await page.mouse.move(cx + 22, cy - 18); await page.mouse.up();
+  check((await st(page)).ownBalls === 1 && (await st(page)).spot === 0, `${L}: kleiner Wackler wirft`);
+  // Pfeiltasten: rechts zurück zur Mitte
+  await page.keyboard.press('ArrowRight');
+  check(await until(page, () => Schnee3D._state.spot === 1 && !Schnee3D._state.moving, null, 3000), `${L}: Pfeil rechts wechselt die Stelle`);
+  await until(page, () => Schnee3D._state.ownBalls === 0, null, 4000);
+
+  // geduckt → Grinch-Ball trifft nicht; Landeschatten am Boden, verschwindet mit dem Ball
+  await page.evaluate(() => Schnee3D._enemyThrow());
+  check((await st(page)).rings === 1 && await page.evaluate(() => Schnee3D._rings) === 1, `${L}: Landeschatten am Boden`);
+  await swipe(0, 120);
+  const dk = await st(page);
+  check(dk.ducking && dk.ownBalls === 0, `${L}: Wisch nach unten duckt, ohne Wurf`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-ducken.png` });
+  check(await until(page, () => Schnee3D._state.dodges >= 1 && Schnee3D._state.enemyBalls === 0, null, 4000), `${L}: geduckt → Grinch-Ball fliegt vorbei`);
+  check(!(await page.locator('#schnee3d [data-s3d=snow]').evaluate(e => e.classList.contains('on'))), `${L}: geduckt → kein Schnee auf dem Schirm`);
+  check((await st(page)).rings === 0 && await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Landeschatten weg, wenn der Ball gelandet ist`);
+  check(await until(page, () => !Schnee3D._state.ducking, null, 3000), `${L}: nach höchstens 1,5 s steht das Kind wieder auf`);
+  await swipe(0, 120);
+  await page.mouse.click(cx, cy - 80);
+  check(!(await st(page)).ducking && (await st(page)).ownBalls === 0, `${L}: geduckt Tippen = aufstehen, kein Wurf`);
+  // zur Seite laufen, nachdem der Grinch geworfen hat → auch vorbei
+  await page.evaluate(() => Schnee3D._enemyThrow());
+  await swipe(120, 0);
+  check(await until(page, () => Schnee3D._state.dodges >= 2 && Schnee3D._state.enemyBalls === 0, null, 4000), `${L}: weggelaufen → Grinch-Ball fliegt vorbei`);
+  await page.keyboard.press('ArrowLeft');
+  await until(page, () => Schnee3D._state.spot === 1 && !Schnee3D._state.moving, null, 3000);
+
+  // stehen bleiben → Grinch wirft zurück: Schnee auf dem Schirm
   await page.evaluate(() => Schnee3D._enemyThrow());
   check((await st(page)).enemyBalls >= 1, `${L}: Grinch-Ball fliegt`);
   check(await until(page, () => document.querySelector('#schnee3d [data-s3d=snow]').classList.contains('on'), null, 4000), `${L}: getroffen → Schnee auf dem Schirm`);
+  check((await st(page)).rings === 0 && await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Landeschatten weg nach dem Treffer`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-schnee.png` });
 
   // Stumm-Knopf
@@ -114,7 +164,9 @@ async function schnee3d(page, viewport, label) {
   await sleep(500);
   check(await fit(), `${L}: Canvas passt nach dem Zurückdrehen`);
 
-  // Zurück zum Menü: Schleife steht, Renderer weg
+  // Zurück zum Menü: Schleife steht, Renderer weg, kein Landeschatten bleibt hängen
+  await page.evaluate(() => Schnee3D._enemyThrow());
+  check(await page.evaluate(() => Schnee3D._rings) === 1, `${L}: Landeschatten vor dem Zurück`);
   const disposed = await page.evaluate(() => Schnee3D._disposed);
   await page.click('#back');
   const f1 = await page.evaluate(() => Schnee3D._frames);
@@ -122,6 +174,7 @@ async function schnee3d(page, viewport, label) {
   const gone = await page.evaluate(() => ({ frames: Schnee3D._frames, loops: Schnee3D._loops, disposed: Schnee3D._disposed, state: Schnee3D._state, canvases: document.querySelectorAll('#schnee3d canvas').length }));
   check(gone.frames === f1 && gone.loops === 0, `${L}: nach Zurück keine Animation mehr`);
   check(gone.disposed === disposed + 1 && gone.state === null && gone.canvases === 0, `${L}: Renderer freigegeben`);
+  check(await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Stop nimmt den Landeschatten mit`);
 
   // Neustart doppelt nichts; Ende → Flockes Lob und Rekord
   await page.click('button[data-game="schneeball"]');
@@ -131,12 +184,17 @@ async function schnee3d(page, viewport, label) {
   await sleep(300);
   const st2 = await st(page);
   check(st2.models && st2.tris > 0 && Math.abs(st2.tris - first.tris) / first.tris < 0.1, `${L}: Neustart zeigt wieder die Blender-Figuren (${first.tris} / ${st2.tris} Dreiecke)`);
+  await page.evaluate(() => Schnee3D._skip(43000));
+  await until(page, () => Schnee3D._state.phase === 'play');
+  await page.evaluate(() => Schnee3D._enemyThrow());
+  check(await page.evaluate(() => Schnee3D._rings) === 1, `${L}: Landeschatten kurz vor Schluss`);
   await page.evaluate(() => Schnee3D._skip(44950));
   const endThrow = await page.evaluate(() => new Promise(res => {
     const f = () => { const s = Schnee3D._state; if (s && s.phase === 'over') { Schnee3D._enemyThrow(); res(Schnee3D._state.enemyBalls); return; } requestAnimationFrame(f); };
     f();
   }));
   check(endThrow === 0, `${L}: im „Geschafft!“-Moment wirft kein Grinch mehr`);
+  check(await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Spielende nimmt den Landeschatten mit`);
   check(await page.locator('#schnee3d [data-s3d=banner]').innerText() === 'Geschafft!', `${L}: „Geschafft!“ bleibt stehen`);
   check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende zeigt Flockes Lob`);
   check(/Punkt/.test(await page.locator('#endScore').innerText()), `${L}: Punkte im Ende-Dialog`);

@@ -11,6 +11,9 @@ const MUTE_KEY = 'spiele:stumm';
 const INTRO = 1.8;            // Sekunden: „Bereit, …?“, dann „Los!“ (das Kind sieht man nur von hinten)
 const ENEMY_FLIGHT = 1.4;     // Flugzeit der grünen Grinch-Bälle
 const BIG = 1.35;             // Figuren etwas größer, damit sie auf dem Handy gut zu treffen sind
+const HINT_SECS = 2;          // so lange steht „Tippen = werfen · Wischen = ausweichen“ am Anfang
+const FOLLOW = 0.6;           // Kamera geht so viel von der Seitwärtsbewegung des Kindes mit
+const HEAD_Y = 1.2;           // Zielhöhe der Grinch-Bälle (Kopf des Kindes)
 const store = window.Core ? Core.safeStore(window) : null;
 const isMuted = () => { try { return store && store.getItem(MUTE_KEY) === '1'; } catch (_) { return false; } };
 
@@ -123,7 +126,7 @@ function createSound(muted) {
 
 /* ---------- Spiel ---------- */
 let game = null;
-const dbg = { frames: 0, loops: 0, disposed: 0 };
+const dbg = { frames: 0, loops: 0, disposed: 0, rings: 0 };   // rings = Landeschatten, die gerade in einer Szene hängen
 
 function createGame(opts, renderer) {
   const container = opts.container;
@@ -134,11 +137,11 @@ function createGame(opts, renderer) {
   const hud = {
     face: $('[data-s3d=face]'), score: $('[data-s3d=score]'), wave: $('[data-s3d=wave]'), time: $('[data-s3d=time]'),
     gold: $('[data-s3d=gold]'), dots: container.querySelectorAll('[data-s3d=dot]'), banner: $('[data-s3d=banner]'),
-    snow: $('[data-s3d=snow]'), pops: $('[data-s3d=pops]'), mute: $('[data-s3d=mute]')
+    snow: $('[data-s3d=snow]'), pops: $('[data-s3d=pops]'), mute: $('[data-s3d=mute]'), hint: $('[data-s3d=hint]')
   };
   const canvas = renderer.domElement;
   canvas.className = 's3d-canvas'; canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', 'Spielfeld: tippe auf den Grinch, um einen Schneeball zu werfen. Leertaste wirft auch.');
+  canvas.setAttribute('aria-label', 'Spielfeld: tippe auf den Grinch, um einen Schneeball zu werfen. Wische nach links, rechts oder unten, um auszuweichen. Leertaste wirft, Pfeiltasten weichen aus.');
   container.prepend(canvas);
   container.classList.remove('paused');
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -148,7 +151,7 @@ function createGame(opts, renderer) {
   // keine Fotos auf 3D-Köpfen: auch die Code-Figur (Rückfall) bekommt kein Foto-Gesicht
   const kid = makeKid(THREE, null, models, player);
   const ks = world.kidSpot;
-  kid.position.set(ks.x, ks.y, ks.z); kid.rotation.y = ks.rotY; scene.add(kid);
+  kid.position.set(L.SPOTS[1], ks.y, ks.z); kid.rotation.y = ks.rotY; kid.scale.setScalar(ks.scale || 1); scene.add(kid);
   const kidBall = kid.userData.ball, snowMat = kidBall.material, goldMat = makeSnowball(THREE, 'golden').material;
   if (hud.face) { hud.face.src = FACES[player]; hud.face.alt = NAMES[player]; }
 
@@ -165,10 +168,19 @@ function createGame(opts, renderer) {
   let alive = true, paused = false, raf = 0, last = 0, looping = false;
   let t = 0, ms = 0, phase = 'intro', introT = 0;
   let sc = { score: 0, streak: 0, golden: false };
+  let calm = false;   // nur für Tests: Grinche werfen nicht von selbst
   let spawnN = 0, nextSpawn = 400, waveIdx = -1, sledNext = Infinity, jingleAt = 0;
   let throwT = -1, snowedUntil = -1, shakeUntil = -1, bannerUntil = -1, overAt = -1, ended = false, warned = false;
   const balls = [], splashes = [], pops = [];
   const camBase = new THREE.Vector3();
+  // Ausweichen: spot = Stelle (0..2), an der das Kind steht; moveTo = Ziel eines laufenden Wechsels (-1 = keiner)
+  let spot = 1, moveTo = -1, moveFromX = L.SPOTS[1], moveT = 0, kidX = L.SPOTS[1], duckUntil = -1, duckK = 0;
+  let camX = kidX * FOLLOW;
+  const ducking = () => duckUntil >= 0 && t < duckUntil;
+  const aimSpot = () => (moveTo >= 0 ? moveTo : spot);
+  // Landeschatten der Grinch-Bälle: ein Ring am Boden, eine Geometrie und ein Material für alle
+  const ringGeo = new THREE.RingGeometry(0.42, 0.85, 32).rotateX(-Math.PI / 2);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x3a1450, transparent: true, opacity: 0.25, depthWrite: false });
   const sound = createSound(isMuted());
   sound.unlock();
 
@@ -183,6 +195,15 @@ function createGame(opts, renderer) {
   function velOf(a) {
     if (a.kind === 'sled') return { x: a.dir * a.speed, y: 0, z: 0 };
     return a.state === 'run' ? { x: a.dir * a.speed, y: 0, z: 0 } : { x: 0, y: 0, z: 0 };
+  }
+  // Ball samt Landeschatten aus der Szene nehmen (abgeschossen, gelandet, Spielende, Stop)
+  function dropBall(b) {
+    scene.remove(b.mesh);
+    dropRing(b);
+  }
+  function dropRing(b) {
+    if (!b.ring) return;
+    scene.remove(b.ring); b.ring.material.dispose(); b.ring = null; dbg.rings--;
   }
   const hittable = a => a.active && !a.hit && (a.kind === 'sled' || (a.age > 0.12 && (!a.leaving || a.leaveT < 0.18)));
   function splash(pos, color, count) {
@@ -286,7 +307,7 @@ function createGame(opts, renderer) {
       a.throwT += dt; anim = 'throw'; at = a.throwT; o.rotation.y = faceCam(o);
       if (a.throwT >= 0.5 && !a.thrown) { a.thrown = true; enemyThrow(a); }
       if (a.throwT >= 0.9) { a.throwT = -2; }
-    } else if (phase === 'play' && a.throwAt >= 0 && a.age >= a.throwAt && a.throwT === -1 && !a.leaving) {
+    } else if (phase === 'play' && !calm && a.throwAt >= 0 && a.age >= a.throwAt && a.throwT === -1 && !a.leaving) {
       a.throwT = 0; a.thrown = false; anim = 'throw'; at = 0; sound.play('grinch');
     } else if (a.waveAt >= 0 && a.age >= a.waveAt && a.age < a.waveAt + 0.7 && !a.leaving) {
       anim = 'throw'; o.rotation.y = faceCam(o);          // Flocke bleibt stehen und winkt
@@ -333,20 +354,23 @@ function createGame(opts, renderer) {
   function enemyThrow(a) {
     if (phase !== 'play') return;          // im „Geschafft!“-Moment wird nicht mehr geworfen
     const from = a.obj.userData.hand.getWorldPosition(V());
-    const fwd = camera.getWorldDirection(V());
-    const to = camera.position.clone().addScaledVector(fwd, 0.85); to.y -= 0.12; to.x += (Math.random() - 0.5) * 0.3;
+    // Ziel: Kopf des Kindes an der Stelle, an der es jetzt steht (oder hinläuft)
+    const targetSpot = aimSpot();
+    const to = { x: L.SPOTS[targetSpot], y: HEAD_Y, z: ks.z };
     const mesh = makeSnowball(THREE, 'enemy'); scene.add(mesh);
+    const ring = new THREE.Mesh(ringGeo, ringMat.clone()); ring.name = 'landeschatten';
+    ring.position.set(to.x, Math.max(0, world.groundY(to.x, to.z)) + 0.03, to.z); ring.scale.setScalar(0.3); ring.renderOrder = 1; scene.add(ring); dbg.rings++;
     const v = L.lob(from, to, ENEMY_FLIGHT);
-    balls.push({ mesh, kind: 'enemy', p: { x: from.x, y: from.y, z: from.z }, v, prev: { x: from.x, y: from.y, z: from.z }, age: 0, r: mesh.userData.radius });
+    balls.push({ mesh, ring, targetSpot, resolved: false, kind: 'enemy', p: { x: from.x, y: from.y, z: from.z }, v, prev: { x: from.x, y: from.y, z: from.z }, age: 0, r: mesh.userData.radius });
     mesh.position.copy(from);
     sound.play('whoosh', 0.1);
-    if (!warned) { warned = true; banner('Schieß den grünen Ball ab!', 1.4, 'small'); }
+    if (!warned) { warned = true; banner('Abschießen oder ausweichen!', 1.4, 'small'); }
   }
   const goldInAir = () => balls.some(b => b.kind === 'golden');
   const goldReady = () => sc.golden && !goldInAir();   // immer nur ein goldener Ball gleichzeitig
   const ownCount = () => balls.reduce((n, b) => n + (b.kind !== 'enemy' ? 1 : 0), 0);
   function throwAt(aimed) {
-    if (phase !== 'play' || paused || ownCount() >= L.MAX_OWN_BALLS) return false;
+    if (phase !== 'play' || paused || ducking() || ownCount() >= L.MAX_OWN_BALLS) return false;
     const from = handPos(V());
     const shot = aimed.v ? L.aim(from, aimed.p, aimed.v, aimed.g || 0) : L.launch(from, aimed.p);
     const kind = goldReady() ? 'golden' : 'own';
@@ -365,19 +389,16 @@ function createGame(opts, renderer) {
       const d = Math.hypot((tmp.x + 1) / 2 * w - sx, (1 - tmp.y) / 2 * h - sy) * bias;
       if (d < bestD) { bestD = d; best = { p: { x: p.x, y: p.y, z: p.z }, v, g }; }
     };
-    balls.forEach(b => { if (b.kind === 'enemy' && !b.dead) consider(b.p, b.v, L.G, 0.7); });
+    balls.forEach(b => { if (b.kind === 'enemy' && !b.dead && !b.resolved) consider(b.p, b.v, L.G, 0.7); });
     [...actors, sled].forEach(a => { if (hittable(a)) consider(centerOf(a, V()), velOf(a), 0, 1); });
     return best;
   }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9), backPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 22);
-  function onPointer(e) {
-    if (paused) return;
-    sound.unlock();
-    if (e.button > 0) return;
-    e.preventDefault();
-    try { canvas.focus({ preventScroll: true }); } catch (_) {}
-    const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  // Tippen (Finger bewegt sich höchstens SWIPE_PX) wirft beim Loslassen; ein Wisch wirft nie
+  function tap(sx, sy) {
+    if (ducking()) { standUp(); return; }            // geduckt: Tippen heißt aufstehen, nicht werfen
+    const r = canvas.getBoundingClientRect();
     const hit = nearestTarget(sx, sy, r.width, r.height, Math.max(46, Math.min(r.width, r.height) * 0.09));
     if (hit) { throwAt(hit); return; }
     ndc.set(sx / r.width * 2 - 1, -(sy / r.height) * 2 + 1);
@@ -386,11 +407,56 @@ function createGame(opts, renderer) {
     if (!ray.ray.intersectPlane(aimPlane, p) || p.z < -22) { if (!ray.ray.intersectPlane(backPlane, p)) return; p.y = Math.min(p.y, 6); }
     throwAt({ p });
   }
+  /* --- Ausweichen --- */
+  function standUp() { duckUntil = -1; }
+  function duck() { if (phase === 'play') duckUntil = t + L.DUCK_MAX_MS / 1000; }
+  function move(dir) {
+    if (phase !== 'play') return;
+    standUp();
+    const from = aimSpot(), to = L.nextSpot(from, dir);
+    if (to === from) return;
+    if (moveTo >= 0) spot = moveTo;                   // Lauf umlenken: das alte Ziel gilt als erreicht
+    moveFromX = kidX; moveTo = to; moveT = 0;
+  }
+  function gesture(g) {
+    if (phase !== 'play') return;
+    if (g === 'left' || g === 'right') move(g);
+    else if (g === 'down') duck();
+    else if (g === 'up') standUp();
+  }
+  let ptr = null;   // { id, x, y (Bildschirm), sx, sy (im Canvas), done = Wisch schon ausgewertet }
+  function onDown(e) {
+    if (paused) return;
+    sound.unlock();
+    if (e.button > 0) return;
+    e.preventDefault();
+    try { canvas.focus({ preventScroll: true }); } catch (_) {}
+    const r = canvas.getBoundingClientRect();
+    ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX - r.left, sy: e.clientY - r.top, done: false };
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  function onMove(e) {
+    if (!ptr || ptr.done || e.pointerId !== ptr.id || paused) return;
+    const g = L.classifyGesture(e.clientX - ptr.x, e.clientY - ptr.y);
+    if (g !== 'tap') { ptr.done = true; gesture(g); }   // sofort reagieren, nicht erst beim Loslassen
+  }
+  function onUp(e) {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const p = ptr; ptr = null;
+    if (p.done || paused) return;
+    const g = L.classifyGesture(e.clientX - p.x, e.clientY - p.y);
+    if (g === 'tap') tap(p.sx, p.sy); else gesture(g);
+  }
+  function onCancel() { ptr = null; }
+  const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'up' };
   function onKey(e) {
-    if (e.key !== ' ' && e.key !== 'Enter') return;
+    const dir = ARROWS[e.key];
+    if (!dir && e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
     if (paused) return;
     sound.unlock();
+    if (dir) { gesture(dir); return; }
+    if (ducking()) { standUp(); return; }
     const r = canvas.getBoundingClientRect();
     const hit = nearestTarget(r.width / 2, r.height / 2, r.width, r.height, Infinity);
     throwAt(hit || { p: { x: 0, y: 0.9, z: -14 } });
@@ -403,7 +469,10 @@ function createGame(opts, renderer) {
     stopGame();
     if (cb) cb();
   }
-  canvas.addEventListener('pointerdown', onPointer);
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onCancel);
   canvas.addEventListener('keydown', onKey);
   canvas.addEventListener('webglcontextlost', onLost);
   if (hud.mute) hud.mute.addEventListener('click', onMute);
@@ -411,20 +480,32 @@ function createGame(opts, renderer) {
   function stepBalls(dt) {
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i];
-      if (b.dead) { scene.remove(b.mesh); balls.splice(i, 1); continue; }   // schon abgeschossen
+      if (b.dead) { dropBall(b); balls.splice(i, 1); continue; }   // schon abgeschossen
       b.prev.x = b.p.x; b.prev.y = b.p.y; b.prev.z = b.p.z;
       L.stepBall(b, dt); b.age += dt;
       b.mesh.position.set(b.p.x, b.p.y, b.p.z);
       b.mesh.rotation.x += dt * 8; b.mesh.rotation.z += dt * 5;
       let gone = false;
       if (b.kind === 'enemy') {
-        if (b.age >= ENEMY_FLIGHT) { gone = true; snowed(); }
+        if (b.ring) {           // Landeschatten wächst und wird dunkler, je näher der Ball kommt
+          const k = Math.min(1, b.age / ENEMY_FLIGHT);
+          b.ring.scale.setScalar(0.3 + 0.8 * k); b.ring.material.opacity = 0.25 + 0.5 * k;
+        }
+        if (!b.resolved && b.age >= ENEMY_FLIGHT) {
+          b.resolved = true;
+          dropRing(b);
+          if (L.enemyHitsKid({ targetSpot: b.targetSpot, kidSpot: spot, ducking: ducking(), moving: moveTo >= 0 ? moveTo : null })) { gone = true; snowed(); }
+          else dodged(b);
+        } else if (b.resolved && (b.p.y < 0.05 || b.age > ENEMY_FLIGHT + 0.6)) {   // vorbeigeflogen und gelandet
+          gone = true;
+          tmp.set(b.p.x, Math.max(0.05, b.p.y), b.p.z); splash(tmp, 0xffffff, 12); sound.play('plopp', 0.12);
+        }
       } else {
         // abgeschossene Grinch-Bälle
         for (const e of balls) {
-          if (e.kind !== 'enemy' || e.dead) continue;
+          if (e.kind !== 'enemy' || e.dead || e.resolved) continue;
           if (L.sweptHit(b.prev, b.p, e.prev, e.p, b.r + e.r + 0.3)) {
-            e.dead = true; gone = true; scene.remove(e.mesh);
+            e.dead = true; gone = true; dropBall(e);
             sc = L.scoreBall(sc, 'intercept', b.kind === 'golden');
             tmp.set(e.p.x, e.p.y, e.p.z); splash(tmp, 0x8fe05a, 22); splash(tmp, 0xffffff, 14);
             pop(tmp, 'Abgefangen! +1', 'good'); sound.play('hit');
@@ -443,7 +524,7 @@ function createGame(opts, renderer) {
           tmp.set(b.p.x, Math.max(0.05, b.p.y), b.p.z); splash(tmp, 0xffffff, 16); sound.play('plopp', 0.15);
         }
       }
-      if (gone || b.dead) { scene.remove(b.mesh); balls.splice(i, 1); }
+      if (gone || b.dead) { dropBall(b); balls.splice(i, 1); }
     }
   }
   function hitActor(a, b, c) {
@@ -461,6 +542,13 @@ function createGame(opts, renderer) {
       sound.play(golden ? 'golden' : 'hit');
     }
   }
+  let dodges = 0;
+  function dodged(b) {
+    dodges++;
+    banner(dodges % 3 === 0 ? 'Super ausgewichen!' : 'Knapp vorbei!', 1.1, 'small');
+    tmp.set(L.SPOTS[b.targetSpot], HEAD_Y + 0.4, ks.z); pop(tmp, 'Puh!', 'good');
+    sound.play('sparkle');
+  }
   function snowed() {
     snowedUntil = t + L.SNOWED_MS / 1000;
     if (!reduced) shakeUntil = t + 0.35;
@@ -474,7 +562,8 @@ function createGame(opts, renderer) {
     sound.music(false);
     sound.play('fanfare');
     banner('Geschafft!', 99, 'big');
-    balls.forEach(b => scene.remove(b.mesh)); balls.length = 0;
+    balls.forEach(dropBall); balls.length = 0;
+    standUp();
     overAt = t;
   }
   function step(dt) {
@@ -507,14 +596,29 @@ function createGame(opts, renderer) {
     for (let i = splashes.length - 1; i >= 0; i--) if (!splashes[i].update(dt)) splashes.splice(i, 1);
     // Kind
     if (throwT >= 0) { throwT += dt; if (throwT > 0.5) throwT = -1; }
+    if (moveTo >= 0) {                     // Seitwärtslauf zur nächsten Stelle (MOVE_MS)
+      moveT += dt * 1000 / L.MOVE_MS;
+      const k = Math.min(1, moveT), e = k * k * (3 - 2 * k);
+      kidX = moveFromX + (L.SPOTS[moveTo] - moveFromX) * e;
+      if (k >= 1) { spot = moveTo; moveTo = -1; kidX = L.SPOTS[spot]; }
+    }
+    kid.position.x = kidX;
+    if (duckUntil >= 0 && t >= duckUntil) duckUntil = -1;   // nach DUCK_MAX_MS steht man von selbst auf
+    duckK = Math.max(0, Math.min(1, duckK + (ducking() ? dt : -dt) * 9));
     if (t < snowedUntil) kid.userData.anim(t, 'snowed');
+    else if (duckK > 0.01) kid.userData.anim(duckK, 'duck');
     else if (throwT >= 0) kid.userData.anim(throwT, 'throw');
+    else if (moveTo >= 0) kid.userData.anim(t, 'run');
     else kid.userData.anim(t, 'idle');
+    // Kamera folgt dem Kind seitlich: sanft, bei reduzierter Bewegung sofort
+    const camTo = kidX * FOLLOW;
+    camX = reduced ? camTo : camX + (camTo - camX) * Math.min(1, dt * 7);
     // Kamera wackelt kurz, wenn man getroffen wird
-    camera.position.copy(camBase);
+    camera.position.copy(camBase); camera.position.x += camX;
     if (t < shakeUntil) { const k = (shakeUntil - t) / 0.35; camera.position.x += Math.sin(t * 61) * 0.06 * k; camera.position.y += Math.sin(t * 47) * 0.05 * k; }
     // Texte
     for (let i = pops.length - 1; i >= 0; i--) if (t - pops[i].born > 1) { pops[i].el.remove(); pops.splice(i, 1); }
+    if (hud.hint && t >= HINT_SECS) hud.hint.classList.remove('show');
     if (hud.banner && bannerUntil >= 0 && t > bannerUntil) { hud.banner.classList.remove('show'); bannerUntil = -1; }
     if (hud.snow && snowedUntil >= 0 && t > snowedUntil) { hud.snow.classList.remove('on'); snowedUntil = -1; }
     sound.tick();
@@ -541,6 +645,7 @@ function createGame(opts, renderer) {
     raf = requestAnimationFrame(frame);
   }
   banner(`Bereit, ${NAMES[player]}?`, INTRO - 0.2, 'big');
+  if (hud.hint) hud.hint.classList.add('show');
   updateHud();
   renderer.render(scene, camera);
   loop();
@@ -559,6 +664,7 @@ function createGame(opts, renderer) {
   function pause(on) {
     if (!alive || paused === !!on) return;
     paused = !!on;
+    ptr = null;
     container.classList.toggle('paused', paused);
     sound.pause(paused);
     if (paused) { cancelAnimationFrame(raf); raf = 0; if (looping) { looping = false; dbg.loops--; } }
@@ -569,7 +675,10 @@ function createGame(opts, renderer) {
     alive = false;
     cancelAnimationFrame(raf); raf = 0;
     if (looping) { looping = false; dbg.loops--; }
-    canvas.removeEventListener('pointerdown', onPointer);
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onCancel);
     canvas.removeEventListener('keydown', onKey);
     canvas.removeEventListener('webglcontextlost', onLost);
     if (hud.mute) hud.mute.removeEventListener('click', onMute);
@@ -577,7 +686,9 @@ function createGame(opts, renderer) {
     window.removeEventListener('orientationchange', size);
     if (ro) ro.disconnect();
     if (ended) setTimeout(sound.close, 1500); else sound.close();   // Fanfare am Ende ausklingen lassen
-    balls.forEach(b => scene.remove(b.mesh)); balls.length = 0;
+    balls.forEach(dropBall); balls.length = 0;
+    ringGeo.dispose(); ringMat.dispose();
+    if (hud.hint) hud.hint.classList.remove('show');
     splashes.forEach(s => s.dispose()); splashes.length = 0;
     pops.forEach(p => p.el.remove()); pops.length = 0;
     if (hud.banner) { hud.banner.classList.remove('show'); hud.banner.textContent = ''; }
@@ -592,9 +703,10 @@ function createGame(opts, renderer) {
   }
   return {
     pause, stop: stopGame,
-    get state() { return { phase, ms, score: sc.score, golden: sc.golden, streak: sc.streak, ownBalls: ownCount(), goldenBalls: balls.filter(b => b.kind === 'golden').length, enemyBalls: balls.length - ownCount(), actors: actors.filter(a => a.active).length + (sled.active ? 1 : 0), paused, audio: sound.state, wave: waveIdx, models: !!models, tris: renderer.info.render.triangles }; },
+    get state() { return { phase, ms, score: sc.score, golden: sc.golden, streak: sc.streak, ownBalls: ownCount(), goldenBalls: balls.filter(b => b.kind === 'golden').length, enemyBalls: balls.length - ownCount(), actors: actors.filter(a => a.active).length + (sled.active ? 1 : 0), paused, audio: sound.state, wave: waveIdx, models: !!models, tris: renderer.info.render.triangles, spot: aimSpot(), moving: moveTo >= 0, ducking: ducking(), kidX, camX, dodges, rings: scene.children.filter(o => o.name === 'landeschatten').length, hint: !!(hud.hint && hud.hint.classList.contains('show')) }; },
     // nur für Tests: Zeit vorspulen, Grinch-Wurf erzwingen
     _skip(toMs) { if (phase === 'intro') introT = INTRO; ms = Math.max(ms, toMs); },
+    _calm() { calm = true; },
     _setGolden() { sc = { score: sc.score, streak: 0, golden: true }; },
     _enemyThrow() { enemyThrow(grinches.find(g => g.active && !g.hit) || grinches[0]); },
     _targets() {
@@ -631,10 +743,12 @@ window.Schnee3D = {
   get _frames() { return dbg.frames; },
   get _loops() { return dbg.loops; },
   get _disposed() { return dbg.disposed; },
+  get _rings() { return dbg.rings; },
   get _state() { return game ? game.state : null; },
   _skip(ms) { if (game) game._skip(ms); },
   _enemyThrow() { if (game) game._enemyThrow(); },
   _setGolden() { if (game) game._setGolden(); },
+  _calm() { if (game) game._calm(); },
   _targets() { return game ? game._targets() : []; }
 };
 document.dispatchEvent(new Event('schnee3d:ready'));

@@ -264,7 +264,7 @@ export function createWorld(THREE, opts = {}) {
 
   // Schneemauer vorne (Deckung des Kindes)
   const wallZ = -0.9;
-  const wall = new THREE.Mesh(keep(makeWallGeometry(THREE)), keep(new THREE.MeshLambertMaterial({ vertexColors: true }))); wall.position.set(-0.4, 0, wallZ); scene.add(wall);
+  const wall = new THREE.Mesh(keep(makeWallGeometry(THREE)), keep(new THREE.MeshLambertMaterial({ vertexColors: true }))); wall.position.set(0, 0, wallZ); scene.add(wall);
 
   // Licht: kaltes Mondlicht + Himmel, warmes Iglu-Licht und warmes Füll-Licht von vorn
   scene.add(new THREE.HemisphereLight(0x9cb6ff, 0x24326a, 1.35));
@@ -272,8 +272,9 @@ export function createWorld(THREE, opts = {}) {
   const warmFill = new THREE.DirectionalLight(0xffc68a, 0.7); warmFill.position.set(6, 6, 12); scene.add(warmFill);
   const iglooLight = new THREE.PointLight(0xffa040, 90, 22, 1.6); iglooLight.position.set(iglooPos.x + 1, 1.8, iglooPos.z + 4); scene.add(iglooLight);
 
-  // Kamera über die rechte Schulter des Kindes
-  const kidSpot = { x: -0.75, y: 0, z: 0.4, rotY: Math.PI + 0.32 };
+  // Kamera hinter dem Kind
+  // Kind steht hinter der Mauer an der mittleren von 3 Stellen (x kommt im Spiel aus Schnee3DLogic.SPOTS)
+  const kidSpot = { x: 0, y: 0, z: 0.4, rotY: Math.PI + 0.12, scale: 0.85 };
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 600);
   fitCamera(camera, 16 / 9);
   camera.userData.fit = (aspect) => fitCamera(camera, aspect);
@@ -294,18 +295,30 @@ export function createWorld(THREE, opts = {}) {
     trees.dispose(); mounds.dispose();
   }
 
-  return { scene, camera, lanes, cover, iglooPos, wallZ, kidSpot, update, dispose };
+  // Bodenhöhe an (x, z) per Strahl von oben (der Boden ist leicht hügelig), z. B. für Landeschatten
+  const downRay = new THREE.Raycaster(), rayFrom = new THREE.Vector3(), rayDir = new THREE.Vector3(0, -1, 0);
+  function groundY(x, z) {
+    downRay.set(rayFrom.set(x, 20, z), rayDir);
+    const hit = downRay.intersectObject(ground, false)[0];
+    return hit ? hit.point.y : 0;
+  }
+
+  return { scene, camera, lanes, cover, iglooPos, wallZ, kidSpot, groundY, update, dispose };
 }
 
-/* Kamera ans Seitenverhältnis anpassen: im Hochformat weiter aufziehen, damit das Feld sichtbar bleibt */
+/* Kamera ans Seitenverhältnis anpassen: hinter und über dem Kind (Kind an Stelle x = 0, Spiel verschiebt seitlich).
+   Etwas weiter weg und mit engem Blickwinkel: das Kind ist klein unten im Bild, die Grinche hinten gut zu sehen.
+   Hochformat: höher und weiter hinten, damit das Feld in die Breite passt. */
+export const CAM = { x: 0.55, y: 3.4, z: 10.4, lookX: 0.15, lookY: 0.9, vfov: 34,      // quer
+                     px: 0.3, py: 3.0, pz: 5.6, plookX: 0, plookY: 1.4, phfov: 50 };   // schmales Hochformat
 export function fitCamera(camera, aspect) {
-  // Quer: über die rechte Schulter; Hochformat: etwas höher und weiter hinten, damit Kind und Feld ins Bild passen
   const k = Math.min(1, Math.max(0, (1.3 - aspect) / 0.75));   // 0 = quer, 1 = schmales Hochformat
-  camera.position.set(lerp(0.45, -0.2, k), lerp(1.95, 2.0, k), lerp(2.9, 2.7, k));
-  camera.lookAt(lerp(0.2, -0.45, k), lerp(0.9, 1.1, k), -15);
-  const hfov = lerp(62, 58, k) * Math.PI / 180;
+  camera.position.set(lerp(CAM.x, CAM.px, k), lerp(CAM.y, CAM.py, k), lerp(CAM.z, CAM.pz, k));
+  camera.lookAt(lerp(CAM.lookX, CAM.plookX, k), lerp(CAM.lookY, CAM.plookY, k), -15);
+  // quer: fester senkrechter Blickwinkel; schmal: so viel, dass die Feldbreite (phfov) reinpasst
+  const vPortrait = 2 * Math.atan(Math.tan(CAM.phfov / 2 * Math.PI / 180) / aspect) * 180 / Math.PI;
   camera.aspect = aspect;
-  camera.fov = Math.min(80, Math.max(50, 2 * Math.atan(Math.tan(hfov / 2) / aspect) * 180 / Math.PI));
+  camera.fov = Math.min(72, Math.max(CAM.vfov, lerp(CAM.vfov, vPortrait, k)));
   camera.updateProjectionMatrix();
 }
 
@@ -344,8 +357,8 @@ function makeTreeGeometry(THREE) {
 function makeWallGeometry(THREE) {
   const parts = [];
   // gehäufte Schneeklumpen, leicht gebogen (Mitte etwas höher), keine harten Kanten
-  for (let i = 0; i < 11; i++) {
-    const x = -2.5 + i * 0.5, z = Math.pow(x / 3, 2) * 0.7, h = 0.5 + Math.sin(i * 1.7) * 0.05;
+  for (let i = 0; i < 15; i++) {      // breit genug für alle 3 Ausweich-Stellen (x = -2.2 … 2.2)
+    const x = -3.5 + i * 0.5, z = Math.pow(x / 4, 2) * 0.7, h = 0.5 + Math.sin(i * 1.7) * 0.05;
     parts.push(paint(THREE, place(wobble(new THREE.IcosahedronGeometry(0.42, 2), 0.03, i), x, 0.18, z, 1.05, h * 1.25, 0.8, x * 0.2), 0xeaf1ff, 0.03));
     parts.push(paint(THREE, place(wobble(new THREE.IcosahedronGeometry(0.3, 2), 0.025, i + 20), x + 0.22, 0.5 + Math.cos(i * 2.3) * 0.04, z + 0.02, 1.1, 0.7, 0.85, x * 0.2), C.snow, 0.02));
   }
@@ -746,11 +759,23 @@ export function makeKid(THREE, faceTexture, models, who = 'anton') {
 }
 /* Bewegungen des Kindes (Code- und Blender-Figur) */
 function kidAnim({ body, head, arms, legs, ball, snowCap }) {
+  const legY = legs.map(l => l.position.y);
   return function (t, state) {
     body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0);
-    arms[0].rotation.set(0, 0, -0.18); arms[1].rotation.set(0, 0, 0.18); legs.forEach(l => l.rotation.set(0, 0, 0));
+    arms[0].rotation.set(0, 0, -0.18); arms[1].rotation.set(0, 0, 0.18);
+    legs.forEach((l, i) => { l.rotation.set(0, 0, 0); l.position.y = legY[i]; });
     snowCap.visible = state === 'snowed'; ball.visible = true;
-    if (state === 'throw') {
+    if (state === 'duck') {                    // t = 0..1, wie tief geduckt: in die Hocke, Arme über den Kopf
+      const k = Math.min(1, Math.max(0, t)), down = 0.38 * k;
+      body.position.y = -down; body.rotation.x = 0.3 * k; head.rotation.x = 0.25 * k;
+      legs.forEach((l, i) => { l.position.y = legY[i] - down; l.rotation.x = -1.3 * k; });
+      arms[0].rotation.set(-2.7 * k, 0, -0.18 + 0.3 * k); arms[1].rotation.set(-2.7 * k, 0, 0.18 - 0.3 * k);
+    } else if (state === 'run') {             // t = Sekunden: kurzer Seitwärtslauf
+      const w = Math.sin(t * 22);
+      legs[0].rotation.x = w * 0.6; legs[1].rotation.x = -w * 0.6;
+      arms[0].rotation.x = -w * 0.5; arms[1].rotation.x = -0.4 + w * 0.5;
+      body.position.y = Math.abs(w) * 0.05; body.rotation.z = w * 0.04;
+    } else if (state === 'throw') {
       const k = Math.min(1, t / 0.45);          // t = Sekunden seit Wurfbeginn
       const back = k < 0.4 ? ease(k / 0.4) : 1 - ease((k - 0.4) / 0.6) * 1.5;
       arms[1].rotation.x = -back * 2.6; arms[1].rotation.z = 0.3;
