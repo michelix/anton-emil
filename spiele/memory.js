@@ -1,10 +1,10 @@
-/* Comic-Memory: Logik, im Browser als window.Memory
+/* Pack-Memory (was kommt in den Rucksack?): Logik, im Browser als window.Memory
    Stufen: 4x4, 4x5, 4x6, 5x6, danach immer 6x6 (18 Paare = alle Bilder).
    Ein Herz kostet nur ein Fehler, den man hätte vermeiden können:
    die zweite Karte war schon einmal offen, oder die passende Karte zur ersten war schon einmal offen. */
 (function (root) {
-  const IDS = ['flocke', 'grinch', 'christkind', 'iglu', 'familie', 'geschenk', 'sack', 'schloss', 'fliegen',
-    'zweig', 'kerzen', 'mond', 'niesen', 'spuren', 'baum', 'beten', 'grinchsack', 'iglunacht'];
+  const THINGS = ['stiefel', 'skihose', 'schianzug', 'muetze', 'handschuhe', 'socken', 'unterwaesche', 'handtuch', 'rucksack'];
+  const IDS = THINGS.flatMap(t => [t + '-a', t + '-b']);   // jedes Ding in zwei Varianten (Farbe/Form)
   const GRIDS = [[4, 4], [4, 5], [4, 6], [5, 6], [6, 6]];
   const LIVES = 5, MAX_LIVES = 5;
   const grid = level => GRIDS[Math.min(level, GRIDS.length) - 1];
