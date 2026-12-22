@@ -2,10 +2,12 @@
    Erster Tipp hält den Pfeil an, zweiter Tipp hält die Stärke an und wirft. Danach ist die andere Seite dran.
    Fünf Runden mit eigenem Hindernis (Schnee3DLogic.ROUNDS). Gegen den Grinch endet das Spiel mit der ersten verlorenen Runde,
    bei Anton gegen Emil gewinnt, wer zuerst 3 Runden (Sterne) hat.
+   Jede Runde stehen beide woanders (Abstand, Schneehügel). Getroffenes Eis bricht heraus, die Spur des letzten Wurfs bleibt sichtbar,
+   und manchmal fliegt ein Geschenk: Es bringt ein Herz zurück oder, wenn alle da sind, einen goldenen Schneeball.
    Brücke zu ui.js: window.Schnee3D = { supported(), start({container, player, versus, reducedMotion, onEnd({versus, won, round, winner, stars}), onFail}), pause(on), stop() }
    Logik (Pfeil, Wurfbahn, Treffer) steckt in schnee3d-logic.js, Welt und Figuren in schnee3d-scene.js. */
 import * as THREE from '../vendor/three/three.module.min.js';
-import { createWorld, fitDuellCamera, loadModels, makeGrinch, makeFlocke, makeKid, makeIceWall, makeSnowball, makeSplash, DUELL_Z } from './schnee3d-scene.js';
+import { createWorld, fitDuellCamera, loadModels, makeGrinch, makeFlocke, makeKid, makeIceWall, makeHill, makeGift, makeSnowball, makeSplash, DUELL_Z } from './schnee3d-scene.js';
 
 const L = window.Schnee3DLogic;
 const FACES = { anton: 'img/anton-gesicht.jpg', emil: 'img/emil-gesicht.jpg' };
@@ -14,8 +16,9 @@ const MUTE_KEY = 'spiele:stumm';
 const INTRO = 1.8;            // Sekunden: Name der Runde, dann schwenkt der Pfeil
 const GRINCH_FACE = 'img/grinch.jpg';
 const TAP_GAP = 0.25;         // so lange nach dem Anhalten zählt kein zweiter Tipp (Doppeltippen)
+let giftChance = 0.35;          // so oft fliegt beim eigenen Wurf ein Geschenk
 const WINDUP = 0.2;           // Sekunden vom Tipp bis zum Loslassen
-const ARROW_LEN = 2.4;        // Länge des Pfeils in Metern
+const ARROW_LEN = 2.6;        // Länge des Pfeils in Metern
 const store = window.Core ? Core.safeStore(window) : null;
 const isMuted = () => { try { return store && store.getItem(MUTE_KEY) === '1'; } catch (_) { return false; } };
 
@@ -107,7 +110,7 @@ function createGame(opts, renderer) {
   const $ = n => container.querySelector(`[data-s3d=${n}]`);
   const hud = {
     links: $('linksHearts'), rechts: $('rechtsHearts'), nameL: $('linksName'), nameR: $('rechtsName'), faceL: $('face'), faceR: $('rechtsFace'),
-    arrow: $('arrow'), fill: $('fill'), round: $('round'),
+    arrow: $('arrow'), fill: $('fill'), mark: $('mark'), ghost: $('ghost'), round: $('round'),
     tip: $('tip'), banner: $('banner'), pops: $('pops'), mute: $('mute')
   };
   const canvas = renderer.domElement;
@@ -121,19 +124,24 @@ function createGame(opts, renderer) {
   const world = createWorld(THREE, { reducedMotion: reduced, duell: true });
   const { scene, camera } = world;
   const place = (obj, x, z, rotY, scale) => { obj.position.set(x, world.groundY(x, z), z); obj.rotation.y = rotY; obj.scale.setScalar(scale); scene.add(obj); return obj; };
-  const kidAt = (who, side) => place(makeKid(THREE, null, models, who), -L.DIR[side] * L.SIDE, DUELL_Z, L.DIR[side] * (Math.PI / 2 - 0.5), 1.1);
+  const kidAt = (who, side) => place(makeKid(THREE, null, models, who), 0, DUELL_Z, L.DIR[side] * (Math.PI / 2 - 0.5), 0.8);   // Platz: setRound
   const figur = {
     links: kidAt(player, 'links'),
-    rechts: versus ? kidAt('emil', 'rechts') : place(makeGrinch(THREE, models), L.SIDE, DUELL_Z, -Math.PI / 2 + 0.5, 1.2)
+    rechts: versus ? kidAt('emil', 'rechts') : place(makeGrinch(THREE, models), 0, DUELL_Z, -Math.PI / 2 + 0.5, 0.78)
   };
   // beim Grinch steht Flocke im Weg, bei Anton gegen Emil schaut er hinten als Schiedsrichter zu
-  const flocke = versus ? place(makeFlocke(THREE, models), 1.5, DUELL_Z - 2.6, -0.1, 0.75) : place(makeFlocke(THREE, models), L.FLOCKE.x, DUELL_Z, -0.2, 0.62);
+  const flocke = versus ? place(makeFlocke(THREE, models), 1.6, DUELL_Z - 2.6, -0.1, 0.6) : place(makeFlocke(THREE, models), 0, DUELL_Z, -0.2, 0.46);
   if (hud.faceL) hud.faceL.src = FACES[player];
   if (hud.faceR) hud.faceR.src = versus ? FACES.emil : GRINCH_FACE;
   let wall = null;                                 // Eismauer der Runde (Runde 1: Iglu)
+  let hills = [];
+  const gift = makeGift(THREE); gift.visible = false; scene.add(gift);
+  // Spur des letzten eigenen Wurfs
+  const trailGeo = new THREE.BufferGeometry(), trailMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.17, transparent: true, opacity: 0.8, depthWrite: false });
+  const trail = new THREE.Points(trailGeo, trailMat); trail.frustumCulled = false; trail.visible = false; scene.add(trail);
   // Flocken, die mit dem Wind ziehen, damit man ihn sieht
   const windGeo = new THREE.BufferGeometry(), windMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false });
-  windGeo.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 90 }, () => [(Math.random() - 0.5) * 14, Math.random() * 7, DUELL_Z + (Math.random() - 0.5) * 4]).flat(), 3));
+  windGeo.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 120 }, () => [(Math.random() - 0.5) * 16, Math.random() * 9, DUELL_Z + (Math.random() - 0.5) * 4]).flat(), 3));
   const windSnow = new THREE.Points(windGeo, windMat); windSnow.frustumCulled = false; windSnow.visible = false; scene.add(windSnow);
 
   /* --- Zustand ---
@@ -145,13 +153,15 @@ function createGame(opts, renderer) {
   let angle = L.ANGLE_MIN, power = 0, throws = 0, grinchThrows = 0, forcedHit = null;
   const hearts = { links: L.HEARTS, rechts: L.HEARTS }, stars = { links: 0, rechts: 0 };
   let runs = { links: { n: 0, golden: false }, rechts: { n: 0, golden: false } };
+  let pos = L.lineup(0, versus), giftAt = null, giftGone = false;       // Aufstellung und Geschenk (Mitte des Pakets)
+  const past = { links: null, rechts: null };                          // letzter Wurf je Seite: { angle, power, points }
   const hitAt = { links: -9, rechts: -9, flocke: -9 };       // Zeitpunkt des letzten Treffers (für die Animation)
   let ball = null, thrower = null, thrownAt = -9, winner = null, shakeUntil = -1, bannerUntil = -1, ended = false;
   const splashes = [], pops = [], camBase = new THREE.Vector3(), tmp = new THREE.Vector3();
   const sound = createSound(isMuted());
   sound.unlock();
 
-  function go(p) { phase = p; phaseT = 0; showTip(); }
+  function go(p) { phase = p; phaseT = 0; showTip(); showPast(); }
   function showTip() {
     if (!hud.tip) return;
     const who = versus ? names[turn] + ': ' : 'Tippen: ', gold = runs[turn].golden;
@@ -160,20 +170,41 @@ function createGame(opts, renderer) {
   }
   // Runde aufbauen: Hindernis, Herzen, Anzeige
   function setRound(i) {
-    roundNo = i; round = L.ROUNDS[i]; wind = 0;
+    roundNo = i; round = { ...L.ROUNDS[i] }; wind = 0;        // Kopie: das Eis bricht im Lauf der Runde
     if (ball) { scene.remove(ball.mesh); ball = null; }
-    if (wall) { scene.remove(wall); wall.userData.dispose(); wall = null; }
     world.showIgloo(round.kind === 'iglu');
-    if (round.kind !== 'iglu') {
-      wall = makeIceWall(THREE, L.wallParts(round, 0), L.WALL_HALF);
-      wall.position.set(0, 0, DUELL_Z); scene.add(wall);
-    }
+    buildWall();
+    lineUp(L.lineup(i, versus));
+    past.links = past.rechts = null; setGift(null);
     hearts.links = hearts.rechts = L.HEARTS;
     runs = { links: { n: 0, golden: false }, rechts: { n: 0, golden: false } };
     showHearts('links'); showHearts('rechts');
     turn = starter;
     banner(`Runde ${i + 1}: ${round.name}`, INTRO - 0.2, 'small');
     showRound(); go('intro');
+  }
+  function buildWall() {
+    if (wall) { scene.remove(wall); wall.userData.dispose(); wall = null; }
+    if (round.kind === 'iglu') return;
+    wall = makeIceWall(THREE, L.wallParts(round, 0), L.WALL_HALF);
+    wall.position.set(0, L.windowShift(round, t), DUELL_Z); scene.add(wall);
+  }
+  // Figuren auf ihre Plätze stellen, mit Hügel darunter
+  function lineUp(p) {
+    pos = p;
+    hills.forEach(h => { scene.remove(h); h.userData.dispose(); }); hills = [];
+    for (const side of ['links', 'rechts']) {
+      figur[side].position.set(p[side].x, p[side].y || Math.max(0, world.groundY(p[side].x, DUELL_Z)), DUELL_Z);
+      if (p[side].y) { const h = makeHill(THREE, p[side].y, L.HILL_TOP, L.HILL_FOOT); h.position.x = p[side].x; h.position.z = DUELL_Z; scene.add(h); hills.push(h); }
+    }
+    if (!versus) { const x = p.rechts.x - L.FLOCKE.vor; flocke.position.set(x, Math.max(0, world.groundY(x, DUELL_Z)), DUELL_Z); }
+  }
+  function setGift(p) { giftAt = p; gift.visible = !!p; if (p) gift.position.set(p.x, p.y, DUELL_Z); }
+  // Spur und Marken des letzten Wurfs zeigen, solange dieselbe Seite wieder zielt
+  function showPast() {
+    const p = phase === 'winkel' || phase === 'staerke' ? past[turn] : null;
+    trail.visible = !!p;
+    if (p) trailGeo.setAttribute('position', new THREE.Float32BufferAttribute(p.points, 3));
   }
   function showRound() {
     if (!hud.round) return;
@@ -182,7 +213,10 @@ function createGame(opts, renderer) {
   }
   function startTurn(side) {
     turn = side; wind = L.windFor(round); showRound();
-    if (side === 'rechts' && !versus) { sound.play('grinch'); go('grinch'); } else go('winkel');
+    if (side === 'rechts' && !versus) { setGift(null); sound.play('grinch'); go('grinch'); return; }
+    setGift(Math.random() < giftChance ? L.giftSpot(context(), t + 4) : null);
+    if (giftAt && !giftGone) { giftGone = true; banner('Triff das Geschenk!', 1.3, 'small'); }      // nur beim ersten Mal erklären
+    go('winkel');
   }
   function splash(x, y, color, count) {
     const sp = makeSplash(THREE, tmp.set(x, Math.max(0.05, y), DUELL_Z), color, { reducedMotion: reduced, count: reduced ? 10 : count });
@@ -223,11 +257,16 @@ function createGame(opts, renderer) {
     const on = phase === 'winkel' || phase === 'staerke' || phase === 'wurf';
     hud.arrow.classList.toggle('on', on);
     if (!on) return;
-    const a = angle * Math.PI / 180, hand = L.HAND[turn], p = toScreen(hand.x, hand.y);
+    const a = angle * Math.PI / 180, hand = L.handOf(pos, turn), p = toScreen(hand.x, hand.y);
     const q = toScreen(hand.x + Math.cos(a) * ARROW_LEN * L.DIR[turn], hand.y + Math.sin(a) * ARROW_LEN);
     const len = Math.hypot(q.x - p.x, q.y - p.y), rot = Math.atan2(q.y - p.y, q.x - p.x);
     hud.arrow.style.transform = `translate(${p.x}px,${p.y - 40}px) rotate(${rot}rad) scale(${len / 200})`;
     hud.arrow.classList.toggle('gold', runs[turn].golden);
+    const old = past[turn];                  // Marken: Winkel und Stärke des letzten Wurfs
+    hud.mark.style.display = old && phase !== 'winkel' ? '' : 'none';
+    if (old) hud.mark.setAttribute('transform', `translate(${8 + 184 * old.power} 0)`);
+    hud.ghost.style.display = old && phase === 'winkel' ? '' : 'none';
+    if (old) hud.ghost.setAttribute('transform', `rotate(${(angle - old.angle) * L.DIR[turn]})`);
     hud.fill.setAttribute('width', String(phase === 'winkel' ? 0 : 8 + 184 * power));
   }
   function setMute(on) {
@@ -293,14 +332,15 @@ function createGame(opts, renderer) {
   if (hud.mute) hud.mute.addEventListener('click', onMute);
 
   /* --- Würfe --- */
-  const context = () => ({ from: turn, foe, round, wind });
+  const context = () => ({ from: turn, foe, round, wind, pos });
   function release(v) {
-    const start = L.HAND[turn], byGrinch = turn === 'rechts' && !versus;
+    const start = L.handOf(pos, turn), byGrinch = turn === 'rechts' && !versus;
     const kind = byGrinch ? 'enemy' : runs[turn].golden ? 'golden' : 'own';
     const mesh = makeSnowball(THREE, kind);
     mesh.scale.setScalar(L.BALL_R * (kind === 'golden' ? 1.35 : 1) / mesh.userData.radius);
     mesh.position.set(start.x, start.y, DUELL_Z); scene.add(mesh);
-    ball = { kind, ctx: context(), mesh, p: { x: start.x, y: start.y }, v, t0: t, n: 0 };
+    ball = { kind, ctx: context(), mesh, p: { x: start.x, y: start.y }, v, t0: t, n: 0, points: [] };
+    if (!byGrinch) past[turn] = { angle, power, points: ball.points };
     thrower = turn; thrownAt = t;
     sound.play(byGrinch ? 'grinchflug' : 'wurf');
     go('flug');
@@ -311,15 +351,27 @@ function createGame(opts, renderer) {
     while (!hit && ball.t0 + (ball.n + 1) * L.STEP <= t) {
       ball.n++;
       L.stepBall(ball, L.STEP, ball.ctx.wind);
+      if (ball.n % 9 === 0) ball.points.push(ball.p.x, ball.p.y, DUELL_Z);
+      if (giftAt && Math.hypot(ball.p.x - giftAt.x, ball.p.y - giftAt.y) < L.GIFT_R + L.BALL_R) catchGift(ball.ctx.from);
       hit = L.hitTest(ball.p, ball.ctx, ball.t0 + ball.n * L.STEP);
     }
     ball.mesh.position.set(ball.p.x, ball.p.y, DUELL_Z);
     ball.mesh.rotation.x += dt * 8; ball.mesh.rotation.z += dt * 5;
     if (hit) landed(hit);
   }
+  // Geschenk getroffen: Herz zurück, sonst goldener Schneeball; der Ball fliegt weiter
+  function catchGift(side) {
+    const { x, y } = giftAt; setGift(null);
+    splash(x, y, 0xffd45a, 40); sound.play('funkel');
+    if (hearts[side] < L.HEARTS) { hearts[side]++; showHearts(side); pop(x, y, '+1 Herz!', 'gold'); }
+    else { giftGold = side; pop(x, y, 'Goldball!', 'gold'); }
+  }
+  let giftGold = null;
   function landed(hit) {
     const { ctx: { from }, kind, p } = ball, target = L.other(from), byGrinch = kind === 'enemy', scored = hit === target;
-    scene.remove(ball.mesh); ball = null;
+    const broke = hit === 'hindernis' && L.breakIce(round, p.y, ball.t0 + ball.n * L.STEP);
+    if (broke) { buildWall(); splash(p.x, p.y, 0xbfe0ff, 30); }
+    scene.remove(ball.mesh); ball = null; setGift(null);
     splash(p.x, p.y, byGrinch ? 0x8fe05a : kind === 'golden' ? 0xffd45a : 0xffffff, kind === 'golden' ? 40 : 26);
     if (scored) {
       const lost = Math.min(hearts[hit], kind === 'golden' ? 2 : 1);
@@ -334,10 +386,12 @@ function createGame(opts, renderer) {
     } else {
       sound.play('boden');
       if (byGrinch) { pop(p.x, p.y + 0.6, 'Daneben!', 'good'); sound.play('knapp'); }
-      else pop(p.x, p.y + 0.5, hit === 'hindernis' ? (round.kind === 'iglu' ? 'Iglu!' : 'Eisblock!') : p.x * L.DIR[from] < L.SIDE ? 'Zu kurz!' : 'Zu weit!', 'ouch');
+      else pop(p.x, p.y + 0.5, hit === 'hindernis' ? (round.kind === 'iglu' ? 'Iglu!' : broke ? 'Eis kaputt!' : 'Eisblock!') : p.x * L.DIR[from] < pos[target].x * L.DIR[from] ? 'Zu kurz!' : 'Zu weit!', 'ouch');
     }
     if (!byGrinch) {                            // zwei Treffer in Folge: goldener Schneeball
       runs[from] = L.streak(runs[from], scored);
+      if (giftGold === from) runs[from] = { n: 0, golden: true };
+      giftGold = null;
       if (runs[from].golden && hearts[target] > 0) { banner(versus ? `Goldener Schneeball für ${names[from]}!` : 'Goldener Schneeball!', 1.3, 'small'); sound.play('funkel'); }
     }
     go('nach');
@@ -366,6 +420,7 @@ function createGame(opts, renderer) {
     t += dt; phaseT += dt;
     world.update(t);
     if (wall) wall.position.y = L.windowShift(round, t);
+    if (giftAt) { gift.rotation.y = t * 0.8; gift.rotation.z = Math.sin(t * 2) * 0.08; }
     if (phase === 'intro') { if (phaseT >= INTRO) startTurn(starter); }
     else if (phase === 'winkel') angle = L.angleAt(phaseT);
     else if (phase === 'staerke') power = L.powerAt(phaseT);
@@ -409,8 +464,8 @@ function createGame(opts, renderer) {
       const a = windGeo.attributes.position.array;
       for (let i = 0; i < a.length; i += 3) {
         a[i] += wind * dt * 2.4; a[i + 1] -= dt * 0.5;
-        if (a[i] > 7) a[i] -= 14; else if (a[i] < -7) a[i] += 14;
-        if (a[i + 1] < 0) a[i + 1] += 7;
+        if (a[i] > 8) a[i] -= 16; else if (a[i] < -8) a[i] += 16;
+        if (a[i + 1] < 0) a[i + 1] += 9;
       }
       windGeo.attributes.position.needsUpdate = true;
     }
@@ -480,7 +535,8 @@ function createGame(opts, renderer) {
     if (ended) setTimeout(sound.close, 1500); else sound.close();   // Fanfare am Ende ausklingen lassen
     if (ball) { scene.remove(ball.mesh); ball = null; }
     if (wall) { wall.userData.dispose(); wall = null; }
-    windGeo.dispose(); windMat.dispose();
+    hills.forEach(h => h.userData.dispose()); hills = [];
+    windGeo.dispose(); windMat.dispose(); trailGeo.dispose(); trailMat.dispose();
     splashes.forEach(s => s.dispose()); splashes.length = 0;
     pops.forEach(p => p.el.remove()); pops.length = 0;
     if (hud.arrow) hud.arrow.classList.remove('on');
@@ -497,11 +553,20 @@ function createGame(opts, renderer) {
   }
   return {
     pause, stop: stopGame,
-    get state() { return { phase, t, turn, round: roundNo + 1, wind, angle, power, throws, links: hearts.links, rechts: hearts.rechts, stars: { ...stars }, golden: runs[turn].golden, ball: ball ? ball.kind : null, versus, paused, audio: sound.state, models: !!models, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; },
+    get state() { return { phase, t, turn, round: roundNo + 1, wind, angle, power, throws, links: hearts.links, rechts: hearts.rechts, stars: { ...stars }, golden: runs[turn].golden, gift: giftAt, trail: trail.visible, wall: { top: round.top, unten: round.unten || 0, oben: round.oben || 0 }, pos, ball: ball ? ball.kind : null, versus, paused, audio: sound.state, models: !!models, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; },
     _tap: tap,
     _grinch(hit) { forcedHit = hit; },
     _hearts(l, r) { hearts.links = l; hearts.rechts = r; showHearts('links'); showHearts('rechts'); },
     _round(n) { setRound(n - 1); },
+    _gift() { setGift(L.giftSpot(context(), t)); },
+    _shootGift() {                  // Wurf durch das Geschenk hindurch
+      const h = L.handOf(pos, turn);
+      for (let a = 25; a <= 75; a++) for (let q = 0; q <= 1; q += 0.02) {
+        const v = L.velocity(turn, a, q), s = (giftAt.x - h.x) / v.x, y = h.y + v.y * s - L.G * s * s / 2;
+        if (!wind && s > 0 && Math.abs(y - giftAt.y) < 0.2 && L.simulate(v, context(), t).t > s) { tap(a); tap(q); return true; }
+      }
+      return false;
+    },
     _shoot(want) {                  // wirft so, dass das Gewünschte getroffen wird; false, wenn es gerade nicht geht
       const p = phase === 'winkel' && L.plan([want], context(), t + WINDUP + 0.02);
       if (!p) return false;
@@ -548,6 +613,9 @@ window.Schnee3D = {
   _grinch(hit) { if (game) game._grinch(hit); },
   _hearts(links, rechts) { if (game) game._hearts(links, rechts); },
   _round(n) { if (game) game._round(n); },
+  _giftChance(p) { giftChance = p; },
+  _gift() { if (game) game._gift(); },
+  _shootGift() { return !!game && game._shootGift(); },
   _shoot(want) { return !!game && game._shoot(want); }
 };
 document.dispatchEvent(new Event('schnee3d:ready'));

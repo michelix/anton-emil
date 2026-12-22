@@ -41,6 +41,7 @@ async function schnee3d(page, viewport, label) {
   check(await page.locator('#go').innerText() === 'Gegen den Grinch' && await page.locator('#goVersus').isVisible(), `${L}: Gegner zur Wahl`);
   await page.click('#go');
   check(await until(page, () => window.Schnee3D && Schnee3D._state), `${L}: startet`);
+  await page.evaluate(() => Schnee3D._giftChance(0));      // Geschenke kommen im Test nur auf Zuruf
   check(await page.locator('#schnee3d canvas').count() === 1 && await page.locator('#schneeball').isHidden(), `${L}: ein WebGL-Canvas, kein 2D-Raster`);
   check(await page.evaluate(() => Schnee3D._loops) === 1, `${L}: genau eine Render-Schleife`);
   const face = page.locator('#schnee3d [data-s3d=face]');
@@ -130,6 +131,28 @@ async function schnee3d(page, viewport, label) {
     if (n === 4) { await grinchTurn(true); check((await st(page)).links === 2, `${L}: Grinch trifft auch durchs fahrende Fenster`); }
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-runde${n}.png` });
   }
+  // Eis bricht, Spur des letzten Wurfs, Geschenk
+  await page.evaluate(() => { Schnee3D._round(2); Schnee3D._grinch(false); });
+  await phase('winkel');
+  check(!(await st(page)).trail, `${L}: erster Wurf der Runde ohne Spur`);
+  const top0 = (await st(page)).wall.top;
+  await shoot('hindernis');
+  check((await st(page)).wall.top < top0 - 0.3, `${L}: getroffener Eisturm wird niedriger`);
+  await phase('winkel');
+  check((await st(page)).trail, `${L}: Spur des letzten Wurfs ist zu sehen`);
+  await page.evaluate(() => { Schnee3D._round(1); Schnee3D._hearts(2, 3); Schnee3D._grinch(false); });
+  await phase('winkel');
+  check((await st(page)).wall.top !== top0 - 0.4 && !(await st(page)).trail, `${L}: neue Runde beginnt frisch`);
+  await page.evaluate(() => Schnee3D._gift());
+  check((await st(page)).gift && await page.evaluate(() => Schnee3D._shootGift()), `${L}: Geschenk ist erreichbar`);
+  await phase('nach');
+  check((await st(page)).links === 3 && await hearts('links') === 3 && !(await st(page)).gift, `${L}: Geschenk bringt ein Herz zurück`);
+  await page.evaluate(() => { Schnee3D._hearts(3, 3); Schnee3D._grinch(false); });
+  await phase('winkel');
+  await page.evaluate(() => { Schnee3D._gift(); Schnee3D._shootGift(); });
+  await phase('nach'); await phase('winkel');
+  check((await st(page)).golden, `${L}: Geschenk bei vollen Herzen gibt einen goldenen Ball`);
+
   await page.evaluate(() => { Schnee3D._round(1); Schnee3D._grinch(false); });
   await shoot('boden');
 
