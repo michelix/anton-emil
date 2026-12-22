@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fdf3df">
 <title>Flockes Spielecke</title>
-<meta name="claude:search" content="Drei kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle und Pack-Memory, mit Rekorden für jeden Spieler.">
+<meta name="claude:search" content="Drei kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle und Pack-Memory, dazu die Reise zum Grinch mit 9 Stationen, mit Rekorden für jeden Spieler.">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -169,6 +169,75 @@ h1,h2,h3{line-height:1.05;margin:0}
 .levelup b{font:clamp(30px,8vw,48px)/1.05 "Gochi Hand",cursive;color:var(--green);background:var(--paper);border:5px solid var(--gold);border-radius:24px;padding:12px 26px;box-shadow:0 8px 0 #e6cf9f;text-align:center;animation:pop .5s ease}
 .levelup small{display:block;font-size:.55em;color:var(--ink)}
 
+/* ---------- Reise ---------- */
+.reisekachel{display:grid;grid-template-columns:minmax(0,38%) 1fr;width:100%;padding:0;margin:0 0 22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(#14306f,#3f76bf);transition:transform .15s}
+@media (hover:hover){.reisekachel:hover{transform:translateY(-3px)}}
+.reisekachel:active{transform:scale(.99)}
+.reisekachel img{width:100%;height:100%;max-height:230px;object-fit:cover;object-position:50% 18%;display:block;border-right:5px solid var(--gold)}
+.reisekachel .txt{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:14px 22px}
+.reisekachel .tt{font-weight:800;font-size:clamp(25px,5vw,40px);line-height:1.05}
+.reisekachel .d{font-size:clamp(16px,2.6vw,20px);line-height:1.3}
+.reisekachel .rec{font:clamp(22px,4vw,28px)/1.1 "Gochi Hand",cursive;color:#ffd45a}
+.wrap.weit{max-width:1360px}
+#rzurueck{min-width:48px;min-height:48px;border-radius:50%;border:4px solid var(--gold);background:var(--paper);display:grid;place-items:center;padding:0}
+#rzurueck svg{width:24px;height:24px}
+.rbilanz{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;align-items:center}
+.rbilanz .stat small{font-size:16px}
+#rnochmal{margin-left:auto;background:none;border:0;min-height:48px;padding:0 6px;font-weight:700;color:var(--green);text-decoration:underline}
+.rmap{position:relative;overflow:hidden;margin:0 auto;background:#e3f0fb}
+.rmap.quer{width:min(100%,calc((100vh - 170px)*1.7778));width:min(100%,calc((100dvh - 170px)*1.7778));min-width:min(100%,560px)}
+.rmap svg{position:absolute;inset:0;width:100%;height:100%}
+.spur{opacity:.28;transition:opacity .8s}.spur.da{opacity:1}
+.rhaus,.rort,.rich{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
+.rhaus{width:11%;aspect-ratio:1;object-fit:cover;object-position:35% 10%;border:4px solid var(--gold)}
+.hoch .rhaus{width:22%}
+.rort{aspect-ratio:1;padding:0;border:5px solid var(--gold);background:#fff;box-shadow:0 5px 0 #0d173655}
+.rort>img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.rort.da{border-color:var(--leaf)}
+.rort.jetzt{border-color:var(--red);animation:ruf 1.3s ease-in-out infinite}
+@keyframes ruf{50%{box-shadow:0 5px 0 #0d173655,0 0 0 12px #ffd45a88}}
+.rort.zu{cursor:default}.rort.zu>img{filter:grayscale(.85) brightness(1.12)}
+.rnr{position:absolute;left:-10px;top:-10px;min-width:28px;height:28px;border-radius:14px;font-weight:800;font-size:17px;line-height:28px;text-align:center;color:#fff;background:#7d5a14}
+.da .rnr{background:var(--green)}.jetzt .rnr{background:var(--red)}
+.rst{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);display:flex;font-size:clamp(17px,2vw,24px);line-height:1}
+.rst i,.rsterne i{font-style:normal;color:#ffc21f;-webkit-text-stroke:4px #7a4c00;paint-order:stroke fill}
+.rst i.aus{color:#cbbf9f}
+.rich{width:4.6%;border:4px solid var(--red);transition:left 1.1s ease-in-out,top 1.1s ease-in-out;pointer-events:none;z-index:2}
+.hoch .rich{width:11%}
+.rich.geht{animation:huepf .28s ease-in-out 4 alternate}
+@keyframes huepf{to{margin-top:-12px}}
+.rkap{position:absolute;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:1px 10px;font-weight:800;font-size:clamp(14px,1.5vw,19px);color:var(--green);pointer-events:none}
+#rdlg h2{margin:6px 0 4px}
+.over .rrund{display:block;margin:0 auto;width:120px;height:120px}
+.rklein{font-weight:700;color:var(--green)}
+.rrek,.rfast{font:26px/1.15 "Gochi Hand",cursive;color:var(--red)}
+.over .frame.rszene,.over .frame.rsieg{max-width:520px}
+.over .rbild{display:block;width:100%;height:min(46vh,340px);aspect-ratio:auto;object-fit:cover;object-position:50% 22%;border-radius:14px}
+.over .rwer{display:inline-block;margin:-18px 0 0;position:relative;background:var(--green);color:#fff;font-weight:800;padding:1px 16px;border-radius:14px}
+.over .rtext{color:var(--ink);font-size:clamp(27px,6.4vw,36px)}
+.rsterne,.rgaben{pointer-events:none}   /* die aufspringenden Sterne dürfen keine Tipps auf die Knöpfe schlucken */
+.rsterne{display:flex;justify-content:center;gap:6px;font-size:58px;line-height:1;margin:4px 0}
+.rsterne i{color:#e6d9b8;-webkit-text-stroke:6px #c9b480}
+.rsterne i.an{color:#ffd23f;-webkit-text-stroke-color:#7a4c00;animation:stern .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes stern{0%{transform:scale(2.4) rotate(-30deg);opacity:0}}
+.over .rzahl{font-weight:800;font-size:60px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.rliste{min-height:132px}
+.over .rliste p{display:flex;justify-content:space-between;gap:12px;font-size:19px;padding:3px 4px;border-bottom:3px dotted #e6cf9f}
+.rbar{position:relative;height:26px;border-radius:14px;border:3px solid var(--gold);background:#efdcb6;margin:40px 0 8px}
+.rbar>i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,var(--leaf),#ffd23f)}
+.rmark{position:absolute;top:-9px;width:5px;height:38px;margin-left:-2px;background:var(--red);border-radius:3px}
+.rmark em{position:absolute;right:-22px;bottom:38px;white-space:nowrap;font:22px/1 "Gochi Hand",cursive;color:var(--red)}
+.rinfo{min-height:52px;margin-top:8px}
+.over .rgesch{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;color:var(--green);animation:pop .4s}
+.over .rgesch img{width:50px;border-radius:12px;border-width:3px}
+.over .rneu{font-size:25px;animation:stern .5s cubic-bezier(.3,1.8,.5,1)}
+.rgaben{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0}
+.over .rgaben img{width:42px;border-radius:9px;border-width:2px;animation:stern .5s backwards}
+.over .rende,.over .rsieg{position:relative}
+.rfunkel{position:absolute;left:50%;top:30%;pointer-events:none}
+.rfunkel i{position:absolute;font-style:normal;animation:funkel 1.4s ease-out forwards}
+@keyframes funkel{0%{transform:translate(-50%,-50%) scale(.2)}70%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(200deg);opacity:0}}
+
 /* Pause und Ende */
 .over{position:fixed;inset:0;overflow:auto;z-index:30;background:#3a241299;display:grid;place-items:center;padding:16px}
 .over .frame{max-width:420px;width:100%;text-align:center;padding:22px 20px 24px}
@@ -245,6 +314,10 @@ h1,h2,h3{line-height:1.05;margin:0}
     <button type="button" data-player="anton" aria-pressed="false">Anton</button>
     <button type="button" data-player="emil" aria-pressed="false">Emil</button>
   </div>
+  <button type="button" class="reisekachel frame" id="reiseLos">
+    <img src="img/reise/klau.jpg" alt="">
+    <span class="txt"><span class="tt">Die Reise zum Grinch</span><span class="d">Folge der grünen Spur, hol 9 Geschenke zurück und fang den Grinch!</span><span class="rec" id="reiseStand"></span></span>
+  </button>
   <div class="tiles">
     <button type="button" class="tile frame" data-game="schneeball">
       <img src="img/grinch.jpg" alt="">
@@ -259,6 +332,20 @@ h1,h2,h3{line-height:1.05;margin:0}
       <span class="txt"><span class="tt">Pack-Memory</span><span class="d">Was kommt in den Rucksack?</span><span class="rec"></span></span>
     </button>
   </div>
+</section>
+
+<section id="reise" hidden>
+  <div class="bar">
+    <button type="button" id="rzurueck" aria-label="Zurück zur Spielecke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="rname"></h2>
+  </div>
+  <div class="rbilanz">
+    <span class="stat"><small>Geschenke</small><span id="rgesch"></span></span>
+    <span class="stat"><small>Sterne</small><span id="rstern"></span></span>
+    <span class="stat"><small>Punkte</small><span id="rpkt"></span></span>
+    <button type="button" id="rnochmal">Geschichte nochmal</button>
+  </div>
+  <div id="rmap" class="rmap frame"></div>
 </section>
 
 <section id="play" hidden>
@@ -344,6 +431,10 @@ h1,h2,h3{line-height:1.05;margin:0}
   </div>
 </div>
 
+<div class="over" id="rdlg" hidden>
+  <div class="frame" id="rbox" role="dialog" aria-modal="true" aria-labelledby="rdlgH"></div>
+</div>
+
 <script src="spiele/core.js"></script>
 <script src="spiele/schneeball.js"></script>
 <script src="spiele/iglu.js"></script>
@@ -351,6 +442,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 <script src="spiele/schnee3d-logic.js"></script>
 <script src="spiele/ui.js"></script>
 <script src="spiele/musik.js"></script>
+<script src="spiele/reise-logik.js"></script>
+<script src="spiele/reise.js"></script>
 <script type="module" src="spiele/schnee3d.js" onerror="window.Schnee3DFailed=true;document.dispatchEvent(new Event('schnee3d:ready'))"></script>
 </body>
 </html>

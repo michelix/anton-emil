@@ -1,0 +1,243 @@
+/* Die Reise zum Grinch: Karte, Comic-Szenen, Stationen und Belohnung. Regeln in reise-logik.js, Spiele in ui.js */
+(function () {
+  'use strict';
+  const S = window.Spielecke, R = window.Reise;
+  if (!S || !R) return;
+  const $ = s => document.querySelector(s);
+  const sec = $('#reise'), map = $('#rmap'), wrap = document.querySelector('.wrap');
+  const FACE = { anton: 'img/anton-gesicht.jpg', emil: 'img/emil-gesicht.jpg' };
+  const BILD = { memory: 'img/memory/rucksack-a.jpg', iglu: 'img/iglu.jpg', schneeball: 'img/grinch.jpg' };
+  const WAS = {
+    memory: 'Finde alle Paare! Merk dir gut, was wo liegt.',
+    iglu: S.touchOnly ? 'Fülle ganze Reihen! Ziehen schiebt, tippen dreht.' : 'Fülle ganze Reihen! Pfeile schieben und drehen, die Leertaste lässt fallen.',
+    schneeball: 'Einmal tippen hält den Pfeil an, noch einmal tippen wirft.'
+  };
+  const musik = name => { if (window.Musik) Musik.spiele(name); };
+  const wait = ms => new Promise(ok => setTimeout(ok, S.reduced ? Math.min(ms, 60) : ms));
+  let stand = R.laden(S.store, S.player || 'anton');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const button = (text, soft, fn) => { const b = el('button', 'btn' + (soft ? ' soft' : ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const satz = t => t.replace('{name}', S.NAMES[S.player]);
+
+  /* ---------- Karte zeichnen ----------
+     Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben) */
+  const QUER = { w: 1600, h: 900, start: [120, 700], r: 46, ziel: 82,
+    orte: [[290, 770], [455, 690], [630, 765], [800, 660], [655, 540], [885, 470], [1075, 570], [1255, 455], [1330, 262]],
+    kapitel: [[60, 838], [255, 432], [905, 262]],
+    tannen: [[70, 590, .8], [170, 565, 1], [285, 600, .8], [420, 600, .9], [540, 655, .9], [960, 700, 1.2], [1090, 740, 1.4], [1220, 690, 1], [1370, 640, .9], [1465, 700, 1.4], [1560, 640, 1], [930, 850, 1.3], [1330, 830, 1.4], [500, 860, 1.1], [1530, 880, 1.2]] };
+  const HOCH = { w: 800, h: 1500, start: [130, 1285], r: 64, ziel: 104,
+    orte: [[330, 1325], [560, 1270], [630, 1120], [400, 1030], [180, 910], [330, 760], [580, 700], [600, 530], [400, 350]],
+    kapitel: [[50, 1425], [40, 1105], [40, 560]],
+    tannen: [[60, 1200, 1.1], [190, 1180, .9], [420, 1240, .9], [720, 1000, 1.2], [610, 930, 1], [740, 1290, 1.3], [430, 890, 1], [70, 800, 1.2], [170, 720, .9], [740, 830, 1.1], [720, 1440, 1.4], [450, 1470, 1.1]] };
+  const tanne = ([x, y, k]) => {
+    const t = [0, 1, 2].map(i => `<path d="M0 ${-150 + i * 34}L${34 + i * 13} ${-78 + i * 36}Q0 ${-66 + i * 36} ${-34 - i * 13} ${-78 + i * 36}z" fill="#1f5a3c" stroke="#123a27" stroke-width="3"/><path d="M0 ${-150 + i * 34}L${17 + i * 6} ${-114 + i * 35}Q4 ${-122 + i * 35} 0 ${-108 + i * 35}Q-6 ${-122 + i * 35} ${-17 - i * 6} ${-114 + i * 35}z" fill="#fff"/>`).join('');
+    return `<g transform="translate(${x} ${y}) scale(${k * .72})"><path d="M-8-14h16V14h-16z" fill="#6e4422"/>${t}</g>`;
+  };
+  const pfote = (x, y, a, k) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"><ellipse cy="8" rx="14" ry="12"/><ellipse cx="-17" cy="-7" rx="6" ry="8"/><ellipse cx="-7" cy="-18" rx="6" ry="8"/><ellipse cx="7" cy="-18" rx="6" ry="8"/><ellipse cx="17" cy="-7" rx="6" ry="8"/></g>`;
+  function spuren(m, bis) {
+    const p = [m.start, ...m.orte], k = m === HOCH ? .5 : .38, abstand = m === HOCH ? 42 : 32;
+    return p.slice(0, -1).map(([a, b], i) => {
+      const [c, d] = p[i + 1], n = Math.floor(Math.hypot(c - a, d - b) / abstand), w = Math.atan2(d - b, c - a) + Math.PI / 2;
+      let s = '';
+      for (let j = 1; j < n; j++) { const q = j / n, v = j % 2 ? 7 : -7; s += pfote(a + (c - a) * q + v * Math.cos(w), b + (d - b) * q + v * Math.sin(w), w * 180 / Math.PI, k); }
+      return `<g class="spur${i < bis ? ' da' : ''}">${s}</g>`;
+    }).join('');
+  }
+  function landschaft(m) {
+    const { w, h } = m, hoch = m === HOCH; let sterne = '';
+    for (let i = 0; i < 90; i++) sterne += `<circle cx="${(i * .618 % 1) * w | 0}" cy="${(i * .377 % 1) * h * (hoch ? .3 : .42) | 0}" r="${1.4 + i % 3}"/>`;
+    const berge = hoch
+      ? `<path d="M0 620L140 430 250 540 330 470 430 600V${h}H0z" fill="#7ea6dc"/><path d="M90 760L400 205 520 340 590 290 800 560V${h}H90z" fill="#a9c8ec"/><path d="M400 205L520 340 480 372 430 330 380 400 345 345 305 375z" fill="#fff"/><path d="M400 205L450 420 420 760H800V560L590 290 520 340z" fill="#7fa8dc" opacity=".45"/>
+         <path d="M0 800Q220 700 420 770T800 720V${h}H0z" fill="#d3e6f7"/><path d="M0 1090Q250 1000 480 1080T800 1030V${h}H0z" fill="#e3f0fb"/><path d="M0 1300Q260 1210 520 1290T800 1250V${h}H0z" fill="#f4f9fe"/>`
+      : `<path d="M0 430L170 250 330 400 500 270 690 430 850 350 1010 430 1200 330 1600 460V${h}H0z" fill="#7ea6dc"/><path d="M820 640L1070 370 1140 410 1330 130 1430 250 1490 210 1600 360V760H820z" fill="#a9c8ec"/><path d="M1330 130L1430 250 1380 285 1335 245 1285 310 1255 245zM1070 370L1140 410 1100 455 1062 428 1018 432z" fill="#fff"/><path d="M1330 130L1370 340 1330 650H1600V360L1490 210 1430 250z" fill="#7fa8dc" opacity=".45"/>
+         <path d="M0 570Q230 480 500 560T950 530T1600 450V${h}H0z" fill="#e3f0fb"/><path d="M0 730Q320 630 670 715T1600 660V${h}H0z" fill="#f4f9fe"/>`;
+    return `<defs><linearGradient id="rhimmel" x2="0" y2="1"><stop stop-color="#14306f"/><stop offset="${hoch ? .35 : .55}" stop-color="#4d86cf"/><stop offset="${hoch ? .5 : 1}" stop-color="#cfe6f7"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#rhimmel)"/><g fill="#fff" opacity=".85">${sterne}</g>${berge}${m.tannen.map(tanne).join('')}`;
+  }
+  let plan = QUER, figur = null, zeigtBis = 1;     // zeigtBis = Station, an der die Figur steht
+  const pct = (m, x, y) => `left:${x / m.w * 100}%;top:${y / m.h * 100}%`;
+  function karte() {
+    const m = plan = innerWidth < 720 && innerHeight > innerWidth ? HOCH : QUER;
+    const fertig = R.geschafft(stand), jetzt = zeigtBis;
+    map.className = 'rmap frame ' + (m === HOCH ? 'hoch' : 'quer');
+    map.style.aspectRatio = `${m.w}/${m.h}`;
+    map.innerHTML = `<svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${landschaft(m)}<g fill="#56a82e" stroke="#1f5a2c" stroke-width="3">${spuren(m, jetzt)}</g></svg>`;
+    const haus = el('img', 'rhaus'); haus.src = 'img/reise/klau.jpg'; haus.alt = ''; haus.style.cssText = pct(m, ...m.start); map.append(haus);
+    m.kapitel.forEach(([x, y], i) => { const k = el('span', 'rkap', `Kapitel ${i + 1}: ${R.KAPITEL[i]}`); k.style.cssText = pct(m, x, y); map.append(k); });
+    R.STATIONEN.forEach((st, i) => {
+      const nr = i + 1, e = stand.st[nr], offen = R.offen(stand, nr) && nr <= Math.max(jetzt, fertig), r = nr === 9 ? m.ziel : m.r;
+      const b = el('button', 'rort' + (e ? ' da' : offen ? ' jetzt' : ' zu')); b.type = 'button'; b.disabled = !offen; b.dataset.nr = nr;
+      b.style.cssText = `${pct(m, ...m.orte[i])};width:${2 * r / m.w * 100}%`;
+      b.setAttribute('aria-label', `Station ${nr}: ${st.titel}` + (e ? `, ${e.s} von 3 Sternen` : offen ? '' : ', noch verschlossen'));
+      const img = el('img'); img.src = BILD[st.spiel]; img.alt = ''; b.append(img, el('span', 'rnr', String(nr)));
+      if (e) { const s = el('span', 'rst'); s.setAttribute('aria-hidden', 'true'); for (let k = 0; k < 3; k++) s.append(el('i', k < e.s ? '' : 'aus', '★')); b.append(s); }
+      b.addEventListener('click', () => vorStation(nr));
+      map.append(b);
+    });
+    figur = el('img', 'rich'); figur.src = FACE[S.player]; figur.alt = S.NAMES[S.player]; stelle(jetzt); map.append(figur);
+    $('#rname').textContent = `${S.NAMES[S.player]}s Reise`;
+    $('#rgesch').textContent = `${fertig} von 9`; $('#rstern').textContent = `${R.alleSterne(stand)} von 27`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
+  }
+  function stelle(nr) {
+    const [x, y] = plan.orte[nr - 1], r = nr === 9 ? plan.ziel : plan.r;
+    figur.style.left = (x + r * 1.05) / plan.w * 100 + '%'; figur.style.top = (y + r * .55) / plan.h * 100 + '%';
+  }
+  function hin(nr, sanft) {                        // auf dem Handy zur Station rollen
+    const b = map.querySelector(`[data-nr="${nr}"]`); if (!b) return;
+    const y = b.getBoundingClientRect().top + scrollY - innerHeight * .5;
+    window.scrollTo({ top: plan === HOCH ? Math.max(0, y) : 0, behavior: sanft && !S.reduced ? 'smooth' : 'auto' });
+  }
+
+  /* ---------- Fenster ---------- */
+  const over = $('#rdlg'), box = $('#rbox');
+  let lauf = 0;                                    // zählt Fenster, damit alte Abläufe nicht weiterlaufen
+  function fenster(cls, ...kinder) {
+    lauf++; box.className = 'frame ' + cls; box.replaceChildren(...kinder); over.hidden = false; over.scrollTop = 0;
+    const b = box.querySelector('.btn'); if (b) b.focus({ preventScroll: true });
+    return lauf;
+  }
+  function zu() { lauf++; over.hidden = true; box.replaceChildren(); }
+  const reihe = (...b) => { const r = el('div', 'row'); r.append(...b); return r; };
+  const bild = (src, cls) => { const i = el('img', cls); i.src = src; i.alt = ''; return i; };
+
+  function szenen(nr) {
+    const liste = R.SZENEN[nr]; if (!liste) return Promise.resolve();
+    return new Promise(ok => {
+      const zeig = i => {
+        if (i >= liste.length) { if (!stand.szenen.includes(nr)) { stand.szenen.push(nr); R.sichern(S.store, S.player, stand); } zu(); ok(); return; }
+        const z = liste[i], h = el('h2', 'rtext', satz(z.text)); h.id = 'rdlgH';
+        fenster('rszene', bild(z.bild, 'rbild'), el('p', 'rwer', z.wer), h, reihe(button('Weiter', false, () => { S.tone(79, 0, .15, .08); zeig(i + 1); })));
+        if (z.wer === 'Grinch') S.chime([50, 49, 45], .12, .12, 'triangle'); else S.chime([76, 83], .09, .09);
+      };
+      zeig(0);
+    });
+  }
+  function vorStation(nr) {
+    const st = R.STATIONEN[nr - 1], e = stand.st[nr], h = el('h2', '', st.titel); h.id = 'rdlgH';
+    const kinder = [bild(BILD[st.spiel], 'rrund'), el('p', 'rklein', `Station ${nr}`), h, el('p', '', WAS[st.spiel])];
+    if (e) kinder.push(sterne(e.s), el('p', 'rrek', `Dein Rekord: ${e.p} Punkte`));
+    fenster('', ...kinder, reihe(button('Los geht\'s!', false, () => { zu(); spiele(nr); }), button('Zurück', true, zu)));
+    S.chime([79, 84]);
+  }
+  function sterne(n) {
+    const s = el('div', 'rsterne'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} von 3 Sternen`);
+    for (let i = 0; i < 3; i++) s.append(el('i', i < n ? 'an' : '', '★'));
+    return s;
+  }
+
+  /* ---------- Spielen und Belohnung ---------- */
+  function spiele(nr) {
+    const st = R.STATIONEN[nr - 1];
+    if (st.spiel === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();
+    musik(st.spiel === 'schneeball' ? 'grinch' : 'karte');
+    sec.hidden = true; wrap.classList.remove('weit');
+    S.playStation({ nr, spiel: st.spiel, runde: st.runde, titel: st.titel, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
+  }
+  function verloren(nr) {
+    const st = R.STATIONEN[nr - 1], h = el('h2', '', 'Fast geschafft!'); h.id = 'rdlgH';
+    fenster('', bild('img/flocke.jpg', 'rrund'), h, el('p', '', st.spiel === 'schneeball' ? 'Der Grinch lacht noch. Versuch es gleich noch mal!' : 'Flocke hilft dir. Versuch es gleich noch mal!'),
+      reihe(button('Nochmal', false, () => { zu(); S.wiederholen(); }), button('Zur Karte', true, () => { zu(); S.verlassen(); })));
+    S.chime([64, 60], .16, .12, 'triangle');
+  }
+  function gewonnen(nr, d) {
+    const spiel = R.STATIONEN[nr - 1].spiel, zeilen = R.punkte(spiel, d), summe = R.summe(zeilen), s = R.sterne(spiel, d);
+    const r = R.eintragen(stand, nr, s, summe);
+    R.sichern(S.store, S.player, stand);
+    const h = el('h2', '', `Station ${nr} geschafft!`); h.id = 'rdlgH';
+    const st = sterne(0), zahl = el('p', 'rzahl', '0'), liste = el('div', 'rliste'), info = el('div', 'rinfo');
+    st.setAttribute('aria-label', `${s} von 3 Sternen`);
+    const kinder = [h, st, zahl, liste];
+    let balken = null, voll = 1;
+    if (r.alt !== null) {                          // Balken läuft auf die Rekordmarke zu
+      voll = Math.max(summe, r.alt) * 1.08;
+      balken = el('div', 'rbar'); const mark = el('span', 'rmark'); mark.style.left = r.alt / voll * 100 + '%'; mark.append(el('em', '', `Rekord ${r.alt}`)); balken.append(el('i'), mark); kinder.push(balken);
+    }
+    const weiter = button('Weiter', false, () => { if (!fertig) { schnell = true; return; } zu(); zurKarte(nr, r.neu); });
+    const id = fenster('rende', ...kinder, info, reihe(weiter, button('Nochmal', true, () => { zu(); S.wiederholen(); })));
+    let schnell = false, fertig = false;
+    const pause = async ms => { for (let t = 0; t < ms && !schnell && lauf === id; t += 40) await wait(40); };
+    const setze = v => { zahl.textContent = String(v); if (balken) balken.firstChild.style.width = v / voll * 100 + '%'; };
+    (async () => {
+      await pause(300);
+      let bis = 0;
+      for (const z of zeilen) {
+        const p = el('p'); p.append(el('span', '', z.text), el('b', '', '+' + z.wert)); liste.append(p);
+        for (let k = 1; k <= 12; k++) {
+          if (lauf !== id) return;
+          setze(Math.round(bis + z.wert * k / 12));
+          if (!schnell) S.tone(69 + Math.round((bis + z.wert * k / 12) / 60), 0, .08, .05, 'triangle');
+          await pause(40);
+        }
+        bis += z.wert; await pause(160);
+      }
+      for (let i = 0; i < s; i++) { if (lauf !== id) return; st.children[i].classList.add('an'); S.chime([[76, 83], [79, 86], [84, 91]][i], .06, .15); await pause(330); }
+      if (lauf !== id) return;
+      if (r.neu) { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === 9 ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); info.append(g); S.chime([72, 76, 79, 84, 88], .08, .15); }
+      else if (r.rekord) { info.append(el('p', 'new rneu', `Neuer Rekord! +${summe - r.alt}`)); funkeln(box); S.chime([72, 79, 84, 88, 91, 96], .08, .16); }
+      else info.append(el('p', 'rfast', summe === r.alt ? 'Genau dein Rekord!' : `Nur noch ${r.alt - summe + 10} Punkte bis zum neuen Rekord!`));
+      if (s === 3 && r.neu) funkeln(box);
+      fertig = true;
+    })();
+  }
+  function funkeln(wo) {
+    if (S.reduced) return;
+    const f = el('div', 'rfunkel'); f.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 26; i++) { const p = el('i', '', '★'), a = i / 26 * Math.PI * 2, w = 130 + (i * 53 % 110); p.style.cssText = `--x:${Math.cos(a) * w | 0}px;--y:${Math.sin(a) * w | 0}px;font-size:${14 + i * 7 % 18}px;animation-delay:${i % 4 * .05}s;color:${['#ffd23f', '#c8202a', '#56a82e', '#6db4ea'][i % 4]}`; f.append(p); }
+    wo.append(f); setTimeout(() => f.remove(), 1700);
+  }
+
+  /* ---------- Ablauf ---------- */
+  async function zurKarte(nr, neu) {
+    zeigtBis = nr;                                 // erst an der alten Station stehen, dann loslaufen
+    S.verlassen();
+    if (!neu) return;
+    if (nr === 9) musik('sieg');
+    await szenen(nr);
+    if (nr === 9) { sieg(); return; }
+    if (sec.hidden) return;
+    await wait(350);
+    if (sec.hidden) return;
+    const g = map.querySelectorAll('.spur')[nr]; if (g) g.classList.add('da');
+    hin(nr + 1, true); stelle(nr + 1); figur.classList.add('geht');
+    [72, 74, 76, 79].forEach((m, i) => S.tone(m, i * .22, .2, .08, 'triangle'));
+    await wait(1150);
+    if (sec.hidden) return;
+    zeigtBis = nr + 1; karte();
+    const b = map.querySelector(`[data-nr="${nr + 1}"]`); if (b) b.focus({ preventScroll: true });
+  }
+  function sieg() {
+    const h = el('h2', '', `${S.NAMES[S.player]}, du hast den Grinch gefangen!`); h.id = 'rdlgH';
+    const gaben = el('div', 'rgaben'); gaben.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) { const g = bild('img/geschenk.jpg'); g.style.animationDelay = i * .12 + 's'; gaben.append(g); }
+    const n = R.alleSterne(stand);
+    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, gaben, el('p', 'big', `${n} von 27 Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
+      el('p', 'rfast', n < 27 ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
+      reihe(button('Zur Karte', false, () => { zu(); musik('karte'); })));
+    funkeln(box);
+  }
+  function zeigen() {
+    $('#home').hidden = true; sec.hidden = false; wrap.classList.add('weit');
+    karte(); hin(zeigtBis); musik('karte');
+  }
+  async function oeffnen() {
+    if (!S.player) {
+      S.say('Sag mir zuerst, wer spielt!');
+      const p = $('#players'); p.classList.remove('nudge'); void p.offsetWidth; p.classList.add('nudge'); p.querySelector('button').focus();
+      return;
+    }
+    stand = R.laden(S.store, S.player); zeigtBis = R.naechste(stand);
+    zeigen();
+    if (!stand.szenen.includes(0)) await szenen(0);
+  }
+  function kachel() {
+    const t = $('#reiseStand'); if (!t) return;
+    if (!S.player) { t.textContent = ''; return; }
+    const s = R.laden(S.store, S.player), n = R.geschafft(s);
+    t.textContent = n >= 9 ? `Grinch gefangen! ${R.alleSterne(s)} von 27 Sternen` : n ? `Weiter mit Station ${n + 1} von 9` : 'Die Reise beginnt!';
+  }
+  document.addEventListener('spielecke:start', kachel); kachel();
+  $('#reiseLos').addEventListener('click', oeffnen);
+  $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; S.renderHome(); musik('start'); $('#reiseLos').focus(); });
+  $('#rnochmal').addEventListener('click', async () => { for (const n of [0, 3, 6, 9]) if (stand.szenen.includes(n)) await szenen(n); });
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden) karte(); }, 150); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
+})();
