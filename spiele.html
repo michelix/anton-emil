@@ -102,26 +102,29 @@ h1,h2,h3{line-height:1.05;margin:0}
 .s3d-me i{font-style:normal}
 .s3d-me i.gone{color:#d9c39a}
 .s3d-me i.lost{animation:lost .6s}
+.s3d-round{position:absolute;left:50%;top:78px;transform:translateX(-50%);width:max-content;padding:3px 14px 5px;border-radius:20px;background:#0d1736b0;color:#fff;font:clamp(20px,4.4vw,27px)/1 "Gochi Hand",cursive;text-shadow:0 2px 0 #0d1736,0 0 8px #0d1736;pointer-events:none}
 .s3d-arrow{position:absolute;left:0;top:0;width:200px;height:80px;transform-origin:0 50%;overflow:visible;pointer-events:none;opacity:0;transition:opacity .15s}
 .s3d-arrow.on{opacity:1}
 .s3d-arrow .bg{fill:#1b1b2499;stroke:#fff;stroke-width:6;stroke-linejoin:round}
+.s3d-arrow.gold .bg{stroke:#ffd45a;stroke-width:9}
 .s3d-mute{position:absolute;right:10px;bottom:12px;width:48px;height:48px;border-radius:50%;border:4px solid var(--gold);background:var(--paper);color:var(--green);display:grid;place-items:center;padding:0;box-shadow:0 4px 0 #a87d2288}
 .s3d-mute svg{width:24px;height:24px}
 .s3d-mute .x{display:none}
 .s3d-mute.off{color:var(--red)}.s3d-mute.off .x{display:inline}.s3d-mute.off .w{display:none}
 .s3d-tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 136px);text-align:center;background:#fffaf0f0;border:4px solid var(--gold);border-radius:26px;padding:4px 16px 6px;font:clamp(20px,4.6vw,28px)/1.1 "Gochi Hand",cursive;color:var(--green);pointer-events:none}
-.s3d-tip:empty{display:none}
+:is(.s3d-tip,.s3d-round):empty{display:none}
 .s3d-banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;white-space:nowrap;font:clamp(30px,7vw,52px)/1.1 "Gochi Hand",cursive;color:#fff;background:var(--red);border:5px solid var(--gold);border-radius:24px 30px 22px 28px;padding:4px 24px 8px;box-shadow:0 6px 0 var(--redd);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.6,1)}
 .s3d-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}
 .s3d-banner.big{font-size:clamp(40px,10vw,72px)}
 .s3d-banner.small{top:30%;background:#fff;color:var(--red);border-color:var(--ink);box-shadow:none;font-size:clamp(22px,5vw,32px);white-space:normal;text-align:center;max-width:90%}
 .s3d-pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .s3d-pop{position:absolute;transform:translate(-50%,-100%);font:clamp(30px,7vw,48px)/1 "Gochi Hand",cursive;color:#fff;-webkit-text-stroke:2px var(--green);paint-order:stroke fill;text-shadow:0 3px 0 var(--green);white-space:nowrap;animation:popup 1s ease-out forwards}
+.s3d-pop.gold{color:#ffd45a;-webkit-text-stroke-color:#7a4c00;text-shadow:0 3px 0 #7a4c00}
 .s3d-pop.ouch{color:#fff;-webkit-text-stroke-color:var(--red);text-shadow:0 3px 0 var(--red)}
 @keyframes popup{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}15%{opacity:1;transform:translate(-50%,-100%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
 .s3d.paused *{animation-play-state:paused!important}
 .s3d-wait{display:none}
-.s3d.waiting :is(.s3d-hud,.s3d-tip,.s3d-mute){display:none}
+.s3d.waiting :is(.s3d-hud,.s3d-round,.s3d-tip,.s3d-mute){display:none}
 .s3d.waiting .s3d-wait{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:clamp(28px,6vw,40px)/1.1 "Gochi Hand",cursive;background:radial-gradient(circle at 50% 40%,#2a3f7a,#0d1736 70%)}
 .s3d-wait img{width:120px;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:50% 25%;border:5px solid var(--gold);animation:bob 1s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-8px) rotate(3deg)}}
@@ -166,8 +169,9 @@ h1,h2,h3{line-height:1.05;margin:0}
 .over p{margin:0 0 4px;font-size:20px}
 .over .big{font-weight:800;font-size:30px;color:var(--green)}
 .over .new{display:inline-block;background:var(--red);color:#fff;border-radius:12px;padding:0 12px;font-weight:800;transform:rotate(-3deg);margin:4px 0}
-.over .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.intro .row,.over .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 
+@media (min-width:721px){.s3d-round{top:24px}}
 @media (max-width:720px){
   .tiles{grid-template-columns:1fr;gap:16px}
   .tile{flex-direction:row;align-items:stretch}
@@ -193,6 +197,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 }
 /* Handy quer: wenig Höhe, darum schlanker Rahmen und das Spielfeld so groß wie möglich */
 @media (max-height:480px) and (orientation:landscape){
+  .s3d-round{top:16px}
   .wrap{padding:6px 16px 10px}
   .bar{margin-bottom:6px}
   .bar h2{font-size:22px}
@@ -254,7 +259,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   <div class="intro frame" id="intro">
     <img id="introImg" src="img/flocke.jpg" alt="">
     <p id="introText"></p>
-    <button type="button" class="btn" id="go">Los geht's!</button>
+    <div class="row"><button type="button" class="btn" id="go">Los geht's!</button><button type="button" class="btn" id="goVersus" hidden>Anton gegen Emil</button></div>
   </div>
 
   <div class="stage" id="schneeball" hidden>
@@ -265,9 +270,10 @@ h1,h2,h3{line-height:1.05;margin:0}
 
   <div class="stage s3d" id="schnee3d" hidden>
     <div class="s3d-hud">
-      <div class="s3d-me"><img data-s3d="face" src="img/anton-gesicht.jpg" alt=""><span><small data-s3d="name">Anton</small><b data-s3d="kidHearts"></b></span></div>
-      <div class="s3d-me s3d-foe"><img src="img/grinch.jpg" alt=""><span><small>Grinch</small><b data-s3d="grinchHearts"></b></span></div>
+      <div class="s3d-me"><img data-s3d="face" src="img/anton-gesicht.jpg" alt=""><span><small data-s3d="linksName">Anton</small><b data-s3d="linksHearts"></b></span></div>
+      <div class="s3d-me s3d-foe"><img data-s3d="rechtsFace" src="img/grinch.jpg" alt=""><span><small data-s3d="rechtsName">Grinch</small><b data-s3d="rechtsHearts"></b></span></div>
     </div>
+    <div class="s3d-round" aria-live="polite" data-s3d="round"></div>
     <svg class="s3d-arrow" data-s3d="arrow" viewBox="0 -40 200 80" aria-hidden="true">
       <defs>
         <linearGradient id="s3dPower"><stop offset="0" stop-color="#4cd137"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#e0242f"/></linearGradient>
