@@ -22,7 +22,10 @@ async function lauf(b, name, opt) {
   await p.click('[data-i="22"]'); check(await stein() === 3 && /morgen/.test(await text('#blase')), `${name}: morgen bleibt zu`);
   await p.evaluate(() => localStorage.setItem('kalender:iglu', JSON.stringify([...Array(22).keys()]))); await am('2027-01-15'); await shot('mitte', true); await shot('mitte-oben');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: kein Querscrollen`);
-  await am('2027-02-14'); await p.click('.karte .btn'); check(await stein() === 52 && await p.locator('.szene.fertig').count() === 1, `${name}: am Ziel leuchtet das fertige Iglu`); check(await laeuft('dreamy-flashback'), `${name}: Finale mit eigener Musik`); await p.waitForTimeout(4200); await shot('finale');
+  await am('2027-02-14'); await p.click('.karte .btn'); check(await stein() === 52 && await p.locator('.szene.fertig').count() === 1, `${name}: am Ziel leuchtet das fertige Iglu`); check(await laeuft('dreamy-flashback'), `${name}: Finale mit eigener Musik`); 
+  await p.waitForTimeout(2200); await shot('finale-1'); await p.waitForTimeout(2100); await shot('finale-2'); await p.waitForFunction(() => /Heute Nacht/.test(document.querySelector('#blase').textContent)); await p.waitForTimeout(1800); await shot('finale-3');
+  check(await p.locator('.innen').isVisible() && await p.locator('.innen img').evaluate(i => i.naturalWidth === 700), `${name}: Kamera landet im Iglu`);
+  await p.click('#wechsel'); await p.waitForTimeout(1200); check(!(await p.locator('.innen').isVisible()), `${name}: von außen ansehen`); await shot('finale-aussen'); await p.click('#wechsel'); await p.waitForTimeout(1200); check(await p.locator('.innen').isVisible(), `${name}: und wieder hinein`);
   await am('2027-02-20'); check(await p.locator('.szene.fertig').count() === 1 && await p.locator('.tag.da').count() === 53, `${name}: danach bleibt alles offen`);
   await p.goto(BASE + 'kalender.html?vorschau'); await p.fill('#probeRegler', '40'); await p.click('#probeFuellen'); check(await stein() === 40 && await p.evaluate(() => JSON.parse(localStorage.getItem('kalender:iglu')).length) === 53, `${name}: Vorschau lässt den echten Stand in Ruhe`);
   await p.goto(BASE + 'geheimnis.html'); check(await p.locator('a[href="kalender.html"]').count() === 1, `${name}: Knopf auf der Geheimnis-Seite`);
