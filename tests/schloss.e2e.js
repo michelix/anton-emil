@@ -1,0 +1,34 @@
+/* Zahlenschloss: Eingabe über die Tasten, Schloss springt auf, Geschenk öffnen. node tests/schloss.e2e.js (eigener Server, Bilder nach $SHOTS, Standard /tmp) */
+const { chromium } = require('playwright'); const { spawn } = require('child_process'); const path = require('path');
+const PORT = 8800 + Math.floor(Math.random() * 90), BASE = `http://127.0.0.1:${PORT}/`, SHOTS = process.env.SHOTS || '/tmp';
+let fehler = 0; const check = (ok, n) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}`); if (!ok) fehler++; };
+/* Der Code steht absichtlich nirgends im Klartext: aus den Prüfsummen der Seite suchen */
+const code = p => p.evaluate(() => [260614552, 257634587].map(z => { for (let i = 0; i < 1e5; i++) { const s = String(i).padStart(5, '0'); if ([...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0) + 11) >>> 0, 7) === z) return s; } }).join(''));
+async function lauf(b, name, W, H, handy, reducedMotion) {
+  const ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: handy, isMobile: handy, deviceScaleFactor: handy ? 2 : 1, reducedMotion }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(20000);
+  p.on('pageerror', e => errs.push(String(e))); p.on('response', r => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
+  const shot = n => p.screenshot({ path: `${SHOTS}/schloss-${name}-${n}.png` }), hat = k => p.evaluate(k => document.getElementById('gift').classList.contains(k), k);
+  const tip = async s => { const q = await p.locator(s).boundingBox(), x = q.x + q.width / 2, y = q.y + q.height * .17; handy ? await p.touchscreen.tap(x, y) : await p.mouse.click(x, y); };
+  const taste = z => p.locator('#tasten button', { hasText: z }).evaluate(e => e.click()), absenden = () => p.locator('.open-btn').evaluate(e => e.click());
+  await p.goto(BASE); await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(1100);
+  await tip('#tipp'); check(!(await hat('offen')) && /^Z/.test(await p.waitForFunction(() => document.getElementById('bubble').textContent).then(h => h.jsonValue())), `${name}: ohne Code bleibt das Geschenk zu`);
+  await p.waitForTimeout(2600); await shot('1-zu');
+  for (const z of '0000000000') await taste(z); await absenden(); check(!(await hat('auf')) && await p.locator('.row.bad').count() === 2, `${name}: falscher Code`);
+  for (let i = 0; i < 10; i++) await taste('Zurück'); check(await p.evaluate(() => [...document.querySelectorAll('.cell input')].every(i => !i.value)), `${name}: Zurück löscht alles`);
+  await p.locator('#form').scrollIntoViewIfNeeded(); await p.evaluate(() => document.getElementById('form').scrollIntoView()); for (const z of '123') await taste(z); await p.waitForTimeout(3000); await shot('2-eingabe'); for (let i = 0; i < 4; i++) await taste('Zurück');
+  for (const z of await code(p)) await taste(z); await absenden();
+  await p.waitForFunction(() => document.getElementById('gift').classList.contains('auf')); await p.waitForTimeout(400); await shot('3-schloss-auf');
+  await p.waitForFunction(() => document.getElementById('gift').classList.contains('bereit')); check(!(await hat('offen')), `${name}: Geschenk wartet auf den Tipp`); await p.waitForTimeout(1800); await shot('4-bereit');
+  await tip('#tipp'); await p.waitForTimeout(900); check(await hat('offen'), `${name}: Tipp auf die Schleife öffnet`); await shot('5-offen');
+  await p.waitForURL('**/geheimnis.html', { waitUntil: 'commit' }); await p.waitForSelector('#startTitle'); check(await p.locator('#startTitle').textContent() === 'Das Geschenk ist offen!', `${name}: weiter zum Geheimnis`);
+  check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
+}
+(async () => {
+  const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
+  const b = await chromium.launch();
+  try {
+    await Promise.all([lauf(b, 'computer', 1440, 900, false), lauf(b, 'handy', 390, 844, true), lauf(b, 'klein', 320, 568, true)]);
+    await Promise.all([lauf(b, 'quer', 844, 390, true), lauf(b, 'tablet', 820, 1180, true), lauf(b, 'ruhig', 390, 760, true, 'reduce')]);
+  } catch (e) { check(false, String(e)); } finally { await b.close(); srv.kill(); }
+  process.exit(fehler ? 1 : 0);
+})();
