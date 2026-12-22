@@ -43,7 +43,7 @@ async function lauf(browser, name, opt) {
     await page.waitForSelector('#rbox .rgesch', { timeout: 15000 }); await page.waitForTimeout(150);
     if (nr === 1 || nr === 3) await shot('ende' + nr);
     const m = await page.evaluate(() => Musik.zustand);
-    check(m.laeuft && m.stueck === (nr % 3 ? 'karte' : 'grinch'), `${name}: Station ${nr} geschafft, Musik ${m.stueck}`);
+    check(m.laeuft && m.stueck === spiel, `${name}: Station ${nr} geschafft, Musik ${m.stueck}`);
     await klick('Weiter');
     if (nr % 3 === 0) { if (nr === 9) await shot('niesen'); const n = nr === 9 ? 3 : 2; for (let i = 0; i < n; i++) await klick('Weiter'); }
     if (nr < 9) await page.waitForSelector(`.rort.jetzt[data-nr="${nr + 1}"]`, { timeout: 8000 });
@@ -61,7 +61,7 @@ async function lauf(browser, name, opt) {
   await klick('Weiter'); await page.click('#rzurueck'); await page.click('[data-player=emil]');
   check(/beginnt/.test(await page.locator('#reiseStand').innerText()), `${name}: Emil hat seine eigene Reise`);
   await page.click('[data-game=memory]'); await page.click('#go');
-  check(/Level/.test(await page.locator('#stat').innerText()) && !(await page.evaluate(() => Musik.zustand.laeuft)), `${name}: freies Spiel wie bisher, ohne Musik`);
+  check(/Level/.test(await page.locator('#stat').innerText()) && (await page.evaluate(() => Musik.zustand.stueck)) === 'memory', `${name}: freies Spiel mit eigener Musik`);
   check(errs.length === 0, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
 }
 (async () => {

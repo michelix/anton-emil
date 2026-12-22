@@ -157,6 +157,8 @@ function createGame(opts, renderer) {
   let pos = L.lineup(0, versus), giftAt = null, giftGone = false;       // Aufstellung und Geschenk (Mitte des Pakets)
   const past = { links: null, rechts: null };                          // letzter Wurf je Seite: { angle, power, points }
   const hitAt = { links: -9, rechts: -9, flocke: -9 };       // Zeitpunkt des letzten Treffers (für die Animation)
+  let roundThrows = 0; const runden = [];             // je gewonnener Runde { herzen, wuerfe } für die Punkte
+  let salve = null;                                 // Finale: übrige Herzen fliegen als Schneebälle auf den Grinch
   let ball = null, thrower = null, thrownAt = -9, winner = null, shakeUntil = -1, bannerUntil = -1, ended = false;
   const splashes = [], pops = [], camBase = new THREE.Vector3(), tmp = new THREE.Vector3();
   const sound = createSound(isMuted());
@@ -171,7 +173,7 @@ function createGame(opts, renderer) {
   }
   // Runde aufbauen: Hindernis, Herzen, Anzeige
   function setRound(i) {
-    roundNo = i; round = { ...L.ROUNDS[i] }; wind = 0;        // Kopie: das Eis bricht im Lauf der Runde
+    roundNo = i; roundThrows = 0; round = { ...L.ROUNDS[i] }; wind = 0;        // Kopie: das Eis bricht im Lauf der Runde
     if (ball) { scene.remove(ball.mesh); ball = null; }
     world.showIgloo(round.kind === 'iglu');
     buildWall();
@@ -300,7 +302,7 @@ function createGame(opts, renderer) {
       sound.play('klick'); go('staerke');
     } else if (phase === 'staerke' && (phaseT >= TAP_GAP || typeof fixed === 'number')) {
       if (typeof fixed === 'number') power = fixed;
-      throws++; go('wurf');
+      throws++; if (turn === 'links') roundThrows++; go('wurf');
     }
   }
   function onDown(e) {                       // schon beim Berühren, damit das Anhalten genau ist
@@ -403,22 +405,44 @@ function createGame(opts, renderer) {
     if (versus) { stars[side]++; showHearts(side); }
     const done = versus ? stars[side] >= L.STARS_TO_WIN : side === 'rechts' || !!only || roundNo === L.ROUNDS.length - 1;
     winner = side;
+    if (!versus && side === 'links') runden.push({ herzen: hearts.links, wuerfe: roundThrows });
     if (done) {
       go('over');
       const won = versus || side === 'links';
       banner(versus ? `${names[side]} gewinnt!` : won ? (only ? 'Geschafft!' : 'Alle Runden geschafft!') : 'Der Grinch gewinnt!', 99);
       if (won) fanfare(4); else sound.play('grinch');
+      if (won && !versus && !reduced) salve = { n: hearts.links, los: 0, da: 0, baelle: [] };
     } else {
       go('rundenende');
       banner(versus ? `Runde für ${names[side]}!` : `Runde ${roundNo + 1} geschafft!`, 1.5);
       fanfare(2);
     }
   }
+  const SALVE_AB = 0.8, SALVE_TAKT = 0.55, SALVE_FLUG = 0.6;
+  const overSecs = () => (salve ? SALVE_AB + (salve.n - 1) * SALVE_TAKT + SALVE_FLUG + 1.1 : 1.6);
+  function stepSalve() {
+    const a = L.handOf(pos, 'links'), b = { x: pos.rechts.x, y: figur.rechts.position.y + 0.8 };
+    while (salve.los < salve.n && phaseT >= SALVE_AB + salve.los * SALVE_TAKT) {
+      const mesh = makeSnowball(THREE, 'golden'); mesh.scale.setScalar(L.BALL_R * 1.35 / mesh.userData.radius); scene.add(mesh);
+      salve.baelle.push({ mesh, t0: phaseT });
+      const herz = hud.links && hud.links.children[salve.n - 1 - salve.los]; if (herz) herz.className = 'gone lost';
+      salve.los++; thrower = 'links'; thrownAt = t; sound.play('wurf');
+    }
+    salve.baelle = salve.baelle.filter(s => {
+      const k = Math.min(1, (phaseT - s.t0) / SALVE_FLUG);
+      s.mesh.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + 9 * k * (1 - k), DUELL_Z); s.mesh.rotation.x += 0.2;
+      if (k < 1) return true;
+      scene.remove(s.mesh); salve.da++; hitAt.rechts = t; shakeUntil = t + 0.3;
+      splash(b.x, b.y, 0xffd45a, 34); pop(b.x, b.y + 0.7, '+100', 'gold'); sound.play('treffer', { rate: 1 + salve.da * 0.12 });
+      return false;
+    });
+  }
   function fanfare(n) { for (let i = 0; i < n; i++) setTimeout(() => { if (alive) sound.play('gold', { rate: 1 + i * 0.12 }); }, i * 140); }
 
   /* --- Ablauf --- */
   function step(dt) {
     t += dt; phaseT += dt;
+    if (salve) stepSalve();
     world.update(t);
     if (wall) wall.position.y = L.windowShift(round, t);
     if (giftAt) { gift.rotation.y = t * 0.8; gift.rotation.z = Math.sin(t * 2) * 0.08; }
@@ -484,9 +508,9 @@ function createGame(opts, renderer) {
     step(dt);
     renderer.render(scene, camera);
     dbg.frames++;
-    if (phase === 'over' && phaseT > 1.6) {   // kurz das Ergebnis zeigen, dann Flockes Dialog (finish in ui.js)
+    if (phase === 'over' && phaseT > overSecs()) {   // kurz das Ergebnis zeigen, dann Flockes Dialog (finish in ui.js)
       looping = false; dbg.loops--;
-      if (!ended) { ended = true; freeze(); if (opts.onEnd) opts.onEnd({ versus, won: winner === 'links', round: roundNo + 1, winner: winner === 'links' ? player : versus ? 'emil' : 'grinch', stars: { ...stars }, hearts: hearts.links, throws }); }
+      if (!ended) { ended = true; freeze(); if (opts.onEnd) opts.onEnd({ versus, won: winner === 'links', round: roundNo + 1, winner: winner === 'links' ? player : versus ? 'emil' : 'grinch', stars: { ...stars }, hearts: hearts.links, throws, runden: runden.slice(), treffer: L.HEARTS - hearts.rechts }); }
       return;
     }
     raf = requestAnimationFrame(frame);

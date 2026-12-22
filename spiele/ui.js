@@ -70,8 +70,8 @@
     document.querySelectorAll('[data-game]').forEach(t => {
       const g = t.dataset.game, rec = t.querySelector('.rec');
       if (!player) { rec.textContent = ''; return; }
-      const best = Core.getBest(store, REC[g] || g, player);
-      rec.textContent = best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[REC[g] || g](best)}`;
+      const best = Core.getBest(store, REC[g] || g, player), pkt = Core.getBest(store, g + '-punkte', player);
+      rec.textContent = pkt !== null ? `Rekord: ${pkt.toLocaleString('de-DE')} Punkte` : best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[REC[g] || g](best)}`;
     });
   }
   document.querySelectorAll('[data-player]').forEach(b => b.addEventListener('click', () => {
@@ -97,6 +97,7 @@
   const stat = $('#stat');
   function open(game) {
     stop();
+    if (window.Musik) Musik.spiele(game);
     current = game;
     $('#home').hidden = true; $('#play').hidden = false;
     $('#title').textContent = TITLES[game];
@@ -152,6 +153,7 @@
     cancelAnimationFrame(raf); raf = 0;
     timers.forEach(clearTimeout); timers = [];
     release(); drag = null;
+    document.querySelectorAll('.packen').forEach(p => p.remove());
     $('#pause').hidden = true; $('#end').hidden = true;
   }
   function home() {
@@ -159,6 +161,7 @@
     const g = current;
     stop(); current = null;
     $('#play').hidden = true; $('#home').hidden = false;
+    if (window.Musik) Musik.spiele('start');
     renderHome();
     const tile = document.querySelector(`[data-game="${g}"]`);
     if (tile) tile.focus();
@@ -173,6 +176,25 @@
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
+  }
+  /* Freies Spiel: Punkte aller geschafften Runden. Nach jeder Runde gesichert, damit beim Aussteigen nichts verloren geht */
+  let frei = null;
+  function freiStart(game) { frei = quest ? null : { game, alt: Core.getBest(store, game + '-punkte', player), runden: [] }; }
+  function freiSichern(treffer) {
+    const zeilen = Reise.freiPunkte(frei.game, frei.runden, treffer), p = Reise.summe(zeilen);
+    if (p) Core.saveScore(store, frei.game + '-punkte', player, p, 'high');
+    return zeilen;
+  }
+  function freiRunde(d) { if (frei) { frei.runden.push(d); freiSichern(0); } }
+  function freiEnde(titel, treffer = 0) {
+    running = false; cancelAnimationFrame(raf);
+    if (mode3d && window.Schnee3D) Schnee3D.stop();
+    const zeilen = freiSichern(treffer);
+    Belohnung.zaehlen({
+      titel, zeilen, alt: frei.alt, mitSternen: false,
+      erstes: () => { const p = document.createElement('p'); p.className = 'rfast'; p.textContent = zeilen.length ? 'Dein erster Punkterekord!' : 'Beim nächsten Mal klappt es!'; return p; },
+      knoepfe: [['Nochmal', () => { stop(); start(); }], ['Andere Spiele', home]]
+    });
   }
   const PRAISE = ['Super gemacht', 'Klasse', 'Wow, toll gespielt', 'Spitze'];
   function finish(game, value, scoreText, quiet, text = {}) {      // value null = kein Rekord (Anton gegen Emil)
@@ -248,8 +270,11 @@
     if (r.versus) {
       const a = r.stars.links, b = r.stars.rechts;
       finish('schneeball-runden', null, `${Math.max(a, b)} zu ${Math.min(a, b)} Runden`, true, { title: `${NAMES[r.winner]} gewinnt!`, note: 'Gleich noch eine Revanche?' });
-    } else if (r.won) finish('schneeball-runden', 6, 'Alle 5 Runden geschafft!', true);
-    else finish('schneeball-runden', r.round, `Du bist bis Runde ${r.round} gekommen.`, true, { title: `Gut gekämpft, ${NAMES[player]}!` });
+    } else {
+      Core.saveScore(store, REC.schneeball, player, r.won ? 6 : r.round, 'high');
+      freiStart('schneeball'); frei.runden = r.runden;
+      freiEnde(r.won ? 'Alle 5 Runden geschafft!' : `Gut gekämpft, ${NAMES[player]}!`, r.won ? 0 : r.treffer);
+    }
   }
   function startSchnee() {
     const mine = session;
@@ -361,7 +386,7 @@
     if (ig) drawIglu();
   }
   window.addEventListener('resize', sizeCanvas);
-  function startIglu() { if (quest) quest.nochmal = false; igRound(quest ? quest.runde : 1); sizeCanvas(); window.scrollTo(0, 0); canvas.focus({ preventScroll: true }); loop(stepIglu); }
+  function startIglu() { freiStart('iglu'); if (quest) quest.nochmal = false; igRound(quest ? quest.runde : 1); sizeCanvas(); window.scrollTo(0, 0); canvas.focus({ preventScroll: true }); loop(stepIglu); }
   function igRound(n) {
     const g = Iglu.newRound(n), r = Iglu.ROUNDS[n - 1];
     ig = { g, r, t: 0, fall: 0, lock: 0, moves: 0, seen: 0, fly: [], shake: 0, zeit: 0, doppelt: 0, wind: r.wind ? { next: r.wind, dir: 1 } : null, phase: 'los', wait: 1.6, vx: g.piece.x, vy: g.piece.y };
@@ -400,7 +425,8 @@
     if (g.piece) { ig.vx = g.piece.x; ig.vy = g.piece.y - 1; }
     if (r.won) {
       ig.phase = 'geschafft'; ig.wait = 2.6;
-      if (quest) { ig.wait = 1.8; igSay('Geschafft!', 'Das Iglu steht!'); chime([72, 76, 79, 84, 88], .1, .16); return; }
+      freiRunde({ herzen: g.hearts, sekunden: ig.zeit, reihen: g.goal, doppelt: ig.doppelt });
+      if (quest || g.round >= Iglu.ROUNDS.length) { ig.wait = 1.6; igSay('Geschafft!', 'Das Iglu steht!'); chime([72, 76, 79, 84, 88], .1, .16); return; }
       if (g.round < Iglu.ROUNDS.length) Core.saveScore(store, REC.iglu, player, g.round, 'high');   // die letzte Runde speichert finish()
       if (g.round < Iglu.ROUNDS.length) { igSay(`Runde ${g.round} geschafft!`, 'Flocke zieht gleich um.'); chime([72, 76, 79, 84, 88], .1, .16); }
     } else if (r.lost) {
@@ -414,14 +440,20 @@
   function stepIglu(dt) {
     if (dt) {
       const g = ig.g;
+      if (ig.finale) {                               // die Iglus leuchten nacheinander auf
+        const f = ig.finale; f.t += dt;
+        const an = Math.max(0, Math.min(f.n, Math.floor((f.t - .5) / .55) + 1));
+        if (an > f.an) { f.an = an; chime([67 + an * 2, 74 + an * 2, 79 + an * 2], .05, .14); if (an === f.n) chime([84, 88, 91, 96], .12, .12); }
+      }
       ig.t += dt; ig.shake = Math.max(0, ig.shake - dt);
       ig.fly.forEach(f => { f.t += dt; }); ig.fly = ig.fly.filter(f => f.t < .6);
       if (ig.phase !== 'spiel') {
         ig.wait -= dt;
         if (ig.wait <= 0) {
           if (ig.phase === 'geschafft') {
-            if (quest) { drawIglu(); questEnd(true, { herzen: g.hearts, nochmal: quest.nochmal, sekunden: ig.zeit, reihen: g.goal, doppelt: ig.doppelt }); return; }
-            if (g.round >= Iglu.ROUNDS.length) { drawIglu(); finish(REC.iglu, g.round, 'Alle 5 Iglus gebaut!', false); return; }
+            if ((quest || g.round >= Iglu.ROUNDS.length) && !ig.finale && !reduced) { ig.finale = { n: g.round, an: 0, t: 0 }; ig.wait = 1 + g.round * .55 + 2.2; igSay(''); return; }
+            if (quest) { questEnd(true, { herzen: g.hearts, nochmal: quest.nochmal, sekunden: ig.zeit, reihen: g.goal, doppelt: ig.doppelt }); return; }
+            if (g.round >= Iglu.ROUNDS.length) { Core.saveScore(store, REC.iglu, player, g.round, 'high'); freiEnde('Alle 5 Iglus gebaut!'); return; }
             igRound(g.round + 1);
           } else if (ig.phase === 'verloren') { if (quest) quest.nochmal = true; igRound(g.round); }
           else { ig.phase = 'spiel'; igSay(''); }
@@ -450,7 +482,7 @@
     ctx.quadraticCurveTo(x + s * .8, y + s * .54, x + s * .66, c); ctx.quadraticCurveTo(x + s * .54, y + s * .26, x + s * .42, y + s * .42); ctx.quadraticCurveTo(x + s * .26, y + s * .56, a, c);
     ctx.fillStyle = '#fff'; ctx.fill();
   }
-  function dome(cx, by, r, n, total) {               // Kuppel aus Ringen, n davon fertig
+  function dome(cx, by, r, n, total, dunkel) {               // Kuppel aus Ringen, n davon fertig
     const h = r / total, at = i => (i >= total ? r * .12 : r * Math.sqrt(1 - (i / total) ** 2)), line = ig.r.night ? '#a9cbe8' : '#7fb0d6';
     ctx.lineJoin = 'round';
     for (let i = 0; i < total; i++) {
@@ -466,11 +498,41 @@
     }
     if (n / total >= .3) {
       const d = r * .22; ctx.beginPath(); ctx.moveTo(cx - d, by); ctx.lineTo(cx - d, by - d * .7); ctx.arc(cx, by - d * .7, d, Math.PI, 0); ctx.lineTo(cx + d, by); ctx.closePath();
-      ctx.fillStyle = n >= total ? '#ffb347' : '#35557a'; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = n >= total && !dunkel ? '#ffb347' : '#35557a'; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke();
     }
+  }
+  // Finale: so viele Iglus wie gebaute Runden, eins nach dem anderen wird warm hell, dann zieht Flocke ein
+  function drawFinale() {
+    const f = ig.finale, spalten = W > H ? f.n : Math.min(2, f.n), zeilen = Math.ceil(f.n / spalten);
+    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0d1b46'); sky.addColorStop(.7, '#3a63a6'); sky.addColorStop(1, '#8fb4de');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; flakes.forEach(p => { ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(f.t * 2 + p.x * 9)); ctx.beginPath(); ctx.arc(p.x * W, p.y * H * .5, p.r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+    const boden = H * (zeilen > 1 ? .3 : .62);
+    ctx.fillStyle = '#dbe8f7'; ctx.beginPath(); ctx.moveTo(0, boden); ctx.quadraticCurveTo(W / 2, boden - H * .06, W, boden); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    const r = Math.min(W / spalten * .4, H / zeilen * .24, H * .2), orte = [];
+    for (let i = 0; i < f.n; i++) {
+      const z = Math.floor(i / spalten), inZeile = Math.min(spalten, f.n - z * spalten), x = W * ((i % spalten) + .5) / inZeile;
+      const y = zeilen > 1 ? boden + r * .7 + (H - boden - r * .5) / zeilen * z : H * .76 + (i % 2 && f.n > 1 ? r * .45 : 0);
+      orte.push([x, y]);
+    }
+    orte.forEach(([x, y], i) => {
+      const hell = i < f.an;
+      if (hell) { const g = ctx.createRadialGradient(x, y - r * .3, r * .1, x, y - r * .3, r * 1.7); g.addColorStop(0, '#ffd36bcc'); g.addColorStop(1, '#ffd36b00'); ctx.fillStyle = g; ctx.fillRect(x - r * 1.7, y - r * 2, r * 3.4, r * 3.4); }
+      dome(x, y, r, Iglu.ROUNDS[i].goal, Iglu.ROUNDS[i].goal, !hell);
+    });
+    // Flocke hüpft zum letzten Iglu und verschwindet in der Tür
+    if (bearImg.complete && bearImg.naturalWidth) {
+      const [tx, ty] = orte[f.n - 1], k = Math.max(0, Math.min(1, (f.t - .4) / (f.n * .55 + 1.4))), klein = k > .85 ? 1 - (k - .85) / .15 * .8 : 1;
+      const bh = r * 1.15 * klein, bw = bh * bearImg.naturalWidth / bearImg.naturalHeight, x = -r + (tx + r) * k, y = ty + r * .3 * (1 - k) - Math.abs(Math.sin(f.t * 7)) * r * .16 * klein;
+      if (k < 1) ctx.drawImage(bearImg, x - bw / 2, y - bh, bw, bh);
+    }
+    const fs = Math.min(40, W / 11); ctx.textAlign = 'center'; ctx.font = `400 ${fs}px "Gochi Hand", cursive`; ctx.lineWidth = fs * .22; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0d1b46'; ctx.fillStyle = '#ffd45a';
+    const text = f.an < f.n ? (f.n > 1 ? 'Die Lichter gehen an …' : 'Das Licht geht an …') : 'Flocke zieht ein!';
+    ctx.strokeText(text, W / 2, fs * 1.6); ctx.fillText(text, W / 2, fs * 1.6);
   }
   function drawIglu() {
     if (!W || !lay) return;
+    if (ig.finale) { drawFinale(); return; }
     const { s, wide, fx, fy, scene } = lay, g = ig.g, night = ig.r.night, ink = night ? '#fff' : '#1f5a2c';
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, night ? '#22386b' : '#9fd0ef'); sky.addColorStop(1, night ? '#5276ad' : '#e9f5fc');
@@ -587,7 +649,31 @@
   const cardsEl = $('#cards'), memSay = $('#memSay'), levelup = $('#levelup');
   const SLIP = ['Die kanntest du schon!', 'Hoppla, die war schon offen!', 'Oh, die hast du schon gesehen!'];
   let mem = null, cardEls = [], lives = 0, lostAt = -1;
+  // Finale: je gefundenem Paar hüpft ein Bild in den Rucksack; danach geht es mit fn weiter
+  function packen(fn) {
+    const i0 = mem.cards.findIndex(c => c.done);
+    if (reduced || i0 < 0 || !cardsEl.animate) { fn(); return; }
+    const buehne = $('#memory'), o = buehne.getBoundingClientRect(), box = document.createElement('div'), sack = document.createElement('img'), seen = new Set();
+    box.className = 'packen'; box.setAttribute('aria-hidden', 'true'); sack.className = 'sack'; sack.src = 'img/memory/rucksack-a.jpg'; sack.alt = '';
+    const unten = Math.min(o.bottom, innerHeight) - o.top, zx = o.width / 2, zy = Math.max(120, Math.max(0, -o.top) + unten) / 2;
+    sack.style.left = zx + 'px'; sack.style.top = zy + 'px'; box.append(sack); buehne.append(box);
+    let n = 0;
+    mem.cards.forEach((c, i) => {
+      if (!c.done || seen.has(c.id)) return; seen.add(c.id);
+      const k = cardEls[i].getBoundingClientRect(), b = document.createElement('img'), wann = 350 + n * 110, hoehe = 1 + n % 8;
+      b.src = `img/memory/${c.id}.jpg`; b.alt = ''; b.style.cssText = `left:${k.left - o.left}px;top:${k.top - o.top}px;width:${k.width}px;height:${k.height}px`; box.append(b);
+      const dx = zx - (k.left - o.left + k.width / 2), dy = zy - (k.top - o.top + k.height / 2);
+      b.animate([{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 90}px) scale(.8) rotate(${n % 2 ? 14 : -14}deg)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .3 }], { duration: 480, delay: wann, easing: 'ease-in', fill: 'forwards' });
+      later(() => mem.cards.forEach((x, j) => { if (x.id === c.id) cardEls[j].classList.add('weg'); }), wann);
+      later(() => { tone(70 + hoehe * 2, 0, .12, .1, 'triangle'); sack.animate([{ transform: 'translate(-50%,-50%) scale(1.14,.92)' }, { transform: 'translate(-50%,-50%)' }], { duration: 110 }); }, wann + 470);
+      n++;
+    });
+    const ende = 350 + n * 110 + 480;
+    later(() => { chime([72, 79, 84], .07, .15); sack.animate([0, -9, 9, -5, 0].map(g => ({ transform: `translate(-50%,-50%) rotate(${g}deg) scale(${g ? 1.12 : 1})` })), { duration: 420 }); }, ende);
+    later(() => { box.remove(); fn(); }, ende + 650);
+  }
   function startMemory() {
+    freiStart('memory');
     lives = Memory.LIVES;
     levelup.hidden = true;
     memLevel(quest ? quest.runde : 1);
@@ -680,7 +766,10 @@
   }
   function levelDone() {
     if (!running || current !== 'memory') return;
-    if (quest) { questEnd(true, { herzen: lives, zuege: mem.moves, paare: Memory.pairs(mem.level) }); return; }
+    packen(quest ? () => questEnd(true, { herzen: lives, zuege: mem.moves, paare: Memory.pairs(mem.level) }) : levelNext);
+  }
+  function levelNext() {
+    freiRunde({ herzen: lives, zuege: mem.moves, paare: Memory.pairs(mem.level) });
     const gain = lives < Memory.MAX_LIVES;
     if (gain) { lives++; lostAt = -1; renderCards(); }
     const b = levelup.querySelector('b');
@@ -698,7 +787,9 @@
     if (!running || current !== 'memory') return;
     if (quest) { questEnd(false, {}); return; }
     const lvl = mem.level;
-    finish('memory-level', lvl, lvl === 1 ? 'Du hast Level 1 gespielt.' : `Du bist bis Level ${lvl} gekommen!`);
+    Core.saveScore(store, REC.memory, player, lvl, 'high');
+    const paare = mem.cards.filter(c => c.done).length / 2;
+    packen(() => freiEnde(lvl === 1 ? `Gut gespielt, ${NAMES[player]}!` : `Bis Level ${lvl} gekommen!`, paare));
   }
 
   // Schnittstelle für die Reise (spiele/reise.js)

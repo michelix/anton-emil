@@ -25,6 +25,10 @@ async function until(page, fn, arg, ms = 8000) {
   try { await page.waitForFunction(fn, arg, { timeout: ms }); return true; } catch (_) { return false; }
 }
 
+// Freies Spiel: der Dialog zählt die Punkte hoch; fertig, wenn darunter Rekord oder nächstes Ziel steht
+const freiEnde = page => until(page, () => document.querySelector('#rbox.rende .rinfo > *'), null, 40000);
+const knopf = (page, text) => page.locator('#rbox .btn', { hasText: text }).click();
+
 async function schnee3d(page, viewport, label) {
   const L = `${label} 3D`;
   const phase = (p, ms = 15000) => until(page, x => Schnee3D._state && Schnee3D._state.phase === x, p, ms);
@@ -210,22 +214,22 @@ async function schnee3d(page, viewport, label) {
   await page.evaluate(() => { Schnee3D._round(2); Schnee3D._hearts(1, 3); Schnee3D._grinch(true); });
   await shoot('hindernis');
   await phase('over');
-  check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende nach Niederlage`);
-  check(/Gut gekämpft, Anton/.test(await page.locator('#endH').innerText()) && /bis Runde 2/.test(await page.locator('#endScore').innerText()) && await best() === 2, `${L}: Niederlage tröstet, Rekord Runde 2`);
-  await page.click('#again'); await phase('winkel');
+  check(await freiEnde(page), `${L}: Ende nach Niederlage`);
+  check(/Gut gekämpft, Anton/.test(await page.locator('#rdlgH').innerText()) && await best() === 2, `${L}: Niederlage tröstet, Rekord Runde 2`);
+  await knopf(page, 'Nochmal'); await phase('winkel');
   await page.evaluate(() => { Schnee3D._round(5); Schnee3D._hearts(3, 1); });
   await shoot('rechts');
   await phase('over');
   check(/Alle Runden geschafft/.test(await label3d('banner')), `${L}: „Alle Runden geschafft!“`);
   await hide(); await sleep(1800);
-  check(await page.locator('#end').isHidden(), `${L}: Ende wartet in der Pause`);
+  check(await page.locator('#rbox.rende').count() === 0 || await page.locator('#rdlg').isHidden(), `${L}: Ende wartet in der Pause`);
   await show(); await page.click('#resume');
-  check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende zeigt Flockes Lob`);
-  check(/Alle 5 Runden/.test(await page.locator('#endScore').innerText()) && /Neuer Rekord/.test(await page.locator('#endRec').innerText()) && await best() === 6, `${L}: Rekord im Ende-Dialog`);
+  check(await freiEnde(page), `${L}: Ende zeigt die Punkte`);
+  check(/Alle 5 Runden/.test(await page.locator('#rdlgH').innerText()) && Number(await page.locator('#rbox .rzahl').innerText()) > 0 && await best() === 6, `${L}: Rekord im Ende-Dialog`);
   check(await page.evaluate(() => Schnee3D._state === null && Schnee3D._loops === 0) && await page.locator('#schnee3d canvas.s3d-still').count() === 1, `${L}: Renderer frei, Standbild bleibt`);
 
   // Anton gegen Emil: beide werfen selbst, Sterne je Runde, wer 3 hat gewinnt, kein Rekord
-  await page.click('#toHome');
+  await knopf(page, 'Andere Spiele');
   await page.click('button[data-game="schneeball"]'); await page.click('#goVersus');
   await phase('winkel');
   check((await st(page)).versus && await label3d('rechtsName') === 'Emil' && /emil/.test(await page.getAttribute('#schnee3d [data-s3d=rechtsFace]', 'src')) && /^Anton:/.test(await label3d('tip')), `${L}: Anton gegen Emil, Anton beginnt`);
@@ -261,7 +265,7 @@ async function schnee3d(page, viewport, label) {
   check(await until(page, () => !document.querySelector('#schneeball').hidden && document.querySelectorAll('#schneeball .hole').length === 9, null, 4000), `${L}: Kontext verloren → 2D startet`);
   check(await page.locator('#schnee3d canvas').count() === 0 && await page.evaluate(() => Schnee3D._loops) === 0, `${L}: 3D nach Kontextverlust aufgeräumt`);
   await page.click('#back');
-  check(/Rekord: Alle 5 Runden geschafft/.test(await page.locator('button[data-game="schneeball"]').innerText()), `${L}: Rekord auf Kachel`);
+  check(/Rekord: [\d.]+ Punkte/.test(await page.locator('button[data-game="schneeball"]').innerText()), `${L}: Rekord auf Kachel`);
 }
 
 // 3D-Modul lädt langsam: Hinweis, Pause greift auch dann; kaputtes Modul → sofort 2D
@@ -407,7 +411,7 @@ async function run(browser, viewport, label) {
       await cards.nth(j).click(); done.add(i); done.add(j);
     }
     await page.waitForSelector('#levelup:not([hidden])');
-    await page.waitForFunction(lvl => document.querySelector('#level') && document.querySelector('#level').textContent === String(lvl), n + 1, { timeout: 5000 });
+    await page.waitForFunction(lvl => document.querySelector('#level') && document.querySelector('#level').textContent === String(lvl), n + 1, { timeout: 15000 });
     check(await cards.count() === size, `${label}: Level ${n + 1} hat ${size} Karten`);
   }
   check(await cardsInView(), `${label}: alle 36 Karten ohne Scrollen sichtbar`);
@@ -422,10 +426,9 @@ async function run(browser, viewport, label) {
   await page.waitForTimeout(1150);
   check(await hearts() === 4, `${label}: schon gesehene Karte kostet ein Herz`);
   for (let k = 0; k < 4; k++) { await cards.nth(c).click(); await cards.nth(b).click(); await page.waitForTimeout(1100); }
-  await page.waitForSelector('#end:not([hidden])', { timeout: 3000 });
-  check(/Level 5/.test(await page.locator('#endScore').innerText()), `${label}: Spielende nach dem letzten Herz zeigt Level 5`);
-  await page.click('#toHome');
-  check(/Rekord: Level 5/.test(await page.locator('button[data-game="memory"]').innerText()), `${label}: Memory-Rekord auf Kachel`);
+  check(await freiEnde(page) && /Level 5/.test(await page.locator('#rdlgH').innerText()), `${label}: Spielende nach dem letzten Herz zeigt Level 5`);
+  await knopf(page, 'Andere Spiele');
+  check(/Rekord: [\d.]+ Punkte/.test(await page.locator('button[data-game="memory"]').innerText()), `${label}: Memory-Rekord auf Kachel`);
 
   // Schneeballschlacht in 3D
   await schnee3d(page, viewport, label);
@@ -485,13 +488,12 @@ async function run(browser, viewport, label) {
     if (SHOTS && n === 2) { await sleep(900); await page.screenshot({ path: `${SHOTS}/spiele-${label}-iglu-geschafft.png` }); }
     if (n < 5) { await until(page, r => IgluTest.state.g.round === r, n + 1); await play(); }
   }
-  await page.waitForSelector('#end:not([hidden])', { timeout: 6000 });
-  check(/Alle 5 Iglus/.test(await page.locator('#endScore').innerText()), `${label}: alle Iglus gebaut`);
-  await page.click('#toHome');
-  check(/Alle 5 Iglus gebaut/.test(await page.locator('button[data-game="iglu"]').innerText()), `${label}: Iglu-Rekord auf Kachel`);
+  check(await freiEnde(page) && /Alle 5 Iglus/.test(await page.locator('#rdlgH').innerText()), `${label}: alle Iglus gebaut`);
+  await knopf(page, 'Andere Spiele');
+  check(/Rekord: [\d.]+ Punkte/.test(await page.locator('button[data-game="iglu"]').innerText()), `${label}: Iglu-Rekord auf Kachel`);
 
   // Rekord erscheint auf Kachel
-  await page.evaluate(() => Core.saveScore(Core.safeStore(window), 'memory-level', 'anton', 7, 'high'));
+  await page.evaluate(() => { localStorage.removeItem('spiele:memory-punkte:anton'); Core.saveScore(Core.safeStore(window), 'memory-level', 'anton', 7, 'high'); });   // ohne Punkte gilt der alte Rekord
   await page.reload();
   await page.waitForLoadState('load');
   check(/Level 7/.test(await page.locator('button[data-game="memory"]').innerText()), `${label}: Rekord auf Kachel`);

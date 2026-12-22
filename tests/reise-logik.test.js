@@ -45,3 +45,9 @@ test('Spielstand je Kind, kaputte Daten stören nicht', () => {
   m.setItem('spiele:reise:emil', '{"st":{"1":{"s":2,"p":5},"5":{"s":3,"p":9}},"szenen":[0,77]}');
   assert.deepStrictEqual(R.laden(m, 'emil'), { st: { 1: { s: 2, p: 5 } }, szenen: [0] });
 });
+test('freies Spiel zählt alle Runden zusammen und wächst mit jeder Runde', () => {
+  const r = { herzen: 3, wuerfe: 3 }, eins = R.freiPunkte('schneeball', [r]), zwei = R.freiPunkte('schneeball', [r, r], 2);
+  assert.strictEqual(R.summe(eins), 1100); assert.strictEqual(R.summe(zwei), 2400);
+  assert.deepStrictEqual(zwei.map(z => z.text), ['2 Runden geschafft', 'Übrige Herzen', 'Gut gezielt', 'Treffer in der letzten Runde']);
+  assert.deepStrictEqual(R.freiPunkte('memory', []), []);
+});
