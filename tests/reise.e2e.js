@@ -11,7 +11,11 @@ async function lauf(browser, name, opt) {
   const quer = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   await page.goto(URL); await page.click('#reiseLos');
   check(await page.locator('#reise').isHidden(), `${name}: ohne Spieler keine Reise`);
-  await page.click('[data-player=anton]'); await shot('start'); await page.click('#reiseLos');
+  await page.click('[data-player=anton]'); await shot('start');
+  check(await page.locator('.tile.zu').count() === 3, `${name}: alle Spiele noch verschlossen`);
+  await page.click('[data-game=iglu]');
+  check(/Station 2/.test(await page.locator('#bubble').innerText()) && await page.locator('#play').isHidden(), `${name}: Flocke zeigt den Weg zur Reise`);
+  await page.click('#reiseLos');
   check(await page.locator('#rbox').innerText().then(t => /Hähähä/.test(t)), `${name}: Geschichte beginnt`); await shot('szene');
   for (let i = 0; i < 3; i++) await klick('Weiter');
   check(await page.locator('.rort:not([disabled])').count() === 1, `${name}: nur Station 1 offen`);
@@ -54,6 +58,7 @@ async function lauf(browser, name, opt) {
     const m = await page.evaluate(() => Musik.zustand);
     check(m.laeuft && m.stueck === spiel, `${name}: Station ${nr} geschafft, Musik ${m.stueck}`);
     await klick('Weiter');
+    if (nr <= 3) { check(/freigeschaltet/.test(await page.locator('#rbox').innerText()), `${name}: Spiel ${nr} freigeschaltet`); if (nr === 1) { await page.waitForTimeout(300); await shot('frei'); } await klick('Weiter'); }
     if (nr % 3 === 0) { if (nr === 9) await shot('niesen'); const n = nr === 9 ? 3 : 2; for (let i = 0; i < n; i++) await klick('Weiter'); }
     if (nr < 9) await page.waitForSelector(`.rort.jetzt[data-nr="${nr + 1}"]`, { timeout: 8000 });
     if (nr === 4) await shot('karte5');
@@ -70,6 +75,8 @@ async function lauf(browser, name, opt) {
   await page.waitForSelector('#rbox .rneu', { timeout: 20000 }).catch(async e => { await shot('fehler'); throw e; }); await page.waitForTimeout(350); await shot('rekord'); check(true, `${name}: Rekord geschlagen`);
   await klick('Weiter'); await page.click('#rzurueck'); await page.click('[data-player=emil]');
   check(/beginnt/.test(await page.locator('#reiseStand').innerText()), `${name}: Emil hat seine eigene Reise`);
+  check(await page.locator('.tile.zu').count() === 3, `${name}: bei Emil sind die Spiele noch zu`);
+  await page.click('[data-player=anton]'); check(await page.locator('.tile.zu').count() === 0, `${name}: bei Anton sind alle offen`);
   await page.click('[data-game=memory]'); await page.click('#go');
   check(/Level/.test(await page.locator('#stat').innerText()) && (await page.evaluate(() => Musik.zustand.stueck)) === 'memory', `${name}: freies Spiel mit eigener Musik`);
   check(errs.length === 0, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();

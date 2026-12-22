@@ -83,6 +83,9 @@
   const geschafft = stand => Object.keys(stand.st).length;
   const naechste = stand => Math.min(STATIONEN.length, geschafft(stand) + 1);
   const offen = (stand, nr) => nr >= 1 && nr <= geschafft(stand) + 1 && nr <= STATIONEN.length;
+  // Freies Spiel: öffnet sich, sobald die erste Station mit diesem Spiel geschafft ist
+  const oeffnetNach = spiel => STATIONEN.findIndex(s => s.spiel === spiel) + 1;
+  const frei = (stand, spiel) => geschafft(stand) >= oeffnetNach(spiel);
   const alleSterne = stand => Object.values(stand.st).reduce((a, e) => a + e.s, 0);
   const allePunkte = stand => Object.values(stand.st).reduce((a, e) => a + e.p, 0);
   // Ergebnis eintragen; Sterne und Punkte bleiben je für sich auf dem Bestwert
@@ -91,6 +94,6 @@
     stand.st[nr] = { s: Math.max(s, alt ? alt.s : 0), p: Math.max(p, alt ? alt.p : 0) };
     return { neu: !alt, alt: alt ? alt.p : null, rekord: !alt || p > alt.p };
   }
-  const Reise = { STATIONEN, KAPITEL, SZENEN, HERZEN, sterne, punkte, freiPunkte, summe, laden, sichern, geschafft, naechste, offen, alleSterne, allePunkte, eintragen };
+  const Reise = { STATIONEN, KAPITEL, SZENEN, HERZEN, sterne, punkte, freiPunkte, summe, laden, sichern, geschafft, naechste, offen, oeffnetNach, frei, alleSterne, allePunkte, eintragen };
   if (typeof module !== 'undefined' && module.exports) module.exports = Reise; else root.Reise = Reise;
 })(this);

@@ -64,12 +64,17 @@
     bubble.textContent = text;
     bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
   }
+  // Wer ein Spiel schon vor der Reise gespielt hat, behält es offen
+  const hatRekord = g => [g, REC[g], g + '-punkte'].some(k => Core.getBest(store, k, player) !== null);
+  const gesperrt = g => !!player && !hatRekord(g) && !Reise.frei(Reise.laden(store, player), g);
   function renderHome() {
     document.dispatchEvent(new Event('spielecke:start'));   // die Reise-Kachel zieht nach
     document.querySelectorAll('[data-player]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.player === player)));
     document.querySelectorAll('[data-game]').forEach(t => {
       const g = t.dataset.game, rec = t.querySelector('.rec');
+      const zu = gesperrt(g); t.classList.toggle('zu', zu);
       if (!player) { rec.textContent = ''; return; }
+      if (zu) { rec.textContent = `Öffnet nach Station ${Reise.oeffnetNach(g)}`; return; }
       const best = Core.getBest(store, REC[g] || g, player), pkt = Core.getBest(store, g + '-punkte', player);
       rec.textContent = pkt !== null ? `Rekord: ${pkt.toLocaleString('de-DE')} Punkte` : best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[REC[g] || g](best)}`;
     });
@@ -86,6 +91,13 @@
       say('Sag mir zuerst, wer spielt!');
       const p = $('#players'); p.classList.remove('nudge'); void p.offsetWidth; p.classList.add('nudge');
       p.querySelector('button').focus();
+      return;
+    }
+    if (gesperrt(t.dataset.game)) {
+      say(`Das öffnet sich auf der Reise, nach Station ${Reise.oeffnetNach(t.dataset.game)}!`);
+      tone(52, 0, .2, .12, 'triangle');
+      const r = $('#reiseLos'); r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge');
+      r.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
       return;
     }
     open(t.dataset.game);
@@ -804,7 +816,7 @@
 
   // Schnittstelle für die Reise (spiele/reise.js)
   window.Spielecke = {
-    store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation,
+    store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation, hatRekord, TITLES,
     get player() { return player; },
     get station() { return quest; },
     verlassen() { home(); }
