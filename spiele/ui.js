@@ -107,7 +107,7 @@
       $('#go').textContent = 'Los geht\'s!'; $('#goVersus').hidden = true;
       // 3D ist ein Duell mit Pfeil; ohne WebGL (2D-Rückfall) bleibt der alte Text
       if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) {
-        intro = `Einmal tippen hält den Pfeil an, noch einmal tippen wirft. ${touchOnly ? '' : 'Am Computer geht auch die Leertaste. '}In jeder Runde steht etwas anderes im Weg. Gegen wen spielst du?`;
+        intro = `Einmal tippen hält den Pfeil an, noch einmal tippen wirft. ${touchOnly ? '' : 'Am Computer geht auch die Leertaste. '}In jeder Runde steht etwas anderes im Weg. Gegen wen spielst du?` + (touchOnly && innerHeight > innerWidth ? ' (Tipp: Handy quer halten, dann ist alles größer.)' : '');
         $('#go').textContent = 'Gegen den Grinch'; $('#goVersus').hidden = false;
       }
       $('#introText').textContent = intro;

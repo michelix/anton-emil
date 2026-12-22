@@ -329,8 +329,8 @@ export const CAM = { x: 0.55, y: 3.4, z: 10.4, lookX: 0.15, lookY: 0.9, vfov: 34
 export function fitDuellCamera(camera, aspect) {
   const k = Math.min(1, Math.max(0, (1.3 - aspect) / 0.75));
   const fov = lerp(34, 56, k), tan = Math.tan(fov / 2 * Math.PI / 180);
-  const dist = Math.max(6.6 / 2 / tan, 9.4 / 2 / (tan * aspect));     // Mindesthöhe 6,6 m, Mindestbreite 9,4 m
-  const y = lerp(2.1, 3.4, k);
+  const dist = Math.max(8 / 2 / tan, 12.4 / 2 / (tan * aspect));     // Mindesthöhe 8 m, Mindestbreite 12,4 m
+  const y = lerp(2.9, 4.6, k);
   camera.position.set(0, y + 0.6, DUELL_Z + dist); camera.lookAt(0, y, DUELL_Z);
   camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 }
@@ -970,6 +970,28 @@ export function makeIceWall(THREE, parts, half) {
   const mesh = new THREE.Mesh(merge(THREE, geos, true), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x16243f }));
   g.add(mesh);
   g.userData.dispose = () => { mesh.geometry.dispose(); mesh.material.dispose(); };
+  return g;
+}
+
+/* Schneehügel unter einer Figur: oben flach (halbe Breite top), Fuß bei foot wie Schnee3DLogic.groundAt */
+export function makeHill(THREE, h, top, foot) {
+  const geo = paint(THREE, new THREE.CylinderGeometry(top, foot, h + 0.3, 14, 1).toNonIndexed(), C.snow, 0.06);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  m.position.y = (h - 0.3) / 2; m.name = 'huegel';
+  m.userData.dispose = () => { m.geometry.dispose(); m.material.dispose(); };
+  return m;
+}
+
+/* Fliegendes Geschenk am Ballon, Mitte des Pakets im Ursprung */
+export function makeGift(THREE) {
+  const g = new THREE.Group(); g.name = 'geschenk';
+  const add = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, toon(THREE, color)); m.position.set(x, y, z); g.add(m); return m; };
+  add(once('giftBox', () => new THREE.BoxGeometry(0.56, 0.48, 0.56)), C.red, 0, 0, 0);
+  add(once('giftBandA', () => new THREE.BoxGeometry(0.13, 0.5, 0.58)), 0xffd45a, 0, 0, 0);
+  add(once('giftBandB', () => new THREE.BoxGeometry(0.58, 0.5, 0.13)), 0xffd45a, 0, 0, 0);
+  add(once('giftString', () => new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5)), 0xffffff, 0, 0.52, 0);
+  add(once('giftBalloon', () => new THREE.SphereGeometry(0.34, 14, 10)), 0x5ec6ff, 0, 1.1, 0).scale.y = 1.15;
   return g;
 }
 
