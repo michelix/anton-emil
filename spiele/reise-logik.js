@@ -53,6 +53,16 @@
     }
     return zeilen.filter(z => z.wert > 0);
   }
+  // Freies Spiel: alle geschafften Runden zusammengezählt; treffer = Treffer in der Runde, in der Schluss war
+  function freiPunkte(spiel, runden, treffer = 0) {
+    const text = { 'Station geschafft': `${runden.length} ${spiel === 'memory' ? 'Level' : runden.length === 1 ? 'Runde' : 'Runden'} geschafft` }, wert = new Map();
+    runden.forEach(d => punkte(spiel, d).forEach(z => {
+      const t = / übrig$/.test(z.text) ? 'Übrige Herzen' : text[z.text] || z.text;
+      wert.set(t, (wert.get(t) || 0) + z.wert);
+    }));
+    if (treffer) wert.set(spiel === 'memory' ? 'Paare im letzten Level' : 'Treffer in der letzten Runde', treffer * (spiel === 'memory' ? 20 : 100));
+    return [...wert].map(([t, w]) => ({ text: t, wert: w }));
+  }
   const summe = zeilen => zeilen.reduce((a, z) => a + z.wert, 0);
 
   const key = spieler => `spiele:reise:${spieler}`;
@@ -81,6 +91,6 @@
     stand.st[nr] = { s: Math.max(s, alt ? alt.s : 0), p: Math.max(p, alt ? alt.p : 0) };
     return { neu: !alt, alt: alt ? alt.p : null, rekord: !alt || p > alt.p };
   }
-  const Reise = { STATIONEN, KAPITEL, SZENEN, HERZEN, sterne, punkte, summe, laden, sichern, geschafft, naechste, offen, alleSterne, allePunkte, eintragen };
+  const Reise = { STATIONEN, KAPITEL, SZENEN, HERZEN, sterne, punkte, freiPunkte, summe, laden, sichern, geschafft, naechste, offen, alleSterne, allePunkte, eintragen };
   if (typeof module !== 'undefined' && module.exports) module.exports = Reise; else root.Reise = Reise;
 })(this);

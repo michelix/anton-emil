@@ -7,6 +7,8 @@ Wunsch von Michl (22.12.): eine übergeordnete Geschichte mit einem Ziel wie bei
 - **Stationen** nutzen je eine Runde der vorhandenen Spiele. Wer verliert, wiederholt nur diese Station.
 - **Belohnung:** bis zu 3 Sterne nach übrigen Herzen, ein Geschenk je Station, Punkte zählen zur Rekordmarke hoch. Der große Jubel kommt nur bei einem neuen Rekord oder drei Sternen beim ersten Mal. Keine Zufallsbelohnungen, keine täglichen Serien.
 - **Speicher:** `spiele:reise:<kind>` im Browser, für Anton und Emil getrennt. Freies Spielen und alte Rekorde bleiben unberührt.
-- **Musik:** nur auf der Startseite und in der Reise, freie Spiele bleiben ohne. Der Stumm-Knopf im Duell schaltet auch die Musik stumm.
-- **Später:** eigenes Finale je Spiel; Reise-Code, um den Stand auf ein anderes Gerät mitzunehmen.
+- **Musik:** die Kartenmusik läuft nur auf der Karte, jedes Spiel hat ein eigenes Stück (Reise und freies Spiel). Der Stumm-Knopf im Duell schaltet auch die Musik stumm.
+- **Finale je Spiel:** übrige Herzen fliegen als goldene Schneebälle auf den Grinch; die gebauten Iglus leuchten nacheinander auf und Flocke zieht ein; die gefundenen Sachen hüpfen in den Rucksack. Bei „weniger Bewegung“ entfallen sie.
+- **Freies Spiel:** Punkte aller Runden zusammen (`Reise.freiPunkte`, Rekord `<spiel>-punkte`), nach jeder Runde gesichert. Alte Rekorde werden angezeigt, bis es Punkte gibt. Anton gegen Emil bleibt ohne Rekord.
+- **Später:** Reise-Code, um den Stand auf ein anderes Gerät mitzunehmen.
 - **Alternative:** nur Finale und Pokalregal ohne Geschichte (die Spiele stünden weiter einzeln nebeneinander).

@@ -128,7 +128,7 @@
   function spiele(nr) {
     const st = R.STATIONEN[nr - 1];
     if (st.spiel === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();
-    musik(st.spiel === 'schneeball' ? 'grinch' : 'karte');
+    musik(st.spiel);
     sec.hidden = true; wrap.classList.remove('weit');
     S.playStation({ nr, spiel: st.spiel, runde: st.runde, titel: st.titel, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
   }
@@ -139,21 +139,31 @@
     S.chime([64, 60], .16, .12, 'triangle');
   }
   function gewonnen(nr, d) {
-    const spiel = R.STATIONEN[nr - 1].spiel, zeilen = R.punkte(spiel, d), summe = R.summe(zeilen), s = R.sterne(spiel, d);
-    const r = R.eintragen(stand, nr, s, summe);
+    const spiel = R.STATIONEN[nr - 1].spiel, zeilen = R.punkte(spiel, d), s = R.sterne(spiel, d);
+    const r = R.eintragen(stand, nr, s, R.summe(zeilen));
     R.sichern(S.store, S.player, stand);
-    const h = el('h2', '', `Station ${nr} geschafft!`); h.id = 'rdlgH';
-    const st = sterne(0), zahl = el('p', 'rzahl', '0'), liste = el('div', 'rliste'), info = el('div', 'rinfo');
-    st.setAttribute('aria-label', `${s} von 3 Sternen`);
-    const kinder = [h, st, zahl, liste];
+    zaehlen({
+      titel: `Station ${nr} geschafft!`, zeilen, alt: r.alt, sterne: s,
+      erstes: () => { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === 9 ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); return g; },
+      knoepfe: [['Weiter', () => zurKarte(nr, r.neu)], ['Nochmal', S.wiederholen]]
+    });
+  }
+  /* Ende mit hochzählenden Punkten, für Stationen und freie Spiele.
+     alt = bisheriger Rekord oder null; sterne fehlt im freien Spiel; der erste Knopf überspringt zuerst nur das Zählen */
+  function zaehlen({ titel, zeilen, alt, sterne: s = 0, mitSternen = true, erstes, knoepfe }) {
+    const summe = R.summe(zeilen), h = el('h2', '', titel); h.id = 'rdlgH';
+    const st = mitSternen ? sterne(0) : bild('img/flocke.jpg', 'rrund'), zahl = el('p', 'rzahl', '0'), liste = el('div', 'rliste'), info = el('div', 'rinfo');
+    if (mitSternen) st.setAttribute('aria-label', `${s} von 3 Sternen`);
+    const kinder = mitSternen ? [h, st, zahl, liste] : [st, h, zahl, liste];
     let balken = null, voll = 1;
-    if (r.alt !== null) {                          // Balken läuft auf die Rekordmarke zu
-      voll = Math.max(summe, r.alt) * 1.08;
-      balken = el('div', 'rbar'); const mark = el('span', 'rmark'); mark.style.left = r.alt / voll * 100 + '%'; mark.append(el('em', '', `Rekord ${r.alt}`)); balken.append(el('i'), mark); kinder.push(balken);
+    if (alt !== null) {                            // Balken läuft auf die Rekordmarke zu
+      voll = Math.max(summe, alt) * 1.08;
+      balken = el('div', 'rbar'); const mark = el('span', 'rmark'); mark.style.left = alt / voll * 100 + '%';
+      if (alt / voll < .3) mark.classList.add('links');
+      mark.append(el('em', '', `Rekord ${alt}`)); balken.append(el('i'), mark); kinder.push(balken);
     }
-    const weiter = button('Weiter', false, () => { if (!fertig) { schnell = true; return; } zu(); zurKarte(nr, r.neu); });
-    const id = fenster('rende', ...kinder, info, reihe(weiter, button('Nochmal', true, () => { zu(); S.wiederholen(); })));
     let schnell = false, fertig = false;
+    const id = fenster('rende', ...kinder, info, reihe(...knoepfe.map(([t, fn], i) => button(t, i > 0, () => { if (!i && !fertig) { schnell = true; return; } zu(); fn(); }))));
     const pause = async ms => { for (let t = 0; t < ms && !schnell && lauf === id; t += 40) await wait(40); };
     const setze = v => { zahl.textContent = String(v); if (balken) balken.firstChild.style.width = v / voll * 100 + '%'; };
     (async () => {
@@ -163,21 +173,22 @@
         const p = el('p'); p.append(el('span', '', z.text), el('b', '', '+' + z.wert)); liste.append(p);
         for (let k = 1; k <= 12; k++) {
           if (lauf !== id) return;
-          setze(Math.round(bis + z.wert * k / 12));
-          if (!schnell) S.tone(69 + Math.round((bis + z.wert * k / 12) / 60), 0, .08, .05, 'triangle');
+          const v = Math.round(bis + z.wert * k / 12);
+          setze(v);
+          if (!schnell) S.tone(69 + Math.round(20 * v / Math.max(summe, 1000)), 0, .08, .05, 'triangle');
           await pause(40);
         }
         bis += z.wert; await pause(160);
       }
       for (let i = 0; i < s; i++) { if (lauf !== id) return; st.children[i].classList.add('an'); S.chime([[76, 83], [79, 86], [84, 91]][i], .06, .15); await pause(330); }
       if (lauf !== id) return;
-      if (r.neu) { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === 9 ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); info.append(g); S.chime([72, 76, 79, 84, 88], .08, .15); }
-      else if (r.rekord) { info.append(el('p', 'new rneu', `Neuer Rekord! +${summe - r.alt}`)); funkeln(box); S.chime([72, 79, 84, 88, 91, 96], .08, .16); }
-      else info.append(el('p', 'rfast', summe === r.alt ? 'Genau dein Rekord!' : `Nur noch ${r.alt - summe + 10} Punkte bis zum neuen Rekord!`));
-      if (s === 3 && r.neu) funkeln(box);
+      if (alt === null) { info.append(erstes()); S.chime([72, 76, 79, 84, 88], .08, .15); if (s === 3) funkeln(box); }
+      else if (summe > alt) { info.append(el('p', 'new rneu', `Neuer Rekord! +${summe - alt}`)); funkeln(box); S.chime([72, 79, 84, 88, 91, 96], .08, .16); }
+      else info.append(el('p', 'rfast', summe === alt ? 'Genau dein Rekord!' : alt - summe <= 300 ? `Nur noch ${alt - summe + 10} Punkte bis zum neuen Rekord!` : `Dein Rekord: ${alt} Punkte`));
       fertig = true;
     })();
   }
+  window.Belohnung = { zaehlen };
   function funkeln(wo) {
     if (S.reduced) return;
     const f = el('div', 'rfunkel'); f.setAttribute('aria-hidden', 'true');

@@ -153,6 +153,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .card .front img{width:100%;height:100%;object-fit:cover;display:block}
 .card.done .face{border-color:var(--leaf)}
 .card.done .front{box-shadow:inset 0 0 0 3px #fff}
+.card.weg{opacity:.22;transition:opacity .2s}
 .card.shake .in{animation:shake .4s}
 @keyframes shake{25%{translate:-5px 0}75%{translate:5px 0}}
 .cards.many{gap:clamp(4px,1.2vw,10px)}
@@ -168,6 +169,11 @@ h1,h2,h3{line-height:1.05;margin:0}
 .levelup{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 .levelup b{font:clamp(30px,8vw,48px)/1.05 "Gochi Hand",cursive;color:var(--green);background:var(--paper);border:5px solid var(--gold);border-radius:24px;padding:12px 26px;box-shadow:0 8px 0 #e6cf9f;text-align:center;animation:pop .5s ease}
 .levelup small{display:block;font-size:.55em;color:var(--ink)}
+
+/* Finale: Sachen hüpfen in den Rucksack */
+.packen{position:absolute;inset:0;z-index:4;pointer-events:none}
+.packen img{position:absolute;border:4px solid var(--leaf);border-radius:12px;object-fit:cover}
+.packen .sack{width:150px;aspect-ratio:3/4;border-color:var(--gold);transform:translate(-50%,-50%);box-shadow:0 8px 0 #0003;z-index:2}
 
 /* ---------- Reise ---------- */
 .reisekachel{display:grid;grid-template-columns:minmax(0,38%) 1fr;width:100%;padding:0;margin:0 0 22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(#14306f,#3f76bf);transition:transform .15s}
@@ -227,6 +233,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .rbar>i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,var(--leaf),#ffd23f)}
 .rmark{position:absolute;top:-9px;width:5px;height:38px;margin-left:-2px;background:var(--red);border-radius:3px}
 .rmark em{position:absolute;right:-22px;bottom:38px;white-space:nowrap;font:22px/1 "Gochi Hand",cursive;color:var(--red)}
+.rmark.links em{right:auto;left:-6px}
 .rinfo{min-height:52px;margin-top:8px}
 .over .rgesch{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;color:var(--green);animation:pop .4s}
 .over .rgesch img{width:50px;border-radius:12px;border-width:3px}
@@ -249,6 +256,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 .intro .row,.over .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 
 @media (min-width:721px){.s3d-round{top:24px}#iglu .hint{white-space:nowrap;justify-self:center}}
+/* Handy: neben Herzen und Musikknopf ist kein Platz für den Spieltitel; Vorlesehilfen lesen ihn weiter */
+@media (max-width:520px){#play .bar h2:has(+ .stat:not(:empty)){font-size:0}}
 @media (max-width:720px){
   .tiles{grid-template-columns:1fr;gap:16px}
   .tile{flex-direction:row;align-items:stretch}
