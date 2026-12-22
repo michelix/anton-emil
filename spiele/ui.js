@@ -647,7 +647,7 @@
   const LABEL = new Proxy({}, { get: (_, id) => NAME[thing(id)] });
   const PAW = '<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="#56a82e" stroke="#1f5a2c" stroke-width="2"><ellipse cx="30" cy="40" rx="14" ry="12"/><ellipse cx="13" cy="25" rx="6" ry="7.5"/><ellipse cx="23" cy="14" rx="6" ry="7.5"/><ellipse cx="37" cy="14" rx="6" ry="7.5"/><ellipse cx="47" cy="25" rx="6" ry="7.5"/></g></svg>';
   const cardsEl = $('#cards'), memSay = $('#memSay'), levelup = $('#levelup');
-  const SLIP = ['Die kanntest du schon!', 'Hoppla, die war schon offen!', 'Oh, die hast du schon gesehen!'];
+  const SLIP = ['Die kanntest du schon!', 'Hoppla, die war schon öfter offen!', 'Oh, die hast du schon zweimal gesehen!'];
   let mem = null, cardEls = [], lives = 0, lostAt = -1;
   // Finale: je gefundenem Paar hüpft ein Bild in den Rucksack; danach geht es mit fn weiter
   function packen(fn) {
@@ -679,7 +679,7 @@
     memLevel(quest ? quest.runde : 1);
   }
   function memLevel(level) {
-    mem = Memory.newGame(Math.random, level);
+    mem = Memory.newGame(Math.random, level, quest ? quest.hilfe : 0);
     cardsEl.textContent = '';
     cardsEl.classList.toggle('many', Memory.pairs(level) > 10);
     cardEls = mem.cards.map((c, i) => {
@@ -690,10 +690,17 @@
       cardsEl.append(b);
       return b;
     });
-    memSay.textContent = quest ? 'Finde alle Paare!' : level === 1 ? 'Level 1: Finde alle Paare!' : `Level ${level}: ${mem.cards.length} Karten!`;
+    memSay.textContent = mem.hilfe ? `Flocke hat schon ${mem.hilfe} Paare gefunden. Schau gut hin!` : 'Schau gut hin! Gleich drehen sich die Karten um.';
     lostAt = -1;
+    Memory.peek(mem);
     layoutCards();
     renderCards();
+    const m = mem;
+    later(() => {
+      if (mem !== m) return;
+      Memory.cover(mem); renderCards(); tone(76, 0, .2, .1);
+      memSay.textContent = quest ? 'Finde alle Paare!' : level === 1 ? 'Level 1: Finde alle Paare!' : `Level ${level}: ${mem.cards.length} Karten!`;
+    }, Memory.peekMs(level));
   }
   // Spalten und Kartengröße so wählen, dass alles ohne Scrollen auf den Bildschirm passt
   function layoutCards() {
@@ -738,9 +745,12 @@
     lostAt = -1;
     if (r === 'first') { tone(88, 0, .15, .08); renderCards(); return; }
     if (r === 'match') {
+      const herz = Memory.heartBack(mem) && lives < Memory.MAX_LIVES;
+      if (herz) lives++;
       renderCards();
       chime([76, 81, 88], .07, .14);
       if (Memory.won(mem)) later(levelDone, 600);
+      else if (herz) memSay.textContent = 'Drei Paare hintereinander: ein Herz zurück! ♥';
       else {
         const t = thing(mem.cards[i].id);
         memSay.textContent = t === 'rucksack' ? 'Der Rucksack ist da! Kein Koffer!' : `${NAME[t]} ${t === 'socken' || t === 'handschuhe' ? 'kommen' : 'kommt'} in den Rucksack!`;
@@ -766,7 +776,7 @@
   }
   function levelDone() {
     if (!running || current !== 'memory') return;
-    packen(quest ? () => questEnd(true, { herzen: lives, zuege: mem.moves, paare: Memory.pairs(mem.level) }) : levelNext);
+    packen(quest ? () => questEnd(true, { herzen: lives, nochmal: mem.hilfe > 0, zuege: mem.moves, paare: Memory.pairs(mem.level) - mem.hilfe }) : levelNext);
   }
   function levelNext() {
     freiRunde({ herzen: lives, zuege: mem.moves, paare: Memory.pairs(mem.level) });
@@ -797,7 +807,6 @@
     store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation,
     get player() { return player; },
     get station() { return quest; },
-    wiederholen() { const q = quest; playStation(q); },
     verlassen() { home(); }
   };
   renderHome();

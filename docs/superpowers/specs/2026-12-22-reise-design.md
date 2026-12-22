@@ -5,6 +5,7 @@ Wunsch von Michl (22.12.): eine übergeordnete Geschichte mit einem Ziel wie bei
 - **Karte:** 9 Stationen in 3 Kapiteln, jeweils Memory, Iglu, Schneeball-Duell (`Reise.STATIONEN`). Quer für den Computer, hoch fürs Handy. Die nächste Station öffnet sich erst, wenn die davor geschafft ist; geschaffte lassen sich wiederholen.
 - **Geschichte:** kurze Comic-Szenen am Anfang und nach Station 3, 6 und 9 (`Reise.SZENEN`). Der Grinch entwischt zweimal, am Gipfel muss er niesen und wird gefangen. Das Christkind bringt die Geschenke zurück.
 - **Stationen** nutzen je eine Runde der vorhandenen Spiele. Wer verliert, wiederholt nur diese Station.
+- **Memory leichter** (Wunsch 22.12.): Am Anfang jedes Levels liegen alle Karten kurz offen. Ein Herz kostet erst eine Karte, die schon zweimal offen war. Drei Paare hintereinander bringen ein Herz zurück. Wer eine Memory-Station verliert, bekommt beim nächsten Versuch zwei Paare geschenkt (dann höchstens 2 Sterne), nach jedem weiteren Mal zwei mehr, bis zur Hälfte.
 - **Belohnung:** bis zu 3 Sterne nach übrigen Herzen, ein Geschenk je Station, Punkte zählen zur Rekordmarke hoch. Der große Jubel kommt nur bei einem neuen Rekord oder drei Sternen beim ersten Mal. Keine Zufallsbelohnungen, keine täglichen Serien.
 - **Speicher:** `spiele:reise:<kind>` im Browser, für Anton und Emil getrennt. Freies Spielen und alte Rekorde bleiben unberührt.
 - **Musik:** die Kartenmusik läuft nur auf der Karte, jedes Spiel hat ein eigenes Stück (Reise und freies Spiel). Der Stumm-Knopf im Duell schaltet auch die Musik stumm.
