@@ -202,6 +202,7 @@
     S.verlassen();
     if (!neu) return;
     if (nr === 9) musik('sieg');
+    await freigeschaltet(nr);
     await szenen(nr);
     if (nr === 9) { sieg(); return; }
     if (sec.hidden) return;
@@ -214,6 +215,15 @@
     if (sec.hidden) return;
     zeigtBis = nr + 1; karte();
     const b = map.querySelector(`[data-nr="${nr + 1}"]`); if (b) b.focus({ preventScroll: true });
+  }
+  function freigeschaltet(nr) {
+    const g = R.STATIONEN[nr - 1].spiel;
+    if (R.oeffnetNach(g) !== nr || S.hatRekord(g)) return Promise.resolve();
+    return new Promise(ok => {
+      const h = el('h2', '', 'Neues Spiel freigeschaltet!'); h.id = 'rdlgH';
+      fenster('rfrei', bild(BILD[g], 'rrund'), h, el('p', 'big', S.TITLES[g]), el('p', '', 'Das kannst du jetzt in Flockes Spielecke spielen, so oft du willst.'), reihe(button('Weiter', false, () => { zu(); ok(); })));
+      funkeln(box); S.chime([67, 72, 76, 79, 84], .08, .15);
+    });
   }
   function sieg() {
     const h = el('h2', '', `${S.NAMES[S.player]}, du hast den Grinch gefangen!`); h.id = 'rdlgH';

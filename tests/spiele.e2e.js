@@ -29,6 +29,13 @@ async function until(page, fn, arg, ms = 8000) {
 const freiEnde = page => until(page, () => document.querySelector('#rbox.rende .rinfo > *'), null, 40000);
 const knopf = (page, text) => page.locator('#rbox .btn', { hasText: text }).click();
 
+// Die Spiele öffnen sich sonst erst auf der Reise
+async function seite(browser, viewport) {
+  const page = await browser.newPage({ viewport });
+  await page.addInitScript(() => { for (const k of ['anton', 'emil']) if (!localStorage.getItem('spiele:reise:' + k)) localStorage.setItem('spiele:reise:' + k, '{"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1}},"szenen":[0,3]}'); });
+  return page;
+}
+
 async function schnee3d(page, viewport, label) {
   const L = `${label} 3D`;
   const phase = (p, ms = 15000) => until(page, x => Schnee3D._state && Schnee3D._state.phase === x, p, ms);
@@ -271,7 +278,7 @@ async function schnee3d(page, viewport, label) {
 // 3D-Modul lädt langsam: Hinweis, Pause greift auch dann; kaputtes Modul → sofort 2D
 // Hängende .glb-Downloads (> 4 s): 3D startet trotzdem, mit Code-Figuren (nicht 2D)
 async function slowModels(browser, viewport, label) {
-  const page = await browser.newPage({ viewport });
+  const page = await seite(browser, viewport);
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/models/*.glb', async route => { await sleep(9000); try { await route.continue(); } catch (_) {} });
@@ -288,7 +295,7 @@ async function slowModels(browser, viewport, label) {
 }
 
 async function slowModule(browser, viewport, label) {
-  let page = await browser.newPage({ viewport });
+  let page = await seite(browser, viewport);
   await page.route('**/spiele/schnee3d.js', async route => { await sleep(2500); await route.continue(); });
   await page.goto(URL, { waitUntil: 'commit' });   // Modul-Skripte halten „load“ auf
   await page.waitForFunction(() => document.readyState !== 'loading');   // ui.js ist gelaufen, 3D-Modul noch nicht
@@ -311,7 +318,7 @@ async function slowModule(browser, viewport, label) {
   check(await page.evaluate(() => Schnee3D._loops) === 1, `${label}: nach Weiter läuft es`);
   await page.close();
 
-  page = await browser.newPage({ viewport });
+  page = await seite(browser, viewport);
   await page.route('**/spiele/schnee3d.js', route => route.fulfill({ contentType: 'text/javascript', body: "throw new Error('kaputt'); export {};" }));
   await page.goto(URL);
   await page.click('button[data-player="anton"]');
@@ -325,7 +332,7 @@ async function slowModule(browser, viewport, label) {
 
 // Ohne WebGL: die bisherige 2D-Schneeballschlacht
 async function fallback(browser, viewport, label) {
-  const page = await browser.newPage({ viewport });
+  const page = await seite(browser, viewport);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
@@ -361,7 +368,7 @@ async function fallback(browser, viewport, label) {
 }
 
 async function run(browser, viewport, label) {
-  const page = await browser.newPage({ viewport });
+  const page = await seite(browser, viewport);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
