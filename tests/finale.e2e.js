@@ -34,7 +34,9 @@ async function lauf(b, name, spiel, opt) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(10000);
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const shot = n => p.screenshot({ path: `${SHOTS}/finale-${spiel}-${name}-${n}.png` });
-  await p.goto(URL); await p.click('[data-player=anton]');
+  await p.goto(URL);
+  await p.evaluate(() => localStorage.setItem('spiele:reise:anton', '{"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1}},"szenen":[0,3]}'));   // Spiele offen
+  await p.click('[data-player=anton]');
   await p.evaluate(s => localStorage.setItem(`spiele:${s}-punkte:anton`, 500), spiel);
   await p.click(`[data-game=${spiel}]`);
   await p.waitForFunction(s => s !== 'schneeball' || !document.querySelector('#goVersus').hidden, spiel, { timeout: 20000 });

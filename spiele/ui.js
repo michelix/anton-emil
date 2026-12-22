@@ -64,16 +64,14 @@
     bubble.textContent = text;
     bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
   }
-  // Wer ein Spiel schon vor der Reise gespielt hat, behält es offen
-  const hatRekord = g => [g, REC[g], g + '-punkte'].some(k => Core.getBest(store, k, player) !== null);
-  const gesperrt = g => !!player && !hatRekord(g) && !Reise.frei(Reise.laden(store, player), g);
+  // Nur die Reise öffnet die Spiele, alte Rekorde nicht. Ohne gewählten Spieler ist alles zu
+  const gesperrt = g => !player || !Reise.frei(Reise.laden(store, player), g);
   function renderHome() {
     document.dispatchEvent(new Event('spielecke:start'));   // die Reise-Kachel zieht nach
     document.querySelectorAll('[data-player]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.player === player)));
     document.querySelectorAll('[data-game]').forEach(t => {
       const g = t.dataset.game, rec = t.querySelector('.rec');
       const zu = gesperrt(g); t.classList.toggle('zu', zu);
-      if (!player) { rec.textContent = ''; return; }
       if (zu) { rec.textContent = `Öffnet nach Station ${Reise.oeffnetNach(g)}`; return; }
       const best = Core.getBest(store, REC[g] || g, player), pkt = Core.getBest(store, g + '-punkte', player);
       rec.textContent = pkt !== null ? `Rekord: ${pkt.toLocaleString('de-DE')} Punkte` : best === null ? 'Noch kein Rekord' : `Rekord: ${fmt[REC[g] || g](best)}`;
@@ -816,7 +814,7 @@
 
   // Schnittstelle für die Reise (spiele/reise.js)
   window.Spielecke = {
-    store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation, hatRekord, TITLES,
+    store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation, TITLES,
     get player() { return player; },
     get station() { return quest; },
     verlassen() { home(); }
