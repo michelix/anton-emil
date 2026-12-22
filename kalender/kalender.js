@@ -68,7 +68,7 @@
   $('#bau').innerHTML = `<svg viewBox="-20 -30 ${W + 40} ${H + 50}" role="img" aria-label="Iglu"><defs><radialGradient id="tl" cy=".9"><stop stop-color="#ffd27a"/><stop offset=".7" stop-color="#ff9d3b"/><stop offset="1" stop-color="#b9561a"/></radialGradient><clipPath id="tc"><path d="M${x - 58} ${H + 8}V${H - 58}A58 58 0 0 1 ${x + 58} ${H - 58}V${H + 8}z"/></clipPath></defs>
     <polygon class="kuppel" points="${kuppel()}"/><g id="steine">${steinFormen().map((p, k) => `<polygon class="stein leer" points="${p}" data-k="${k}"/>`).join('')}</g>
     <path d="M${x - 74} ${H + 8}V${H - 60}A74 74 0 0 1 ${x + 74} ${H - 60}V${H + 8}z" fill="#0b2142" stroke="#8fb6dd" stroke-width="7"/><path class="tuerlicht" d="M${x - 58} ${H + 8}V${H - 58}A58 58 0 0 1 ${x + 58} ${H - 58}V${H + 8}z" fill="url(#tl)"/>
-    <g class="gucker" clip-path="url(#tc)"><clipPath id="ga"><circle cx="${x - 26}" cy="${H - 38}" r="27"/></clipPath><clipPath id="ge"><circle cx="${x + 27}" cy="${H - 30}" r="27"/></clipPath><image href="img/anton-gesicht.jpg" x="${x - 53}" y="${H - 65}" width="54" height="54" clip-path="url(#ga)"/><image href="img/emil-gesicht.jpg" x="${x}" y="${H - 57}" width="54" height="54" clip-path="url(#ge)"/></g></svg>`;
+    <g class="gucker" clip-path="url(#tc)"><image href="img/iglu-innen.jpg" x="${x - 95}" y="${H - 132}" width="176" height="158"/></g></svg>`;
   $('#sterne').innerHTML = Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * .618 % 1) * 1000 | 0}" cy="${(i * .377 % 1) * 380 | 0}" r="${1 + i % 3 * .6}"/>`).join('');
   const fertig = () => stand.includes(K.ZIEL);
   function iglu(neu = -1) {
@@ -78,11 +78,27 @@
       s.setAttribute('class', 'stein ' + (da ? 'da' : 'leer') + (k === n && heute >= 0 ? ' naechster' : '') + (da && k >= neu && neu >= 0 ? ' neu' : ''));
       s.style.fill = da && !fertig() ? FARBE[k * 7 % 3] : ''; s.style.animationDelay = da && neu >= 0 ? Math.min(1.6, (k - neu) * .06) + 's' : '';
     });
-    $('#szene').classList.toggle('fertig', fertig());
+    $('#szene').classList.toggle('fertig', fertig()); $('#wechsel').hidden = !fertig();
     const r = K.ZIEL - heute;
     $('#noch').innerHTML = r > 1 ? `Noch <b>${r}</b> Tage bis zur Iglu-Nacht` : r === 1 ? '<b>Morgen</b> ist die Iglu-Nacht!' : r === 0 ? '<b>Heute</b> ist die Iglu-Nacht!' : 'Das war <b>eure</b> Iglu-Nacht!';
   }
   function sag(t) { $('#blase').textContent = t; }
+
+  /* ---------- Finale: Das Licht geht an, dann fährt die Kamera durch die Tür ins Iglu ---------- */
+  const szene = $('#szene'), titel = [$('.kopf h1').textContent, $('.kopf p').textContent];
+  let fahrt = [];
+  function drinnen(ja) {
+    fahrt.forEach(clearTimeout); fahrt = []; szene.classList.remove('fahrt'); $('#bau').style.transform = '';
+    szene.classList.toggle('drin', ja); $('#wechsel').textContent = ja ? 'Von außen ansehen' : 'Ins Iglu schauen';
+    [$('.kopf h1').textContent, $('.kopf p').textContent] = ja ? ['Euer Iglu ist fertig!', heute === K.ZIEL ? 'Willkommen zu eurer Iglu-Nacht!' : 'Hier habt ihr geschlafen.'] : titel;
+    if (ja) sag(heute === K.ZIEL ? 'Heute Nacht schlaft ihr hier!' : 'Das war eine tolle Nacht mit euch!'); else gruss();
+  }
+  function kamera() {
+    const b = $('#bau'), t = $('.tuerlicht').getBoundingClientRect(), r = b.getBoundingClientRect(), z = szene.getBoundingClientRect(), cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+    b.style.transformOrigin = `${cx - r.left}px ${cy - r.top}px`; szene.classList.add('fahrt');
+    b.style.transform = `translate(${z.left + z.width / 2 - cx}px,${z.top + z.height / 2 - cy}px) scale(${Math.max(z.width / t.width, z.height / t.height) * .9})`;
+  }
+  $('#wechsel').addEventListener('click', () => drinnen(!szene.classList.contains('drin')));
   function gruss() {
     const n = K.steine(stand);
     sag(fertig() ? 'Unser Iglu ist fertig! Kommt ihr rein?' : heute < 0 ? 'Ich hab schon mal alles aufgezeichnet!' : !n ? 'Hilfst du mir mit dem ersten Stein?' : n === K.STEINE ? 'Alle Steine sitzen! Jetzt fehlt nur noch das Licht.' : `Schon ${n} ${n === 1 ? 'Stein' : 'Steine'}! Hilfst du mir mit dem nächsten?`);
@@ -139,7 +155,7 @@
   }
   function setzen() {
     const vorher = K.steine(stand); stand = K.setzen(stand, tag, heute); K.sichern(store, KEY, stand);
-    const f = $('#flocke'); iglu(vorher); kalender(); karte(); hin('#szene');
+    const f = $('#flocke'); if (tag !== K.ZIEL && szene.classList.contains('drin')) drinnen(false); iglu(vorher); kalender(); karte(); hin('#szene');
     f.classList.remove('hopp'); void f.offsetWidth; f.classList.add('hopp');
     if (tag === K.ZIEL) { finale(); return; }
     ton([60], 0, .001); setTimeout(() => ton([48, 72, 76, 79], .07), ruhig ? 0 : 620);
@@ -148,7 +164,9 @@
     funkeln(12);
   }
   function finale() {
-    sag('Unser Iglu ist fertig! Bis heute Nacht!'); funkeln(46);
+    drinnen(false); sag('Unser Iglu ist fertig! Kommt, wir schauen rein!'); funkeln(46);
+    if (!ruhig) fahrt.push(setTimeout(kamera, 3400));
+    fahrt.push(setTimeout(() => { szene.classList.add('drin'); fahrt.push(setTimeout(() => { drinnen(true); funkeln(24); }, ruhig ? 0 : 900)); }, ruhig ? 3000 : 5500));
     musik('finale'); ton([72, 76, 79, 84, 88, 91], .1);
   }
   function funkeln(n) {
@@ -159,7 +177,7 @@
       e.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: `translate(${Math.cos(a) * w}px,${Math.sin(a) * w}px) scale(1.1) rotate(160deg)`, opacity: 0 }], { duration: 1300, delay: 650 + i % 5 * 90, easing: 'ease-out', fill: 'backwards' }).onfinish = () => e.remove();
     }
   }
-  function alles() { iglu(); kalender(); karte(); gruss(); }
+  function alles() { iglu(); kalender(); karte(); drinnen(fertig()); }
 
   if (probe) {
     const r = $('#probeRegler'); $('#probe').hidden = false; r.value = heute;
