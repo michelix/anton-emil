@@ -6,7 +6,7 @@
   // Datei und Lautstärke; ein einziges Audio-Element, weil iOS jedes neue erst nach einer Berührung spielen lässt
   const STUECKE = {
     start: ['musik/spielecke-sugar-plum-fairies.mp3', .45],
-    karte: ['musik/reise-karte.mp3', .4],
+    karte: ['musik/schloss-snow-queen.mp3', .6],
     memory: ['musik/memory-winter-chimes.mp3', .3],
     iglu: ['musik/iglu-the-builder.mp3', .3],
     schneeball: ['musik/schneeball-scheming-weasel.mp3', .35],
