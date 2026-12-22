@@ -10,8 +10,8 @@ async function lauf(b, name, opt) {
   await p.goto(BASE + 'geheimnis.html'); check(await p.locator('#start').isVisible(), `${name}: erstes Mal mit Startbildschirm`);
   await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(2600); await shot('1-eis');
   check(await p.locator('#eis').isVisible() && !(await titel()) && !(await offen()), `${name}: Eisfenster verdeckt alles`);
-  await p.mouse.move(0, H * .3); await p.mouse.down();
-  for (let r = 0; r < 9 && !(await p.locator('#eis.weg').count()); r++) { await p.mouse.move(r % 2 ? 0 : W, H * (.1 + r * .1), { steps: 8 }); if (r === 3) await shot('2-wischen'); }
+  await p.mouse.move(1, H * .03); await p.mouse.down();
+  for (let r = 0; r < 14 && !(await p.locator('#eis.weg').count()); r++) { const y = H * (.03 + r * .072); await p.mouse.move(r % 2 ? W - 1 : 1, y, { steps: 2 }); await p.mouse.move(r % 2 ? 1 : W - 1, y, { steps: 8 }); if (r === 8) { await shot('2-wischen'); check(!(await p.locator('#eis.weg').count()), `${name}: gut halb frei reicht noch nicht`); } }
   await p.mouse.up(); await p.waitForSelector('.hero.show'); await p.waitForTimeout(2600); await shot('3-offen');
   check(await offen() === '1' && !(await p.locator('#eis').isVisible()), `${name}: nach dem Wischen ist alles frei und gemerkt`);
   await p.mouse.wheel(0, 500); await p.waitForTimeout(400); check(opt.isMobile || await p.evaluate(() => scrollY > 100), `${name}: Seite lässt sich wieder scrollen`);
@@ -19,7 +19,7 @@ async function lauf(b, name, opt) {
   await p.click('#btnSound'); check(await p.locator('#btnSound').getAttribute('aria-pressed') === 'true', `${name}: erster Tipp startet die Musik`);
   await p.click('#btnSound'); check(await p.locator('#btnSound').getAttribute('aria-pressed') === 'false', `${name}: zweiter Tipp schaltet sie aus`);
   await p.locator('#nochmal').click(); await p.waitForSelector('#start', { state: 'visible' }); check(!(await offen()), `${name}: noch einmal lüften geht`);
-  await p.locator('#go').dispatchEvent('click'); const t = Date.now(); await p.waitForSelector('.hero.show', { timeout: 25000 }); check(true, `${name}: ohne Wischen öffnet Flocke nach ${Math.round((Date.now() - t) / 1000)} s`);
+  await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(17000); check(await p.locator('#eis').isVisible() && !(await titel()) && /Wischt überall/.test(await p.locator('.bubble').innerText()), `${name}: ohne Wischen bleibt es zu, Flocke erinnert`);
   check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
 }
 /* Wie am echten Handy: Finger statt Maus, „Bewegung reduzieren“ an, Adressleiste fährt mittendrin ein */
@@ -30,9 +30,9 @@ async function finger(b, name, reducedMotion) {
   check(await p.locator('#eis').isVisible() && !(await p.locator('.hero.show').count()), `${name}: Eisfenster ist da`);
   const cdp = await ctx.newCDPSession(p), tipp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const zug = async y => { await tipp('touchStart', 10, y); for (let i = 1; i <= 10; i++) { await tipp('touchMove', 10 + i * 37, y); await p.waitForTimeout(20); } await tipp('touchEnd'); };
-  const vor = await frei(); await zug(H * .2); await p.waitForTimeout(100); const nach = await frei(); check(nach > vor + .04, `${name}: Finger wischt Eis weg (${vor.toFixed(2)} auf ${nach.toFixed(2)})`);
+  const vor = await frei(); check(vor === 0, `${name}: anfangs ganz zugefroren`); await zug(H * .2); await p.waitForTimeout(100); const nach = await frei(); check(nach > vor + .04, `${name}: Finger wischt Eis weg (${vor.toFixed(2)} auf ${nach.toFixed(2)})`);
   await p.setViewportSize({ width: W, height: H + 56 }); await p.waitForTimeout(200); check(await frei() > nach - .02, `${name}: Adressleiste friert nichts wieder zu`);
-  for (let r = 0; r < 9 && !(await p.locator('#eis.weg').count()); r++) await zug(H * (.1 + r * .1));
+  for (let r = 0; r < 15 && !(await p.locator('#eis.weg').count()); r++) await zug(H * (.03 + r * .072));
   await p.waitForSelector('.hero.show'); check(await p.evaluate(() => localStorage.getItem('geheimnis:offen')) === '1', `${name}: danach offen und gemerkt`); await ctx.close();
 }
 (async () => {

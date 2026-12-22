@@ -374,14 +374,15 @@ bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-
 /* ---------- Ablauf ---------- */
 const hero = document.getElementById('hero');
 const lines = [
-  'Das Fenster ist zugefroren! Wischt mit dem Finger das Eis weg!',
+  'Das Fenster ist zugefroren! Wischt mit dem Finger das ganze Eis weg!',
   'Überraschung! Im Februar schlaft ihr zwei eine Nacht in einem echten Iglu!',
   'Scrollt nach unten, da gibt es noch mehr zu entdecken.'
 ];
 /* Zugefrorenes Fenster: Die Kinder wischen das Eis mit dem Finger weg.
-   Wischt niemand, hilft Flocke nach ein paar Sekunden. Ist gut die Hälfte frei, taut der Rest. */
+   Es ist anfangs ganz zu. Erst wenn fast alles frei ist (FREI), taut der Rest. */
+const FREI = .88, erinnern = ['Wischt überall mit dem Finger, bis das ganze Eis weg ist!', 'Da ist noch Eis! Wischt auch in den Ecken!'];
 function eisFenster(fertig){
-  const c = document.getElementById('eis'), x = c.getContext('2d'); let W, H, frei, zellen, letzter = null, zuletzt = performance.now(), hilfe = 0, vorher = 0, klang = 0, ende = false;
+  const c = document.getElementById('eis'), x = c.getContext('2d'); let W, H, frei, zellen, letzter = null, zuletzt = performance.now(), klang = 0, ende = false;
   const GX = 24, GY = 18;
   function farn(px, py, w, l, tiefe){
     if(l < 7 || !tiefe) return;
@@ -408,11 +409,11 @@ function eisFenster(fertig){
     for(let i=1;i<=s;i++){
       const u = v[0]+(a-v[0])*i/s, o = v[1]+(b-v[1])*i/s, g = x.createRadialGradient(u,o,q*.45,u,o,q);
       g.addColorStop(0,'#000'); g.addColorStop(1,'#0000'); x.fillStyle = g; x.beginPath(); x.arc(u,o,q,0,7); x.fill();
-      for(let gy=0;gy<GY;gy++) for(let gx=0;gx<GX;gx++) if(Math.hypot((gx+.5)*W/GX-u,(gy+.5)*H/GY-o) < q*.8) frei.add(gy*GX+gx);
+      for(let gy=0;gy<GY;gy++) for(let gx=0;gx<GX;gx++) if(Math.hypot((gx+.5)*W/GX-u,(gy+.5)*H/GY-o) < q*.9) frei.add(gy*GX+gx);
     }
     letzter = [a,b];
     const stufe = Math.floor(frei.size/zellen*16); if(stufe > klang && ac && music){ klang = stufe; tone([72,74,76,79,81,84,86,88,91,93,96][Math.min(10,stufe)], ac.currentTime, .9, .1); }
-    if(frei.size/zellen > .55) schluss();
+    if(frei.size/zellen > FREI) schluss();
   }
   function schluss(){ if(ende) return; ende = true; c.classList.add('weg'); document.documentElement.classList.remove('eisig'); setTimeout(()=>{ c.hidden = true; }, 1900); removeEventListener('resize', neu); fertig(); }
   // Fährt am Handy die Adressleiste ein oder aus, ändert sich nur die Höhe: Das Freigewischte bleibt dann stehen
@@ -423,26 +424,16 @@ function eisFenster(fertig){
   c.addEventListener('pointermove', e=>{ if(ende || (e.pointerType !== 'mouse' && !e.isPrimary)) return; zuletzt = performance.now(); wisch(...ort(e), finger()); });
   addEventListener('resize', neu);
   c.hidden = false; document.documentElement.classList.add('eisig'); scrollTo(0,0); malen();
-  // Guckloch auf das leuchtende Iglu, damit man sieht, dass dahinter etwas ist
-  setTimeout(()=>{ if(!ende){ for(let i=0;i<=8;i++) wisch(W*.6+Math.cos(i*.8)*18, H*.6+Math.sin(i*.8)*18, finger()); letzter = null; } }, 1100);
-  // Flocke hilft: langsam im Zickzack von oben nach unten
-  (function lauf(t){
-    if(ende) return;
-    if(performance.now()-zuletzt > 5000){
-      if(!hilfe){ letzter = null; say('Wartet, ich helfe euch!'); }
-      hilfe = Math.min(1, hilfe + Math.min(60, t-vorher)/7000);
-      const z = hilfe*6, reihe = Math.min(5, Math.floor(z)), k = z-reihe; wisch(W*(reihe%2 ? 1-k : k), H*(.1+reihe*.16+k*.04), Math.max(70, Math.min(W,H)*.15));
-      if(hilfe >= 1) schluss();
-    }
-    vorher = t; requestAnimationFrame(lauf);
-  })(performance.now());
+  // Wischt länger niemand, erinnert Flocke daran. Öffnen können das Fenster nur die Kinder.
+  const uhr = setInterval(()=>{ if(ende) return clearInterval(uhr);
+    if(performance.now()-zuletzt > 12000){ zuletzt = performance.now(); say(erinnern[frei.size/zellen > .3 ? 1 : 0]); } }, 1000);
 }
 const merken = v => { try{ v ? localStorage.setItem('geheimnis:offen','1') : localStorage.removeItem('geheimnis:offen'); }catch(_){} };
 const allesDa = () => { document.body.classList.add('reveal'); hero.classList.add('built','lit','show'); };
 document.getElementById('go').addEventListener('click',()=>{
   startMusic();
   document.getElementById('start').classList.add('gone');
-  const jubel = ()=>{ merken(true); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 8000); };
+  const jubel = ()=>{ merken(true); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 15000); };
   // Auch bei „Bewegung reduzieren“ (am Handy oft durch den Energiesparmodus an): Das Wischen gehört zum Lüften dazu
   eisFenster(()=>setTimeout(jubel, 1200));
   document.body.classList.add('reveal'); hero.classList.add('built');
