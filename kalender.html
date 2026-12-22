@@ -22,7 +22,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(420px,1fr);min-h
 .himmel{position:absolute;inset:0;width:100%;height:100%}
 .licht{opacity:.75;transition:opacity 2s;animation:licht 9s ease-in-out infinite alternate}
 @keyframes licht{to{transform:translate(-30px,12px)}}
-.kopf{position:absolute;z-index:3;left:clamp(18px,3vw,40px);right:18px;top:clamp(14px,3vh,30px)}
+.kopf{position:absolute;z-index:3;left:clamp(18px,3vw,40px);right:68px;top:clamp(14px,3vh,30px)}
 .kopf a{display:inline-flex;align-items:center;min-height:44px;color:var(--ice);font-weight:800}
 h1{font-size:clamp(30px,4.2vw,56px);font-weight:800;color:var(--gold);text-shadow:0 3px 0 #0b2142}
 .kopf p{font-size:clamp(17px,1.7vw,22px);margin-top:6px;max-width:24em}
@@ -46,6 +46,8 @@ h1{font-size:clamp(30px,4.2vw,56px);font-weight:800;color:var(--gold);text-shado
 .blase{position:absolute;z-index:3;right:3%;bottom:calc(5% + min(38%,36vw));max-width:min(270px,44%);background:#fff;color:#13243d;border-radius:20px;padding:10px 16px;font:23px/1.12 "Gochi Hand",cursive;box-shadow:0 8px 20px #0005}
 .noch{position:absolute;z-index:3;left:clamp(14px,3vw,40px);bottom:2.4%;background:#0b2142ee;border-radius:16px;padding:6px 20px;font-size:20px}
 .noch b{color:var(--gold);font-weight:800;font-size:28px}
+.musik{position:absolute;z-index:5;top:12px;right:12px;width:48px;height:48px;padding:0;border-radius:50%;border:2px solid #ffffff55;background:#071428cc;color:var(--snow);display:grid;place-items:center}
+.musik svg{width:24px;height:24px}.musik path.x{display:none}.musik[aria-pressed=false]{opacity:.7}.musik[aria-pressed=false] path.x{display:inline}
 .stern{position:absolute;z-index:4;color:var(--gold);pointer-events:none}
 /* ---------- Karte und Kalender ---------- */
 .rechts{padding:22px clamp(14px,2vw,30px) 40px;display:flex;flex-direction:column;gap:20px}
@@ -113,6 +115,7 @@ h1{font-size:clamp(30px,4.2vw,56px);font-weight:800;color:var(--gold);text-shado
       <path d="M0 560L110 430 260 590 430 570 610 600 850 390 1000 560V800H0z" fill="#24548c"/><path d="M110 430L152 475 118 484 92 468 74 473zM850 390L896 442 856 452 826 432 800 434z" fill="#dcebfa"/>
       <path d="M0 690Q260 630 520 675T1000 655V800H0z" fill="#e6f1fc"/><path d="M0 735Q300 690 620 730T1000 715V800H0z" fill="#fff"/>
     </svg>
+    <button type="button" class="musik" id="musik" aria-pressed="true" aria-label="Musik" title="Musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="x" d="M3 3l18 18"/></svg></button>
     <div class="kopf"><a href="geheimnis.html">« Zurück zum Geheimnis</a><h1>Flocke baut euer Iglu</h1><p>Jeden Tag kommt ein Stein dazu. Ist es fertig, geht’s los!</p></div>
     <div class="bau" id="bau"></div>
     <img class="flocke" id="flocke" src="img/flocke-frei.webp" alt="Der kleine Eisbär Flocke">

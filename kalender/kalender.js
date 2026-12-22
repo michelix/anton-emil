@@ -23,6 +23,17 @@
     } catch (_) { /* ohne Ton geht es auch */ }
   }
 
+  /* ---------- Musik: läuft ab dem ersten Tippen, der Knopf merkt sich „aus“ ---------- */
+  const STUECKE = { kalender: ['musik/kalender-teddy-bear-waltz.mp3', .35], finale: ['musik/kalender-finale-dreamy-flashback.mp3', .5] };
+  const bgm = new Audio(STUECKE.kalender[0]), mk = $('#musik'); bgm.loop = true; bgm.volume = STUECKE.kalender[1];
+  let an = store.getItem('kalender:musik') !== 'aus', frei = false, stueck = 'kalender';
+  function spielen() { mk.setAttribute('aria-pressed', String(an)); if (an && frei && !document.hidden) bgm.play().catch(() => {}); else bgm.pause(); }
+  function musik(name) { if (name !== stueck) { stueck = name; bgm.src = STUECKE[name][0]; bgm.volume = STUECKE[name][1]; } spielen(); }
+  mk.addEventListener('click', () => { an = !an; frei = true; try { store.setItem('kalender:musik', an ? 'an' : 'aus'); } catch (_) { /* dann eben nur für jetzt */ } spielen(); });
+  document.addEventListener('click', e => { if (frei || e.target.closest('a')) return; frei = true; if (e.target.closest('#musik') && an) e.stopPropagation(); spielen(); }, true);
+  document.addEventListener('visibilitychange', spielen);
+  spielen();
+
   /* ---------- Iglu: jeder Stein ist ein eigenes Vieleck ---------- */
   const W = 640, H = 380;
   const breit = y => W / 2 * Math.pow(Math.max(0, 1 - Math.pow(y / (H * 1.04), 2.3)), .5);
@@ -138,7 +149,7 @@
   }
   function finale() {
     sag('Unser Iglu ist fertig! Bis heute Nacht!'); funkeln(46);
-    const m = new Audio('musik/reise-sieg.mp3'); m.volume = .6; m.play().catch(() => ton([72, 76, 79, 84, 88, 91], .1));
+    musik('finale'); ton([72, 76, 79, 84, 88, 91], .1);
   }
   function funkeln(n) {
     if (ruhig) return;

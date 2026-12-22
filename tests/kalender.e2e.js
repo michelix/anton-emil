@@ -3,12 +3,16 @@ const { chromium } = require('playwright'); const { spawn } = require('child_pro
 const PORT = 8600 + Math.floor(Math.random() * 90), BASE = `http://127.0.0.1:${PORT}/`, SHOTS = process.env.SHOTS || '/tmp';
 let fehler = 0; const check = (ok, n) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}`); if (!ok) fehler++; };
 async function lauf(b, name, opt) {
-  const ctx = await b.newContext({ timezoneId: 'Europe/Berlin', ...opt }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(8000);
+  const ctx = await b.newContext({ timezoneId: 'Europe/Berlin', ...opt }), p = await ctx.newPage(), errs = [];
+  await p.addInitScript(() => { const A = window.Audio; window.Audio = function (s) { return (window.__bgm = new A(s)); }; });
+  const laeuft = n => p.waitForFunction(n => window.__bgm && !window.__bgm.paused && window.__bgm.src.includes(n), n, { timeout: 5000 }).then(() => true, () => false); p.setDefaultTimeout(8000);
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('response', r => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
   const shot = (n, full) => p.screenshot({ path: `${SHOTS}/kalender-${name}-${n}.png`, fullPage: !!full }), text = s => p.locator(s).innerText();
   const am = async d => { await p.clock.setFixedTime(new Date(d + 'T18:00:00+01:00')); await p.goto(BASE + 'kalender.html'); }, stein = () => p.locator('.stein.da').count();
   await am('2026-12-22'); check(/Geduld/.test(await text('#karte')) && await p.locator('.tag.zu').count() === 53, `${name}: vor Heiligabend ist alles zu`); await shot('vorher');
   await p.click('[data-i="0"]'); check(/2 Tagen/.test(await text('#blase')), `${name}: Flocke vertröstet`);
+  check(await laeuft('teddy-bear'), `${name}: Musik läuft nach dem ersten Tippen`);
+  await p.click('#musik'); check(await p.evaluate(() => window.__bgm.paused), `${name}: Musik aus`); await p.reload(); check(await p.locator('#musik').getAttribute('aria-pressed') === 'false', `${name}: „aus“ bleibt gemerkt`); await p.click('#musik'); check(await laeuft('teddy-bear'), `${name}: Musik wieder an`);
   await am('2026-12-24'); check(await p.locator('.karte .wer img').count() === 2, `${name}: Heiligabend für beide`);
   await p.click('.karte .btn'); check(await stein() === 1 && /Nummer 1/.test(await text('#blase')), `${name}: erster Stein sitzt`);
   await am('2027-01-14'); check(await stein() === 1 && await p.locator('.tag.offen').count() === 21, `${name}: Stand bleibt, verpasste Tage sind offen`);
@@ -18,7 +22,7 @@ async function lauf(b, name, opt) {
   await p.click('[data-i="22"]'); check(await stein() === 3 && /morgen/.test(await text('#blase')), `${name}: morgen bleibt zu`);
   await p.evaluate(() => localStorage.setItem('kalender:iglu', JSON.stringify([...Array(22).keys()]))); await am('2027-01-15'); await shot('mitte', true); await shot('mitte-oben');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: kein Querscrollen`);
-  await am('2027-02-14'); await p.click('.karte .btn'); check(await stein() === 52 && await p.locator('.szene.fertig').count() === 1, `${name}: am Ziel leuchtet das fertige Iglu`); await p.waitForTimeout(4200); await shot('finale');
+  await am('2027-02-14'); await p.click('.karte .btn'); check(await stein() === 52 && await p.locator('.szene.fertig').count() === 1, `${name}: am Ziel leuchtet das fertige Iglu`); check(await laeuft('dreamy-flashback'), `${name}: Finale mit eigener Musik`); await p.waitForTimeout(4200); await shot('finale');
   await am('2027-02-20'); check(await p.locator('.szene.fertig').count() === 1 && await p.locator('.tag.da').count() === 53, `${name}: danach bleibt alles offen`);
   await p.goto(BASE + 'kalender.html?vorschau'); await p.fill('#probeRegler', '40'); await p.click('#probeFuellen'); check(await stein() === 40 && await p.evaluate(() => JSON.parse(localStorage.getItem('kalender:iglu')).length) === 53, `${name}: Vorschau lässt den echten Stand in Ruhe`);
   await p.goto(BASE + 'geheimnis.html'); check(await p.locator('a[href="kalender.html"]').count() === 1, `${name}: Knopf auf der Geheimnis-Seite`);

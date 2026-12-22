@@ -5,12 +5,12 @@
   const KEY = 'spielecke-musik';
   // Datei und Lautstärke; ein einziges Audio-Element, weil iOS jedes neue erst nach einer Berührung spielen lässt
   const STUECKE = {
-    start: ['musik/schlitten-galopp.mp3', .45],
+    start: ['musik/spielecke-sugar-plum-fairies.mp3', .45],
     karte: ['musik/reise-karte.mp3', .4],
-    memory: ['musik/spiel-memory.mp3', .3],
-    iglu: ['musik/spiel-iglu.mp3', .3],
-    schneeball: ['musik/spiel-schneeball.mp3', .35],
-    sieg: ['musik/reise-sieg.mp3', .5]
+    memory: ['musik/memory-winter-chimes.mp3', .3],
+    iglu: ['musik/iglu-the-builder.mp3', .3],
+    schneeball: ['musik/schneeball-scheming-weasel.mp3', .35],
+    sieg: ['musik/sieg-evening-melodrama.mp3', .5]
   };
   const bgm = new Audio(STUECKE.start[0]);
   bgm.loop = true; bgm.volume = STUECKE.start[1]; bgm.preload = 'auto';
