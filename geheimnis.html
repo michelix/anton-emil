@@ -19,6 +19,8 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="art.js"></script>
+<script>/* Schon einmal gelüftet? Dann ohne Startbildschirm, noch vor dem ersten Bild */
+try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classList.add('offen'); }catch(_){}</script>
 </head>
 <body>
 
@@ -30,6 +32,11 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 .ctrl svg{width:24px;height:24px}
 .start{position:fixed;inset:0;overflow:auto;z-index:30;background:radial-gradient(ellipse at 50% 45%,#1d4a7a,#030a16 75%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity 1s}
 .start.gone{opacity:0;pointer-events:none}
+.offen .start{display:none}
+.eisig{overflow:hidden}.hero{-webkit-user-select:none;user-select:none}
+.eis{position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity 1.8s ease-out}
+.eis.weg{opacity:0;pointer-events:none}
+.eisig .flocke,.eisig .bubble{pointer-events:none}
 .start h1{font-size:clamp(38px,9vw,62px);font-weight:800;color:var(--gold);margin-bottom:8px}
 .start p{margin:0 auto 26px;max-width:22em;color:var(--ice);font-size:20px}
 .key{width:110px;display:block;margin:0 auto 10px;animation:spin 4s ease-in-out infinite}
@@ -94,6 +101,7 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
   <div class="bgpic" role="img" aria-label="Anton und Emil liegen lachend im leuchtenden Iglu neben einem Christbaum, unter Sternenhimmel"></div>
   <canvas id="aurora" aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
+  <canvas class="eis" id="eis" aria-hidden="true" hidden></canvas>
   <img id="santa" class="flocke" src="img/flocke-frei.webp" alt="Der kleine Eisbär Flocke mit Weihnachtsmütze">
   <svg class="drift" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 Q150 12 320 30 T640 26 T960 30 T1200 22 V60 H0Z" fill="#f3f8ff"/></svg>
   <a class="down" href="#mehr">Weiter nach unten</a>
@@ -221,6 +229,7 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 <footer class="end">
   <p>Frohe Weihnachten, Anton und Emil!</p>
   <small>Von eurem Christkind, Tante Bärbel und Onkel Michl. Und Flocke freut sich auch schon auf euch.</small>
+  <p><button class="allbtn" id="nochmal" type="button">Das Geheimnis noch einmal lüften</button></p>
 </footer>
 
 <script>
@@ -363,19 +372,85 @@ bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-
 /* ---------- Ablauf ---------- */
 const hero = document.getElementById('hero');
 const lines = [
-  'Schaut mal, was hier gerade entsteht …',
+  'Das Fenster ist zugefroren! Wischt mit dem Finger das Eis weg!',
   'Überraschung! Im Februar schlaft ihr zwei eine Nacht in einem echten Iglu!',
   'Scrollt nach unten, da gibt es noch mehr zu entdecken.'
 ];
+/* Zugefrorenes Fenster: Die Kinder wischen das Eis mit dem Finger weg.
+   Wischt niemand, hilft Flocke nach ein paar Sekunden. Ist gut die Hälfte frei, taut der Rest. */
+function eisFenster(fertig){
+  const c = document.getElementById('eis'), x = c.getContext('2d'); let W, H, frei, zellen, letzter = null, zuletzt = performance.now(), hilfe = 0, vorher = 0, klang = 0, ende = false;
+  const GX = 24, GY = 18;
+  function farn(px, py, w, l, tiefe){
+    if(l < 7 || !tiefe) return;
+    const n = 7; let qx = px, qy = py;
+    x.lineWidth = Math.max(.6, tiefe*.8); x.beginPath(); x.moveTo(px,py);
+    for(let i=1;i<=n;i++){ w += (Math.random()-.5)*.16; qx += Math.cos(w)*l/n; qy += Math.sin(w)*l/n; x.lineTo(qx,qy); }
+    x.stroke();
+    for(let i=1;i<n;i++){ const k = i/n, ax = px+(qx-px)*k, ay = py+(qy-py)*k, m = l*.42*(1-k*.6); farn(ax,ay,w+.95,m,tiefe-1); farn(ax,ay,w-.95,m,tiefe-1); }
+  }
+  function malen(){
+    W = c.clientWidth; H = c.clientHeight; const d = Math.min(1.5, DPR); c.width = W*d; c.height = H*d; x.setTransform(d,0,0,d,0,0);
+    x.globalCompositeOperation = 'source-over';
+    const g = x.createLinearGradient(0,0,W*.4,H); g.addColorStop(0,'#5f93c4'); g.addColorStop(.5,'#8fb9de'); g.addColorStop(1,'#c4def4'); x.fillStyle = g; x.fillRect(0,0,W,H);
+    for(let i=0;i<60;i++){ const a = Math.random()*W, b = Math.random()*H, q = 40+Math.random()*150, f = x.createRadialGradient(a,b,0,a,b,q); f.addColorStop(0,'#ffffff2e'); f.addColorStop(1,'#ffffff00'); x.fillStyle = f; x.fillRect(a-q,b-q,2*q,2*q); }
+    x.strokeStyle = '#ffffff80'; x.lineCap = 'round';
+    const l = Math.max(150, Math.min(W,H)*.42), n = Math.round((W+H)/75);
+    for(let i=0;i<n;i++){ const p = Math.random()*(2*W+2*H); let a,b,w;
+      if(p<W){a=p;b=0;w=1.57}else if(p<2*W){a=p-W;b=H;w=-1.57}else if(p<2*W+H){a=0;b=p-2*W;w=0}else{a=W;b=p-2*W-H;w=3.14}
+      farn(a,b,w+(Math.random()-.5)*1.1,l*(.5+Math.random()*.8),3); }
+    x.globalCompositeOperation = 'destination-out'; frei = new Set(); zellen = GX*GY;
+  }
+  function wisch(a, b, q){
+    const v = letzter || [a,b], s = Math.max(1, Math.ceil(Math.hypot(a-v[0],b-v[1])/(q*.3)));
+    for(let i=1;i<=s;i++){
+      const u = v[0]+(a-v[0])*i/s, o = v[1]+(b-v[1])*i/s, g = x.createRadialGradient(u,o,q*.45,u,o,q);
+      g.addColorStop(0,'#000'); g.addColorStop(1,'#0000'); x.fillStyle = g; x.beginPath(); x.arc(u,o,q,0,7); x.fill();
+      for(let gy=0;gy<GY;gy++) for(let gx=0;gx<GX;gx++) if(Math.hypot((gx+.5)*W/GX-u,(gy+.5)*H/GY-o) < q*.8) frei.add(gy*GX+gx);
+    }
+    letzter = [a,b];
+    const stufe = Math.floor(frei.size/zellen*16); if(stufe > klang && ac && music){ klang = stufe; tone([72,74,76,79,81,84,86,88,91,93,96][Math.min(10,stufe)], ac.currentTime, .9, .1); }
+    if(frei.size/zellen > .55) schluss();
+  }
+  function schluss(){ if(ende) return; ende = true; c.classList.add('weg'); document.documentElement.classList.remove('eisig'); setTimeout(()=>{ c.hidden = true; }, 1900); removeEventListener('resize', neu); fertig(); }
+  const neu = ()=>{ if(!ende){ letzter = null; malen(); } };
+  const finger = ()=>Math.max(48, Math.min(W,H)*.1);
+  const ort = e=>{ const r = c.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+  c.addEventListener('pointerdown', e=>{ if(ende) return; letzter = null; zuletzt = performance.now(); wisch(...ort(e), finger()); });
+  c.addEventListener('pointermove', e=>{ if(ende || (e.pointerType !== 'mouse' && !e.isPrimary)) return; zuletzt = performance.now(); wisch(...ort(e), finger()); });
+  addEventListener('resize', neu);
+  c.hidden = false; document.documentElement.classList.add('eisig'); scrollTo(0,0); malen();
+  // Guckloch auf das leuchtende Iglu, damit man sieht, dass dahinter etwas ist
+  setTimeout(()=>{ if(!ende){ for(let i=0;i<=8;i++) wisch(W*.6+Math.cos(i*.8)*18, H*.6+Math.sin(i*.8)*18, finger()); letzter = null; } }, 1100);
+  // Flocke hilft: langsam im Zickzack von oben nach unten
+  (function lauf(t){
+    if(ende) return;
+    if(performance.now()-zuletzt > 5000){
+      if(!hilfe){ letzter = null; say('Wartet, ich helfe euch!'); }
+      hilfe = Math.min(1, hilfe + Math.min(60, t-vorher)/7000);
+      const z = hilfe*6, reihe = Math.min(5, Math.floor(z)), k = z-reihe; wisch(W*(reihe%2 ? 1-k : k), H*(.1+reihe*.16+k*.04), Math.max(70, Math.min(W,H)*.15));
+      if(hilfe >= 1) schluss();
+    }
+    vorher = t; requestAnimationFrame(lauf);
+  })(performance.now());
+}
+const merken = v => { try{ v ? localStorage.setItem('geheimnis:offen','1') : localStorage.removeItem('geheimnis:offen'); }catch(_){} };
+const allesDa = () => { document.body.classList.add('reveal'); hero.classList.add('built','lit','show'); };
 document.getElementById('go').addEventListener('click',()=>{
   startMusic();
   document.getElementById('start').classList.add('gone');
-  document.body.classList.add('reveal');
-  say(lines[0]);
-  setTimeout(()=>hero.classList.add('built'), 400);
-  setTimeout(()=>{ hero.classList.add('lit','show'); burst(); say(lines[1]); }, still ? 500 : 4300);
-  setTimeout(()=>say(lines[2]), still ? 600 : 10500);
+  const jubel = ()=>{ merken(true); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 8000); };
+  if(still){ jubel(); return; }
+  eisFenster(()=>setTimeout(jubel, 1200));
+  document.body.classList.add('reveal'); hero.classList.add('built');
+  setTimeout(()=>say(lines[0]), 700);
 });
+document.getElementById('nochmal').addEventListener('click',()=>{ merken(false); scrollTo(0,0); location.reload(); });
+if(document.documentElement.classList.contains('offen')){
+  allesDa(); say('Schön, dass ihr wieder da seid!');
+  // Browser erlauben Musik erst nach dem ersten Tippen
+  document.addEventListener('click', e=>{ startMusic(); if(e.target.closest('#btnSound')) e.stopPropagation(); }, {capture:true, once:true});
+}
 document.getElementById('cards').addEventListener('click',e=>{
   const c = e.target.closest('.card'); if(!c) return;
   c.classList.toggle('flip');
