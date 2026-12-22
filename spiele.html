@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fdf3df">
 <title>Flockes Spielecke</title>
-<meta name="claude:search" content="Drei kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Iglu bauen und Pack-Memory, mit Rekorden für jeden Spieler.">
+<meta name="claude:search" content="Drei kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle und Pack-Memory, mit Rekorden für jeden Spieler.">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -132,8 +132,14 @@ h1,h2,h3{line-height:1.05;margin:0}
 @keyframes bob{to{transform:translateY(-8px) rotate(3deg)}}
 
 /* Iglu */
-#iglu canvas{display:block;margin:0 auto;border-radius:22px;border:5px solid var(--gold);touch-action:none;background:#cfe7f7;max-width:100%}
+#iglu{display:grid;grid-template-columns:repeat(4,minmax(0,92px));justify-content:center;gap:8px 10px}
+#iglu canvas{display:block;grid-column:1/-1;justify-self:center;margin:0;border-radius:22px;border:5px solid var(--gold);touch-action:none;background:#cfe7f7;max-width:none}
+.ig-btn{height:62px;border:0;border-radius:18px;background:var(--green);color:#fff;box-shadow:0 5px 0 #0f3517;display:grid;place-items:center;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ig-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0f3517}
+.ig-btn svg{width:32px;height:32px}
 .hint{text-align:center;margin:8px 0 0;font-size:16px}
+#iglu .hint{grid-column:1/-1}
+@media (pointer:coarse){#iglu .hint{display:none}}
 
 /* Memory */
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2vw,16px);max-width:620px;margin:0 auto;perspective:900px}
@@ -173,7 +179,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 .over .new{display:inline-block;background:var(--red);color:#fff;border-radius:12px;padding:0 12px;font-weight:800;transform:rotate(-3deg);margin:4px 0}
 .intro .row,.over .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 
-@media (min-width:721px){.s3d-round{top:24px}}
+@media (min-width:721px){.s3d-round{top:24px}#iglu .hint{white-space:nowrap;justify-self:center}}
 @media (max-width:720px){
   .tiles{grid-template-columns:1fr;gap:16px}
   .tile{flex-direction:row;align-items:stretch}
@@ -208,6 +214,10 @@ h1,h2,h3{line-height:1.05;margin:0}
   .intro p{font-size:24px;margin:0;max-width:none}
   .s3d{height:calc(100vh - 76px);height:calc(100dvh - 76px);min-height:200px}
   #iglu .hint{display:none}
+  #iglu{grid-template-columns:76px auto 76px;grid-template-rows:1fr 1fr;align-items:center;gap:8px 12px}
+  #iglu canvas{grid-column:2;grid-row:1/3}
+  .ig-btn{height:76px}
+  [data-ig=left]{grid-area:2/1}[data-ig=turn]{grid-area:1/1}[data-ig=right]{grid-area:2/3}[data-ig=drop]{grid-area:1/3}
   #memSay{min-height:30px;margin:2px 0 0;font-size:22px}
   .over{padding:8px}
   .over .frame{padding:10px 20px 16px}
@@ -242,7 +252,7 @@ h1,h2,h3{line-height:1.05;margin:0}
     </button>
     <button type="button" class="tile frame" data-game="iglu">
       <img src="img/iglu.jpg" alt="">
-      <span class="txt"><span class="tt">Iglu bauen</span><span class="d">Fang die Schneeblöcke für das Iglu.</span><span class="rec"></span></span>
+      <span class="txt"><span class="tt">Iglu-Baustelle</span><span class="d">Fülle Reihen und bau fünf Iglus.</span><span class="rec"></span></span>
     </button>
     <button type="button" class="tile frame" data-game="memory">
       <img src="img/memory-kachel.jpg" alt="">
@@ -294,8 +304,13 @@ h1,h2,h3{line-height:1.05;margin:0}
   </div>
 
   <div class="stage" id="iglu" hidden>
-    <canvas tabindex="0" aria-label="Spielfeld: Flocke mit Pfeiltasten oder Finger nach links und rechts bewegen"></canvas>
-    <p class="hint">Ziehen, tippen oder Pfeiltasten. Grüne Grinch-Bälle lieber nicht fangen!</p>
+    <canvas tabindex="0" aria-label="Baustelle: Schneebrocken mit den Pfeiltasten schieben, Pfeil nach oben dreht, Leertaste lässt fallen"></canvas>
+    <button type="button" class="ig-btn" data-ig="left" aria-label="Nach links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="ig-btn" data-ig="turn" aria-label="Drehen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1L19.5 9.5M19.5 4v5.5H14"/></svg></button>
+    <button type="button" class="ig-btn" data-ig="right" aria-label="Nach rechts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="ig-btn" data-ig="drop" aria-label="Fallen lassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10l5.5 5.5L17.5 10M5 21h14"/></svg></button>
+    <p class="hint">Pfeiltasten schieben, Pfeil nach oben dreht, Leertaste lässt fallen.</p>
+    <div class="levelup" id="igMsg" aria-live="polite" hidden></div>
   </div>
 
   <div class="stage" id="memory" hidden>
