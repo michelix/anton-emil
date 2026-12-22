@@ -1,4 +1,4 @@
-/* Klick-Test für spiele.html: node tests/spiele.e2e.js (startet eigenen Server) */
+/* Klick-Test für spiele.html: node tests/spiele.e2e.js [handy|desktop|rest] (startet eigenen Server; ohne Angabe alles) */
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -27,229 +27,166 @@ async function until(page, fn, arg, ms = 8000) {
 
 async function schnee3d(page, viewport, label) {
   const L = `${label} 3D`;
+  const phase = (p, ms = 15000) => until(page, x => Schnee3D._state && Schnee3D._state.phase === x, p, ms);
+  const hearts = who => page.locator(`#schnee3d [data-s3d=${who}Hearts] i:not(.gone)`).count();
+  // Stärke, mit der ein Wurf in diesem Winkel das gewünschte Ziel trifft (Mitte des Bereichs)
+  const powerFor = (angle, target) => page.evaluate(([a, z]) => {
+    const G = Schnee3DLogic, ok = [];
+    for (let q = 0; q <= 1; q += 0.01) if (G.simulate(G.KID_HAND, G.kidVelocity(a, q), 'kid').hit === z) ok.push(q);
+    return ok[Math.floor(ok.length / 2)];
+  }, [angle, target]);
+  const shoot = async target => {
+    await phase('winkel');
+    const p = await powerFor(55, target);
+    await page.evaluate(q => { Schnee3D._tap(55); Schnee3D._tap(q); }, p);
+    await phase('nachKind');
+  };
+  const hide = () => page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  const show = () => page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+
   await page.click('button[data-game="schneeball"]');
+  check(/Pfeil/.test(await page.locator('#introText').innerText()), `${L}: Anleitung erklärt den Pfeil`);
   await page.click('#go');
   check(await until(page, () => window.Schnee3D && Schnee3D._state), `${L}: startet`);
   check(await page.locator('#schnee3d canvas').count() === 1 && await page.locator('#schneeball').isHidden(), `${L}: ein WebGL-Canvas, kein 2D-Raster`);
-  check(await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }), `${L}: Canvas ist WebGL`);
   check(await page.evaluate(() => Schnee3D._loops) === 1, `${L}: genau eine Render-Schleife`);
-  await sleep(300);
-  const first = await st(page);   // noch im „Bereit?“-Moment: nur Welt und Kind, gut vergleichbar
-  check(first.models && first.tris > 0, `${L}: Blender-Figuren im Spiel (${first.tris} Dreiecke)`);
-  // HUD: Punkte und Gesicht
   const face = page.locator('#schnee3d [data-s3d=face]');
-  check(await face.isVisible() && /anton-gesicht\.jpg$/.test(await face.getAttribute('src')) && await face.evaluate(i => i.complete && i.naturalWidth > 0), `${L}: Gesicht im HUD`);
-  check(await page.locator('#schnee3d [data-s3d=score]').innerText() === '0', `${L}: Punkte 0`);
-  check(/Welle 1 von 3/.test(await page.locator('#schnee3d [data-s3d=wave]').innerText()), `${L}: Wellenanzeige`);
-  check((await st(page)).hint && await page.locator('#schnee3d [data-s3d=hint]').isVisible(), `${L}: Anleitung „Tippen = werfen · Wischen = ausweichen“ beim Start`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-intro.png` });
-
-  // Tippen wirft einen Ball; schnelles Mehrfach-Tippen: höchstens 3 eigene Bälle
-  await page.evaluate(() => Schnee3D._skip(0));
-  await until(page, () => Schnee3D._state.phase === 'play');
+  check(await face.isVisible() && /anton-gesicht\.jpg$/.test(await face.getAttribute('src')), `${L}: Gesicht im HUD`);
+  check(await hearts('kid') === 5 && await hearts('grinch') === 5, `${L}: beide haben 5 Herzen`);
   const box = await page.locator('#schnee3d canvas').boundingBox();
-  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.45);
-  check((await st(page)).ownBalls === 1, `${L}: Tippen wirft einen Ball`);
-  for (let i = 0; i < 6; i++) await page.mouse.click(box.x + box.width * (0.3 + i * 0.08), box.y + box.height * 0.4);
-  const s1 = await st(page);
-  check(s1.ownBalls <= 3 && s1.ownBalls >= 2, `${L}: höchstens 3 Bälle gleichzeitig (${s1.ownBalls})`);
-  // goldener Schneeball: immer nur einer gleichzeitig in der Luft
-  await until(page, () => Schnee3D._state.ownBalls === 0, null, 4000);
-  await page.evaluate(() => Schnee3D._setGolden());
-  for (let i = 0; i < 3; i++) await page.mouse.click(box.x + box.width * (0.35 + i * 0.1), box.y + box.height * 0.4);
-  const sg = await st(page);
-  check(sg.ownBalls >= 2 && sg.goldenBalls === 1, `${L}: nur ein goldener Ball gleichzeitig (${sg.goldenBalls} von ${sg.ownBalls})`);
-  // auf einen Grinch zielen, bis er getroffen ist
-  let scored = false;
-  for (let i = 0; i < 30 && !scored; i++) {
-    const t = (await page.evaluate(() => Schnee3D._targets())).find(x => x.kind === 'grinch' || x.kind === 'sled');
-    if (t) await page.mouse.click(t.x, t.y);
-    await sleep(350);
-    scored = (await st(page)).score > 0;
-  }
-  check(scored, `${L}: Grinch getroffen, Punkte steigen`);
-  await sleep(100);
-  // in einem Rutsch lesen, sonst kann ein Ball dazwischen treffen; HUD wird pro Frame nachgeführt
-  check(await until(page, () => document.querySelector('#schnee3d [data-s3d=score]').textContent === String(Schnee3D._state.score), null, 2000), `${L}: HUD zeigt Punkte`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-play.png` });
+  const cx = box.x + box.width / 2, cy = box.y + box.height * 0.6;
+  await page.mouse.click(cx, cy);
+  check((await st(page)).phase === 'intro', `${L}: Tippen vor dem Start tut nichts`);
 
-  check(!(await st(page)).hint, `${L}: Anleitung nach 2 s wieder weg`);
+  // 1. Tipp: Pfeil schwenkt und bleibt stehen; 2. Tipp: Stärke läuft und der Ball fliegt
+  await phase('winkel');
+  const first = await st(page);
+  check(first.models && first.tris > 0 && first.calls < 150, `${L}: Blender-Figuren im Spiel (${first.tris} Dreiecke, ${first.calls} Draw-Calls)`);
+  const a1 = (await st(page)).angle; await sleep(300); const a2 = (await st(page)).angle;
+  check(a1 !== a2 && await page.locator('#schnee3d [data-s3d=arrow]').evaluate(e => e.classList.contains('on')), `${L}: Pfeil schwenkt (${Math.round(a1)}° → ${Math.round(a2)}°)`);
+  check(/Pfeil anhalten/.test(await page.locator('#schnee3d [data-s3d=tip]').innerText()), `${L}: Hinweis „Pfeil anhalten“`);
+  await page.mouse.click(cx, cy);
+  const s1 = await st(page); await sleep(500); const s2 = await st(page);
+  check(s1.phase === 'staerke' && s1.angle === s2.angle, `${L}: erster Tipp hält den Pfeil an (${Math.round(s1.angle)}°)`);
+  check(s1.power !== s2.power && s2.throws === 0, `${L}: Stärke läuft, noch kein Wurf`);
+  check(/werfen/.test(await page.locator('#schnee3d [data-s3d=tip]').innerText()), `${L}: Hinweis „werfen“`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-pfeil.png` });
+  await page.mouse.click(cx, cy);
+  const s3 = await st(page);
+  check(s3.throws === 1 && s3.angle === s1.angle, `${L}: zweiter Tipp wirft`);
+  check(await until(page, () => Schnee3D._state.ball, null, 3000), `${L}: Schneeball fliegt`);
+  await page.mouse.click(cx, cy);
+  check((await st(page)).throws === 1, `${L}: Tippen im Flug wirft nicht noch einmal`);
 
-  // Ausweichen: Wisch nach links bewegt das Kind und wirft keinen Ball
-  await page.evaluate(() => Schnee3D._calm());   // ab hier werfen nur noch die Test-Würfe
-  await until(page, () => Schnee3D._state.ownBalls === 0 && Schnee3D._state.enemyBalls === 0, null, 4000);
-  const cx = box.x + box.width * 0.5, cy = box.y + box.height * 0.55;
-  async function swipe(dx, dy) {
-    await page.mouse.move(cx, cy); await page.mouse.down();
-    for (let i = 1; i <= 3; i++) await page.mouse.move(cx + dx * i / 3, cy + dy * i / 3);
-    await page.mouse.up();
-  }
-  const d0 = await st(page);
-  await swipe(-120, 10);
-  const d1 = await st(page);
-  check(d1.spot === d0.spot - 1 && d1.ownBalls === 0, `${L}: Wisch nach links bewegt das Kind (${d0.spot} → ${d1.spot}) und wirft keinen Ball (${d1.ownBalls})`);
-  check(await until(page, () => !Schnee3D._state.moving && Math.abs(Schnee3D._state.kidX - (-2.2)) < 0.01, null, 3000), `${L}: Kind kommt an der linken Stelle an`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-links.png` });
-  await swipe(-120, 0);
-  check((await st(page)).spot === 0 && (await st(page)).ownBalls === 0, `${L}: am Rand bleibt das Kind stehen, kein Wurf`);
-  // kleiner Wackler (< 40 px) zählt als Tippen und wirft
-  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 15, cy - 12); await page.mouse.move(cx + 22, cy - 18); await page.mouse.up();
-  check((await st(page)).ownBalls === 1 && (await st(page)).spot === 0, `${L}: kleiner Wackler wirft`);
-  // Pfeiltasten: rechts zurück zur Mitte
-  await page.keyboard.press('ArrowRight');
-  check(await until(page, () => Schnee3D._state.spot === 1 && !Schnee3D._state.moving, null, 3000), `${L}: Pfeil rechts wechselt die Stelle`);
-  await until(page, () => Schnee3D._state.ownBalls === 0, null, 4000);
+  // Grinch wirft zurück: daneben kostet nichts, ein Treffer kostet ein Herz
+  await phase('nachKind');
+  await page.evaluate(() => Schnee3D._grinch(false));
+  check(await phase('grinch') && /Grinch wirft/.test(await page.locator('#schnee3d [data-s3d=tip]').innerText()), `${L}: Grinch ist dran`);
+  await phase('nachGrinch');
+  check((await st(page)).kid === 5, `${L}: Grinch wirft daneben, alle Herzen da`);
 
-  // geduckt → Grinch-Ball trifft nicht; Landeschatten am Boden, verschwindet mit dem Ball
-  await page.evaluate(() => Schnee3D._enemyThrow());
-  check((await st(page)).rings === 1 && await page.evaluate(() => Schnee3D._rings) === 1, `${L}: Landeschatten am Boden`);
-  await swipe(0, 120);
-  const dk = await st(page);
-  check(dk.ducking && dk.ownBalls === 0, `${L}: Wisch nach unten duckt, ohne Wurf`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-ducken.png` });
-  check(await until(page, () => Schnee3D._state.dodges >= 1 && Schnee3D._state.enemyBalls === 0, null, 4000), `${L}: geduckt → Grinch-Ball fliegt vorbei`);
-  check(!(await page.locator('#schnee3d [data-s3d=snow]').evaluate(e => e.classList.contains('on'))), `${L}: geduckt → kein Schnee auf dem Schirm`);
-  check((await st(page)).rings === 0 && await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Landeschatten weg, wenn der Ball gelandet ist`);
-  check(await until(page, () => !Schnee3D._state.ducking, null, 3000), `${L}: nach höchstens 1,5 s steht das Kind wieder auf`);
-  await swipe(0, 120);
-  await page.mouse.click(cx, cy - 80);
-  check(!(await st(page)).ducking && (await st(page)).ownBalls === 0, `${L}: geduckt Tippen = aufstehen, kein Wurf`);
-  // zur Seite laufen, nachdem der Grinch geworfen hat → auch vorbei
-  await page.evaluate(() => Schnee3D._enemyThrow());
-  await swipe(120, 0);
-  check(await until(page, () => Schnee3D._state.dodges >= 2 && Schnee3D._state.enemyBalls === 0, null, 4000), `${L}: weggelaufen → Grinch-Ball fliegt vorbei`);
-  await page.focus('#schnee3d canvas'); await page.keyboard.press('ArrowLeft');
-  await until(page, () => Schnee3D._state.spot === 1 && !Schnee3D._state.moving, null, 3000);
+  // Leertaste: zweimal, gedrückt halten zählt nur einmal; Doppeltippen wirft nicht versehentlich
+  await phase('winkel');
+  await page.focus('#schnee3d canvas');
+  await page.keyboard.down(' '); await page.keyboard.down(' '); await page.keyboard.down(' '); await page.keyboard.up(' ');
+  check((await st(page)).phase === 'staerke', `${L}: Leertaste hält den Pfeil an, Halten wirft nicht`);
+  await sleep(350); await page.keyboard.press(' ');
+  check((await st(page)).throws === 2, `${L}: Leertaste wirft`);
+  await phase('nachKind'); await page.evaluate(() => Schnee3D._grinch(true)); await phase('nachGrinch');
+  check((await st(page)).kid === 4 && await hearts('kid') === 4, `${L}: Grinch trifft, ein Herz weg`);
+  await phase('winkel');
+  await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); for (let i = 0; i < 2; i++) c.dispatchEvent(new PointerEvent('pointerdown', { button: 0, isPrimary: true, bubbles: true, cancelable: true })); });
+  check((await st(page)).phase === 'staerke', `${L}: Doppeltippen wirft nicht`);
 
-  // stehen bleiben → Grinch wirft zurück: Schnee auf dem Schirm
-  await page.evaluate(() => Schnee3D._enemyThrow());
-  check((await st(page)).enemyBalls >= 1, `${L}: Grinch-Ball fliegt`);
-  check(await until(page, () => document.querySelector('#schnee3d [data-s3d=snow]').classList.contains('on'), null, 4000), `${L}: getroffen → Schnee auf dem Schirm`);
-  check((await st(page)).rings === 0 && await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Landeschatten weg nach dem Treffer`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-schnee.png` });
+  // Treffer, Iglu, Flocke
+  let g = (await st(page)).grinch;
+  await page.evaluate(q => Schnee3D._tap(q), await page.evaluate(() => { const G = Schnee3DLogic, a = Schnee3D._state.angle; for (let q = 0; q <= 1; q += 0.01) if (G.simulate(G.KID_HAND, G.kidVelocity(a, q), 'kid').hit === 'iglu') return q; return 0; }));
+  await phase('nachKind');
+  check((await st(page)).grinch === g, `${L}: Iglu hält den Ball auf`);
+  await page.evaluate(() => Schnee3D._grinch(false));
+  await shoot('flocke');
+  check((await st(page)).grinch === g && /Flocke/.test(await page.locator('#schnee3d [data-s3d=banner]').innerText()), `${L}: Flocke getroffen kostet kein Herz`);
+  await page.evaluate(() => Schnee3D._grinch(false));
+  await shoot('grinch');
+  check((await st(page)).grinch === g - 1 && await hearts('grinch') === g - 1, `${L}: Grinch getroffen, Herz weg`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-treffer.png` });
 
-  // Geräusche: Samples wurden geladen und spielen; stumm → kein AudioBufferSourceNode wird gestartet
+  // Töne und Stumm-Knopf
   check(soundReqs.size >= 9, `${L}: Geräusch-Dateien angefragt (${soundReqs.size})`);
   check(await page.evaluate(() => window.__abs) > 0, `${L}: Geräusche spielen`);
-  // Stumm-Knopf
   await page.click('#schnee3d [data-s3d=mute]');
-  await sleep(100);
-  const absMuted = await page.evaluate(() => window.__abs);
-  await page.focus('#schnee3d canvas'); await page.keyboard.press('ArrowLeft');
-  await page.evaluate(() => Schnee3D._enemyThrow());
-  await sleep(500);
-  check(await page.evaluate(() => window.__abs) === absMuted, `${L}: stumm → kein Geräusch gestartet`);
-  check(await page.getAttribute('#schnee3d [data-s3d=mute]', 'aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '1', `${L}: Stumm-Knopf`);
+  const muted = await page.evaluate(() => window.__abs);
+  await phase('grinchflug');
+  check(await page.evaluate(() => window.__abs) === muted, `${L}: stumm → kein Geräusch gestartet`);
+  check(await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '1', `${L}: Stumm-Knopf`);
   await page.click('#schnee3d [data-s3d=mute]');
   check(await page.evaluate(() => localStorage.getItem('spiele:stumm')) === '0', `${L}: Ton wieder an`);
-  await page.focus('#schnee3d canvas'); await page.keyboard.press('ArrowRight'); await sleep(200);
-  check(await page.evaluate(() => window.__abs) > absMuted, `${L}: Ton wieder an → Geräusche spielen`);
 
-  // Pause bei verstecktem Tab: alles steht
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  const p1 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.ms]);
-  await sleep(600);
-  const p2 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.ms, Schnee3D._loops, Schnee3D._state.audio]);
+  // Pause bei verstecktem Tab: alles steht, Tippen zählt nicht
+  await phase('winkel');
+  await hide();
+  const p1 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.t]);
+  await page.evaluate(() => Schnee3D._tap()); await sleep(500);
+  const p2 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.t, Schnee3D._loops, Schnee3D._state.audio, Schnee3D._state.phase]);
   check(await page.locator('#pause').isVisible(), `${L}: Pause sichtbar`);
-  check(p1[0] === p2[0] && p1[1] === p2[1] && p2[2] === 0, `${L}: Pause friert Bild und Zeit ein`);
+  check(p1[0] === p2[0] && p1[1] === p2[1] && p2[2] === 0 && p2[4] === 'winkel', `${L}: Pause friert alles ein`);
   check(p2[3] !== 'running', `${L}: Ton pausiert (${p2[3]})`);
-  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
-  await page.click('#resume');
-  await sleep(400);
-  const p3 = await page.evaluate(() => [Schnee3D._frames, Schnee3D._state.ms, Schnee3D._loops]);
-  check(p3[0] > p2[0] && p3[1] > p2[1] && p3[1] - p2[1] < 1000 && p3[2] === 1, `${L}: weiter ohne Zeitsprung`);
+  await show(); await page.click('#resume'); await sleep(300);
+  const p3 = await page.evaluate(() => [Schnee3D._state.t, Schnee3D._loops]);
+  check(p3[0] > p2[1] && p3[0] - p2[1] < 1 && p3[1] === 1, `${L}: weiter ohne Zeitsprung`);
 
-  // Drehen: Canvas passt sich an
-  await page.setViewportSize({ width: viewport.height, height: viewport.width });
-  await sleep(500);
+  // Drehen: Canvas passt sich an, Pfeil sitzt weiter an der Hand
   const fit = () => page.evaluate(() => {
     const c = document.querySelector('#schnee3d canvas'), r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-    const box = document.querySelector('#schnee3d').getBoundingClientRect();
-    return r.width > 0 && Math.abs(c.width - Math.round(r.width * d)) <= 1 && Math.abs(c.height - Math.round(r.height * d)) <= 1 && r.width <= box.width && r.bottom <= window.innerHeight + 1;
+    const a = document.querySelector('#schnee3d [data-s3d=arrow]').getBoundingClientRect();
+    return r.width > 0 && Math.abs(c.width - Math.round(r.width * d)) <= 1 && Math.abs(c.height - Math.round(r.height * d)) <= 1 && r.bottom <= innerHeight + 1
+      && a.left >= r.left && a.right < r.left + r.width / 2 && a.bottom < r.bottom && a.top > r.top;
   });
-  check(await fit(), `${L}: Canvas passt nach dem Drehen`);
-  await page.setViewportSize(viewport);
-  await sleep(500);
-  check(await fit(), `${L}: Canvas passt nach dem Zurückdrehen`);
+  await page.setViewportSize({ width: viewport.height, height: viewport.width }); await sleep(500);
+  check(await fit(), `${L}: Spielfeld und Pfeil passen nach dem Drehen`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-gedreht.png` });
+  await page.setViewportSize(viewport); await sleep(500);
+  check(await fit(), `${L}: Spielfeld und Pfeil passen nach dem Zurückdrehen`);
 
-  // Zurück zum Menü: Schleife steht, Renderer weg, kein Landeschatten bleibt hängen
-  await page.evaluate(() => Schnee3D._enemyThrow());
-  check(await page.evaluate(() => Schnee3D._rings) === 1, `${L}: Landeschatten vor dem Zurück`);
+  // Zurück mitten im Flug: Schleife steht, Renderer weg
+  await phase('winkel'); await page.evaluate(() => { Schnee3D._tap(60); Schnee3D._tap(0.9); }); await phase('flug');
   const disposed = await page.evaluate(() => Schnee3D._disposed);
   await page.click('#back');
-  const f1 = await page.evaluate(() => Schnee3D._frames);
-  await sleep(400);
+  const f1 = await page.evaluate(() => Schnee3D._frames); await sleep(300);
   const gone = await page.evaluate(() => ({ frames: Schnee3D._frames, loops: Schnee3D._loops, disposed: Schnee3D._disposed, state: Schnee3D._state, canvases: document.querySelectorAll('#schnee3d canvas').length }));
-  check(gone.frames === f1 && gone.loops === 0, `${L}: nach Zurück keine Animation mehr`);
-  check(gone.disposed === disposed + 1 && gone.state === null && gone.canvases === 0, `${L}: Renderer freigegeben`);
-  check(await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Stop nimmt den Landeschatten mit`);
+  check(gone.frames === f1 && gone.loops === 0 && gone.disposed === disposed + 1 && gone.state === null && gone.canvases === 0, `${L}: nach Zurück ist alles aufgeräumt`);
 
-  // Neustart doppelt nichts; Ende → Flockes Lob und Rekord
-  await page.click('button[data-game="schneeball"]');
-  await page.click('#go');
-  await until(page, () => Schnee3D._state);
-  check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Neustart: ein Canvas, eine Schleife`);
-  await sleep(300);
-  const st2 = await st(page);
-  check(st2.models && st2.tris > 0 && Math.abs(st2.tris - first.tris) / first.tris < 0.1, `${L}: Neustart zeigt wieder die Blender-Figuren (${first.tris} / ${st2.tris} Dreiecke)`);
-  await page.evaluate(() => Schnee3D._skip(43000));
-  await until(page, () => Schnee3D._state.phase === 'play');
-  await page.evaluate(() => Schnee3D._enemyThrow());
-  check(await page.evaluate(() => Schnee3D._rings) === 1, `${L}: Landeschatten kurz vor Schluss`);
-  await page.evaluate(() => Schnee3D._skip(44950));
-  const endThrow = await page.evaluate(() => new Promise(res => {
-    const f = () => { const s = Schnee3D._state; if (s && s.phase === 'over') { Schnee3D._enemyThrow(); res(Schnee3D._state.enemyBalls); return; } requestAnimationFrame(f); };
-    f();
-  }));
-  check(endThrow === 0, `${L}: im „Geschafft!“-Moment wirft kein Grinch mehr`);
-  check(await page.evaluate(() => Schnee3D._rings) === 0, `${L}: Spielende nimmt den Landeschatten mit`);
-  check(await page.locator('#schnee3d [data-s3d=banner]').innerText() === 'Geschafft!', `${L}: „Geschafft!“ bleibt stehen`);
+  // Sieg → Rekord zählt Würfe; Tab im Ergebnis-Moment versteckt geht nicht verloren
+  await page.click('button[data-game="schneeball"]'); await page.click('#go');
+  await phase('winkel');
+  check(await hearts('kid') === 5 && (await st(page)).throws === 0 && await page.locator('#schnee3d canvas').count() === 1, `${L}: Neustart beginnt von vorn`);
+  await page.evaluate(() => Schnee3D._hearts(3, 1));
+  await shoot('grinch');
+  await phase('over');
+  check(/Gewonnen/.test(await page.locator('#schnee3d [data-s3d=banner]').innerText()), `${L}: „Gewonnen!“`);
+  await hide(); await sleep(1800);
+  check(await page.locator('#end').isHidden(), `${L}: Ende wartet in der Pause`);
+  await show(); await page.click('#resume');
   check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende zeigt Flockes Lob`);
-  check(/Punkt/.test(await page.locator('#endScore').innerText()), `${L}: Punkte im Ende-Dialog`);
-  check(await page.evaluate(() => Schnee3D._loops) === 0, `${L}: Schleife steht am Ende`);
-  check(await page.evaluate(() => Core.getBest(Core.safeStore(window), 'schneeball', 'anton')) !== null, `${L}: Rekord gespeichert`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-3d-ende.png` });
-  check(await page.evaluate(() => Schnee3D._state === null && Schnee3D._loops === 0), `${L}: Renderer hinter dem Ende-Dialog freigegeben`);
-  check(await page.locator('#schnee3d canvas.s3d-still').count() === 1, `${L}: Standbild hinter dem Ende-Dialog`);
-  await page.click('#again');
-  await until(page, () => Schnee3D._state);
-  check(await page.locator('#schnee3d canvas').count() === 1 && await page.evaluate(() => Schnee3D._loops) === 1, `${L}: Nochmal: ein Canvas, eine Schleife`);
+  check(/Gewonnen mit 1 Wurf!/.test(await page.locator('#endScore').innerText()) && /Neuer Rekord/.test(await page.locator('#endRec').innerText()), `${L}: Würfe und Rekord im Ende-Dialog`);
+  check(await page.evaluate(() => Core.getBest(Core.safeStore(window), 'schneeball-duell', 'anton')) === 1, `${L}: Rekord gespeichert`);
+  check(await page.evaluate(() => Schnee3D._state === null && Schnee3D._loops === 0) && await page.locator('#schnee3d canvas.s3d-still').count() === 1, `${L}: Renderer frei, Standbild bleibt`);
 
-  // Tab versteckt genau im „Geschafft!“-Moment: nach Weiter trotzdem Lob und Rekord
-  await page.evaluate(() => localStorage.removeItem('spiele:schneeball:anton'));
-  await page.evaluate(() => Schnee3D._skip(44950));
-  const hid = await page.evaluate(() => new Promise(res => {
-    const t0 = performance.now();
-    const f = () => {
-      const s = Schnee3D._state;
-      if (s && s.phase === 'over') {
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-        document.dispatchEvent(new Event('visibilitychange'));
-        res(true); return;
-      }
-      if (performance.now() - t0 > 6000) { res(false); return; }
-      requestAnimationFrame(f);
-    };
-    f();
-  }));
-  check(hid, `${L}: Tab im Ende-Moment versteckt`);
-  await sleep(1500);
-  check(await page.locator('#pause').isVisible() && await page.locator('#end').isHidden(), `${L}: Ende wartet in der Pause`);
-  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
-  await page.click('#resume');
-  check(await until(page, () => !document.querySelector('#end').hidden, null, 4000), `${L}: nach Weiter kommt Flockes Lob`);
-  check(await page.evaluate(() => Core.getBest(Core.safeStore(window), 'schneeball', 'anton')) !== null, `${L}: Rekord nach Pause im Ende gespeichert`);
-  await page.click('#again');
-  await until(page, () => Schnee3D._state);
+  // Niederlage → freundlicher Text, kein Rekord
+  await page.click('#again'); await phase('winkel');
+  await page.evaluate(() => { Schnee3D._hearts(1, 5); Schnee3D._grinch(true); });
+  await shoot('iglu');
+  await phase('over');
+  check(await until(page, () => !document.querySelector('#end').hidden, null, 6000), `${L}: Ende nach Niederlage`);
+  check(/Gut gekämpft/.test(await page.locator('#endH').innerText()) && !/Neuer/.test(await page.locator('#endRec').innerText()), `${L}: Niederlage tröstet und zählt nicht als Rekord`);
+  await page.click('#again'); await until(page, () => Schnee3D._state);
 
   // Kontext verloren → 2D-Version übernimmt
   await page.evaluate(() => { const c = document.querySelector('#schnee3d canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); g.getExtension('WEBGL_lose_context').loseContext(); });
   check(await until(page, () => !document.querySelector('#schneeball').hidden && document.querySelectorAll('#schneeball .hole').length === 9, null, 4000), `${L}: Kontext verloren → 2D startet`);
   check(await page.locator('#schnee3d canvas').count() === 0 && await page.evaluate(() => Schnee3D._loops) === 0, `${L}: 3D nach Kontextverlust aufgeräumt`);
   await page.click('#back');
+  check(/Rekord: Sieg mit 1 Wurf/.test(await page.locator('button[data-game="schneeball"]').innerText()), `${L}: Rekord auf Kachel`);
 }
 
 // 3D-Modul lädt langsam: Hinweis, Pause greift auch dann; kaputtes Modul → sofort 2D
@@ -459,11 +396,14 @@ async function run(browser, viewport, label) {
   try {
     await waitForServer();
     browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-    await run(browser, { width: 390, height: 844 }, 'handy');
-    await run(browser, { width: 1200, height: 900 }, 'desktop');
-    await fallback(browser, { width: 390, height: 844 }, 'handy ohne WebGL');
-    await slowModule(browser, { width: 390, height: 844 }, 'handy langsames Modul');
-    await slowModels(browser, { width: 390, height: 844 }, 'handy hängende Figuren');
+    const part = process.argv[2], on = p => !part || part === p;
+    if (on('handy')) await run(browser, { width: 390, height: 844 }, 'handy');
+    if (on('desktop')) await run(browser, { width: 1200, height: 900 }, 'desktop');
+    if (on('rest')) {
+      await fallback(browser, { width: 390, height: 844 }, 'handy ohne WebGL');
+      await slowModule(browser, { width: 390, height: 844 }, 'handy langsames Modul');
+      await slowModels(browser, { width: 390, height: 844 }, 'handy hängende Figuren');
+    }
   } catch (e) {
     console.log('FAIL ' + (e && e.message || e)); failures++;
   } finally {

@@ -1,5 +1,6 @@
 /* Schneeballschlacht 3D: Welt und Figuren (Low-Poly, im Code gebaut).
    ES-Modul. THREE wird hereingereicht (siehe vendor/three/three.module.min.js).
+   createWorld(THREE, { duell: true }) baut die Seitenansicht fürs Duell: Iglu als Hindernis in der Mitte (z = DUELL_Z), ohne Mauer.
    Koordinaten: Kind steht bei z≈1, blickt nach -z ins Feld; Ziele 8–22 m entfernt, Feld ~14 m breit.
    Alle Figuren schauen im Modell nach +z (zur Kamera); das Kind wird in der Welt umgedreht (kidSpot.rotY). */
 
@@ -128,8 +129,9 @@ function sized(THREE, inner, scale) {
 }
 
 /* ---------- Welt ---------- */
+export const DUELL_Z = -4;      // Ebene, in der das Duell spielt
 export function createWorld(THREE, opts = {}) {
-  const reduced = !!opts.reducedMotion;
+  const reduced = !!opts.reducedMotion, duell = !!opts.duell;
   seed = 7;
   const scene = new THREE.Scene();
   const own = [];                 // alles, was dispose() freigeben soll
@@ -261,16 +263,25 @@ export function createWorld(THREE, opts = {}) {
 
   // Leuchtendes Iglu hinten
   const igloo = makeIgloo(THREE, keep); igloo.position.set(iglooPos.x, 0, iglooPos.z); igloo.rotation.y = Math.atan2(0.5 - iglooPos.x, 3 - iglooPos.z); igloo.scale.setScalar(1.25); scene.add(igloo);
+  if (duell) {                    // Hindernis: Kuppelradius 1,4 wie in Schnee3DLogic.TARGETS.iglu
+    igloo.position.set(0, 0, DUELL_Z); igloo.rotation.y = 0; igloo.scale.setScalar(0.58);
+    igloo.getObjectByName('schein').visible = false;
+  }
 
   // Schneemauer vorne (Deckung des Kindes)
   const wallZ = -0.9;
-  const wall = new THREE.Mesh(keep(makeWallGeometry(THREE)), keep(new THREE.MeshLambertMaterial({ vertexColors: true }))); wall.position.set(0, 0, wallZ); scene.add(wall);
+  const wall = new THREE.Mesh(keep(makeWallGeometry(THREE)), keep(new THREE.MeshLambertMaterial({ vertexColors: true }))); wall.position.set(0, 0, wallZ); wall.visible = !duell; scene.add(wall);
 
   // Licht: kaltes Mondlicht + Himmel, warmes Iglu-Licht und warmes Füll-Licht von vorn
   scene.add(new THREE.HemisphereLight(0x9cb6ff, 0x24326a, 1.35));
   const moonLight = new THREE.DirectionalLight(0xc4d6ff, 1.4); moonLight.position.set(-20, 30, -25); scene.add(moonLight);
   const warmFill = new THREE.DirectionalLight(0xffc68a, 0.12); warmFill.position.set(6, 6, 12); scene.add(warmFill);
   const iglooLight = new THREE.PointLight(0xffa040, 14, 10, 1.8); iglooLight.position.set(iglooPos.x + 1, 1.8, iglooPos.z + 4); scene.add(iglooLight);
+  if (duell) {                    // Gesichter von vorn beleuchten
+    iglooLight.position.set(0, 0.5, DUELL_Z + 2.6);
+    const front = new THREE.DirectionalLight(0xffe2c0, 0.9); front.position.set(0, 8, 14); scene.add(front);
+  }
+  const glow = duell ? 2 : 90;
 
   // Kamera hinter dem Kind
   // Kind steht hinter der Mauer an der mittleren von 3 Stellen (x kommt im Spiel aus Schnee3DLogic.SPOTS)
@@ -283,7 +294,7 @@ export function createWorld(THREE, opts = {}) {
     if (reduced) return;
     starMat.opacity = 0.85 + Math.sin(t * 1.7) * 0.15;
     bigMat.size = 9 + Math.sin(t * 2.3) * 1.5;
-    iglooLight.intensity = 90 + Math.sin(t * 7.1) * 5 + Math.sin(t * 13.3) * 3;
+    iglooLight.intensity = glow * (1 + Math.sin(t * 7.1) * 0.055 + Math.sin(t * 13.3) * 0.033);
   }
 
   function dispose() {
@@ -311,6 +322,15 @@ export function createWorld(THREE, opts = {}) {
    Hochformat: höher und weiter hinten, damit das Feld in die Breite passt. */
 export const CAM = { x: 0.55, y: 3.4, z: 10.4, lookX: 0.15, lookY: 0.9, vfov: 34,      // quer
                      px: 0.3, py: 3.0, pz: 5.6, plookX: 0, plookY: 1.4, phfov: 50 };   // schmales Hochformat
+/* Seitenansicht: beide Figuren und die Flugbahn passen immer ins Bild, quer wie hochkant */
+export function fitDuellCamera(camera, aspect) {
+  const k = Math.min(1, Math.max(0, (1.3 - aspect) / 0.75));
+  const fov = lerp(34, 56, k), tan = Math.tan(fov / 2 * Math.PI / 180);
+  const dist = Math.max(6.6 / 2 / tan, 9.4 / 2 / (tan * aspect));     // Mindesthöhe 6,6 m, Mindestbreite 9,4 m
+  const y = lerp(2.1, 3.4, k);
+  camera.position.set(0, y + 0.6, DUELL_Z + dist); camera.lookAt(0, y, DUELL_Z);
+  camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+}
 export function fitCamera(camera, aspect) {
   const k = Math.min(1, Math.max(0, (1.3 - aspect) / 0.75));   // 0 = quer, 1 = schmales Hochformat
   camera.position.set(lerp(CAM.x, CAM.px, k), lerp(CAM.y, CAM.py, k), lerp(CAM.z, CAM.pz, k));
@@ -392,7 +412,7 @@ function makeIgloo(THREE, keep) {
   door.position.set(0, 0.02, R * 0.95 + 0.6); g.add(door);
   // Lichtschein um das Iglu
   const halo = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(glowTexture(THREE, 'rgba(255,190,90,0.9)', 'rgba(255,150,60,0)')), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
-  halo.position.set(0, 1.1, R + 0.9); halo.scale.set(6.5, 5, 1); g.add(halo);
+  halo.name = 'schein'; halo.position.set(0, 1.1, R + 0.9); halo.scale.set(6.5, 5, 1); g.add(halo);
   return g;
 }
 
