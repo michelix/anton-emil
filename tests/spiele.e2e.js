@@ -436,20 +436,59 @@ async function run(browser, viewport, label) {
   await page.click('#go');
   const canvas = page.locator('#iglu canvas');
   await canvas.waitFor();
-  check(await canvas.isVisible(), `${label}: Iglu-Canvas sichtbar`);
-  await page.keyboard.down('ArrowLeft'); await sleep(300); await page.keyboard.up('ArrowLeft');
-  const box = await canvas.boundingBox();
-  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.8);
-  await sleep(700);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-iglu.png` });
-  await page.setViewportSize({ width: viewport.height, height: viewport.width });
+  const S = f => page.evaluate(`(() => { const ig = IgluTest.state, g = ig.g; return ${f}; })()`);
+  const play = () => until(page, () => IgluTest.state.phase === 'spiel');
+  const piece = kind => page.evaluate(k => { const s = IgluTest.state; s.g.piece = { kind: k, color: 'honig', cells: Iglu.SHAPES[k].map(c => c.slice()), x: 3, y: 0 }; s.fall = 0; }, kind);
+  const shown = async () => page.evaluate(() => [...document.querySelectorAll('#iglu canvas, .ig-btn')].every(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }));
+  check(/Runde 1/.test(await page.locator('#igMsg').innerText()), `${label}: Iglu kündigt Runde 1 an`);
+  await play();
+  check(await shown(), `${label}: Iglu-Feld und Knöpfe ohne Scrollen sichtbar`);
+  check(await page.evaluate(() => { const c = document.querySelector('#iglu canvas'); return Math.abs(c.clientWidth / c.clientHeight - c.width / c.height) < .01; }), `${label}: Iglu-Feld ist nicht verzerrt`);
+  await piece('ecke');
+  await page.keyboard.press('ArrowLeft'); check(await S('g.piece.x') === 2, `${label}: Pfeiltaste schiebt`);
+  await page.click('[data-ig=right]'); check(await S('g.piece.x') === 3, `${label}: Knopf schiebt`);
+  const cells = await S('JSON.stringify(g.piece.cells)');
+  await page.click('[data-ig=turn]'); check(await S('JSON.stringify(g.piece.cells)') !== cells, `${label}: Knopf dreht`);
+  await piece('ecke');
+  const box = await canvas.boundingBox(), mx = box.x + box.width / 2, my = box.y + box.height * .5, s = await page.evaluate(() => (document.querySelector('#iglu canvas').clientHeight) / 13);
+  await page.mouse.click(mx, my); check(await S('JSON.stringify(g.piece.cells)') !== cells, `${label}: Tippen dreht`);
+  await piece('ecke');
+  await page.mouse.move(mx, my); await page.mouse.down(); await page.mouse.move(mx - s * 5, my, { steps: 10 }); await page.mouse.up();
+  check(await S('g.piece.x') < 3, `${label}: Ziehen schiebt`);
+  await piece('ecke');
+  await page.mouse.move(mx, my); await page.mouse.down(); await page.mouse.move(mx, my + 90, { steps: 3 }); await page.mouse.up();
+  check(await S('g.grid.flat().filter(Boolean).length') === 3, `${label}: Wischen nach unten lässt fallen`);
+  await page.evaluate(() => { const g = IgluTest.state.g; g.grid[9] = Array(7).fill('eis'); g.grid[9][3] = null; g.grid[8] = Array(7).fill(null); g.grid[7] = Array(7).fill(null); });
+  await piece('krume'); await page.click('[data-ig=drop]');
+  check(await S('g.rings') === 1, `${label}: volle Reihe wird ein Ring`);
+  if (SHOTS) { await sleep(250); await page.screenshot({ path: `${SHOTS}/spiele-${label}-iglu.png` }); }
+  const pausedAt = await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); return IgluTest.state.t; });
   await sleep(300);
-  const box2 = await canvas.boundingBox();
-  const inView = box2.width <= viewport.height && box2.width > 0 &&
-    await page.evaluate(() => { const c = document.querySelector('#iglu canvas'); return c.width === Math.round(c.getBoundingClientRect().width * (window.devicePixelRatio || 1)); });
-  check(inView, `${label}: Canvas skaliert beim Drehen`);
-  await page.setViewportSize(viewport);
-  await page.click('#back');
+  check(await S('ig.t') === pausedAt && await page.locator('#pause').isVisible(), `${label}: Iglu pausiert`);
+  await page.evaluate(() => { delete document.hidden; }); await page.click('#resume');
+  await page.setViewportSize({ width: viewport.height, height: viewport.width }); await sleep(300);
+  check(await shown(), `${label}: Iglu passt nach dem Drehen`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/spiele-${label}-iglu-gedreht.png` });
+  await page.setViewportSize(viewport); await sleep(200);
+  // Herz weg, Runde neu, Runde gewonnen
+  const win = () => page.evaluate(() => { const g = IgluTest.state.g; g.rings = g.goal - 1; g.grid[9] = Array(7).fill('eis'); g.grid[9][3] = null; for (let y = 0; y < 9; y++) g.grid[y][3] = null; g.piece = { kind: 'krume', color: 'eis', cells: [[0, 0]], x: 3, y: 0 }; IgluTest.land(); });
+  const tooHigh = () => page.evaluate(() => { const g = IgluTest.state.g; for (let y = 1; y < 10; y++) { g.grid[y] = Array(7).fill('minze'); g.grid[y][0] = null; } g.piece = { kind: 'krume', color: 'eis', cells: [[0, 0]], x: 3, y: 0 }; IgluTest.land(); });
+  await play(); await tooHigh();
+  check(await S('g.hearts') === 2 && await page.locator('#stat .hearts i:not(.gone)').count() === 2, `${label}: zu hoher Stapel kostet ein Herz`);
+  await play(); await page.evaluate(() => { IgluTest.state.g.hearts = 1; }); await tooHigh();
+  check(/Lawine|lawine/.test(await page.locator('#igMsg').innerText()), `${label}: ohne Herzen beginnt die Runde neu`);
+  await until(page, () => IgluTest.state.phase === 'spiel' && IgluTest.state.g.hearts === 3); check(await S('g.round') === 1 && await S('g.rings') === 0, `${label}: Runde 1 beginnt neu`);
+  for (let n = 1; n <= 5; n++) {
+    check(await S('g.round') === n, `${label}: Iglu-Runde ${n}`);
+    if (SHOTS && n === 3) { await page.evaluate(() => { IgluTest.state.wind.next = 1.2; }); await sleep(200); await page.screenshot({ path: `${SHOTS}/spiele-${label}-iglu-wind.png` }); }
+    await win();
+    if (SHOTS && n === 2) { await sleep(900); await page.screenshot({ path: `${SHOTS}/spiele-${label}-iglu-geschafft.png` }); }
+    if (n < 5) { await until(page, r => IgluTest.state.g.round === r, n + 1); await play(); }
+  }
+  await page.waitForSelector('#end:not([hidden])', { timeout: 6000 });
+  check(/Alle 5 Iglus/.test(await page.locator('#endScore').innerText()), `${label}: alle Iglus gebaut`);
+  await page.click('#toHome');
+  check(/Alle 5 Iglus gebaut/.test(await page.locator('button[data-game="iglu"]').innerText()), `${label}: Iglu-Rekord auf Kachel`);
 
   // Rekord erscheint auf Kachel
   await page.evaluate(() => Core.saveScore(Core.safeStore(window), 'memory-level', 'anton', 7, 'high'));

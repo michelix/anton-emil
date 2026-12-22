@@ -5,23 +5,22 @@
   const store = Core.safeStore(window);
   const PLAYER_KEY = 'spiele:spieler';
   const NAMES = { anton: 'Anton', emil: 'Emil' };
-  const MODE = { schneeball: 'high', 'schneeball-runden': 'high', iglu: 'low', memory: 'low', 'memory-level': 'high' };
-  const REC = { memory: 'memory-level', schneeball: 'schneeball-runden' };   // Duell gegen den Grinch zählt die erreichte Runde, 6 = alle geschafft (alte Punkte nur noch im 2D-Ersatz); Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt
-  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu bauen', memory: 'Pack-Memory' };
+  const MODE = { schneeball: 'high', 'schneeball-runden': 'high', 'iglu-runden': 'high', memory: 'low', 'memory-level': 'high' };
+  const REC = { memory: 'memory-level', schneeball: 'schneeball-runden', iglu: 'iglu-runden' };   // Duell gegen den Grinch zählt die erreichte Runde, 6 = alle geschafft (alte Punkte nur noch im 2D-Ersatz); Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt; Iglu zählt geschaffte Runden, alte Bestzeiten bleiben ungenutzt
+  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu-Baustelle', memory: 'Pack-Memory' };
   const INTRO = {
     schneeball: ['img/grinch.jpg', 'Triff den Grinch! Aber pass auf: Flocke nicht treffen!'],
-    iglu: ['img/iglu.jpg', 'Fang die weißen Schneeblöcke und bau ein Iglu!'],
+    iglu: ['img/iglu.jpg', 'Fülle ganze Reihen mit Schneebrocken! Jede volle Reihe wird ein Ring am Iglu.'],
     memory: ['img/memory-kachel.jpg', 'Was kommt in den Rucksack? Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!']
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // Handy: keine Tastatur-Hinweise
-  const num = v => String(v).replace('.', ',');
   const fmt = {
     schneeball: v => `${v} ${v === 1 ? 'Punkt' : 'Punkte'}`,
-    iglu: v => `${num(v)} Sekunden`,
     memory: v => `${v} ${v === 1 ? 'Zug' : 'Züge'}`
   };
   fmt['schneeball-runden'] = v => (v > 5 ? 'Alle 5 Runden geschafft' : `Runde ${v}`);
+  fmt['iglu-runden'] = v => (v >= 5 ? 'Alle 5 Iglus gebaut' : `${v} ${v === 1 ? 'Runde' : 'Runden'} geschafft`);
   fmt['memory-level'] = v => `Level ${v}`;
 
   let player = store.getItem(PLAYER_KEY);
@@ -135,7 +134,7 @@
     running = false; paused = false; session++;
     cancelAnimationFrame(raf); raf = 0;
     timers.forEach(clearTimeout); timers = [];
-    keys.left = keys.right = false;
+    release(); drag = null;
     $('#pause').hidden = true; $('#end').hidden = true;
   }
   function home() {
@@ -186,7 +185,7 @@
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && running && (current === 'schneeball' || current === 'iglu') && !paused) {
-      paused = true; keys.left = keys.right = false;
+      paused = true; release(); drag = null;
       if (mode3d && window.Schnee3D) Schnee3D.pause(true);
       $('#pause').hidden = false;
       $('#resume').focus();
@@ -310,147 +309,250 @@
     else { sayEl.textContent = ''; chime([84, 91], .05, .12); }
   }
 
-  /* ---------- Iglu bauen ---------- */
-  const canvas = $('#iglu canvas'), ctx = canvas.getContext('2d');
-  const bearImg = new Image(); bearImg.src = 'img/flocke.jpg';
-  const keys = { left: false, right: false };
-  let ig = null, W = 0, H = 0, dpr = 1;
+  /* ---------- Iglu bauen: Flockes Iglu-Baustelle (Regeln in spiele/iglu.js) ---------- */
+  const canvas = $('#iglu canvas'), ctx = canvas.getContext('2d'), igMsg = $('#igMsg');
+  const bearImg = new Image(); bearImg.src = 'img/flocke-frei.webp';
+  const ICE = { eis: '#8fd0f2', beere: '#f3a6b4', minze: '#a9dcb4', honig: '#ffd489' };
+  const LOCK = .5, LOCK_MOVES = 8;      // so lange darf ein liegender Brocken noch geschoben werden
+  let ig = null, W = 0, H = 0, dpr = 1, lay = null;
   const flakes = Array.from({ length: 40 }, (_, i) => ({ x: (i * 0.618) % 1, y: (i * 0.377) % 1, r: 1 + (i % 3) }));
   function sizeCanvas() {
     if ($('#iglu').hidden) return;
-    const wrap = $('#iglu');
-    const top = canvas.getBoundingClientRect().top + window.scrollY;
-    const low = innerHeight <= 480 && innerWidth > innerHeight;   // Handy quer: Hinweis ist aus, Feld darf breiter sein
-    const availH = Math.max(200, window.innerHeight - Math.min(top, 170) - (low ? 10 : 70));
-    const w = Math.min(wrap.clientWidth, 560, availH * (low ? 1.7 : 1.3));
-    const h = Math.min(w * 1.4, availH);
+    const low = innerHeight <= 480 && innerWidth > innerHeight;   // Handy quer: Knöpfe links und rechts vom Feld
+    const top = $('#iglu').getBoundingClientRect().top + window.scrollY, pad = 8;
+    const side = low ? 180 : 0, below = low ? 14 : 78 + (touchOnly || innerHeight < 700 ? 14 : 48);
+    const availW = $('#iglu').clientWidth - side, availH = Math.max(210, innerHeight - top - below);
+    const wide = availW > 520 && availW > availH * .95;
+    let s;
+    if (wide) {
+      s = Math.floor(Math.min((availH - pad * 2) / Iglu.ROWS, (availW - pad * 3) / (Iglu.COLS + 6.5), 60));
+      H = s * Iglu.ROWS + pad * 2; const sw = Math.round(s * 6.5); W = sw + s * Iglu.COLS + pad * 2;
+      lay = { s, wide, fx: sw + pad, fy: pad, scene: { x: 0, y: 0, w: sw, h: H } };
+    } else {
+      s = Math.floor(Math.min((availH - pad * 2) / (Iglu.ROWS + 2.9), (availW - pad * 2 - 10) / Iglu.COLS, 60));
+      W = Math.min(availW - 10, Math.max(s * Iglu.COLS + pad * 2, Math.min(availW - 10, 340))); const sh = Math.round(s * 2.9);
+      H = sh + s * Iglu.ROWS + pad;
+      lay = { s, wide, fx: Math.round((W - s * Iglu.COLS) / 2), fy: sh, scene: { x: 0, y: 0, w: W, h: sh } };
+    }
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.style.width = Math.round(w) + 'px'; canvas.style.height = Math.round(h) + 'px';
-    canvas.width = Math.round(Math.round(w) * dpr); canvas.height = Math.round(Math.round(h) * dpr);
-    W = Math.round(w); H = Math.round(h);
+    canvas.style.width = W + 10 + 'px'; canvas.style.height = H + 10 + 'px';   // + 2 × 5 px Goldrand
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (ig) { clampBear(); drawIglu(); }
+    if (ig) drawIglu();
   }
   window.addEventListener('resize', sizeCanvas);
-  const geo = () => {
-    const gy = H * .9, bd = Math.min(W * .22, H * .2), item = Math.min(W, H) * .085;
-    return { gy, bd, bearW: bd / W, item, itemW: item / W, catchY: (gy - bd * .95) / H };
-  };
-  function clampBear() { const { bearW } = geo(); ig.x = Math.min(1 - bearW / 2, Math.max(bearW / 2, ig.x)); ig.target = Math.min(1 - bearW / 2, Math.max(bearW / 2, ig.target)); }
-  function startIglu() {
-    ig = { x: .5, target: .5, blocks: 0, items: [], pops: [], t: 0, next: .6 };
-    sizeCanvas();
-    canvas.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
-    showTime();
-    canvas.focus({ preventScroll: true });
-    loop(stepIglu);
+  function startIglu() { igRound(1); sizeCanvas(); window.scrollTo(0, 0); canvas.focus({ preventScroll: true }); loop(stepIglu); }
+  function igRound(n) {
+    const g = Iglu.newRound(n), r = Iglu.ROUNDS[n - 1];
+    ig = { g, r, t: 0, fall: 0, lock: 0, moves: 0, seen: 0, fly: [], shake: 0, wind: r.wind ? { next: r.wind, dir: 1 } : null, phase: 'los', wait: 1.6, vx: g.piece.x, vy: g.piece.y };
+    igSay(`Runde ${n}: ${r.name}`, r.wind ? 'Achtung, der Wind schiebt!' : `${r.goal} Reihen für das Iglu`);
+    igHearts();
   }
-  const showTime = () => { stat.innerHTML = '<small>Zeit</small>'; stat.append(num(ig.t.toFixed(1)) + ' s'); };
+  function igSay(text, small) {
+    igMsg.textContent = '';
+    if (text) { const b = document.createElement('b'), s = document.createElement('small'); b.append(text); s.textContent = small || ''; b.append(s); igMsg.append(b); }
+    igMsg.hidden = !text;
+  }
+  function igHearts(lost) {
+    stat.textContent = `Runde ${ig.g.round}`;
+    const el = document.createElement('span'); el.className = 'hearts'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${ig.g.hearts} von ${Iglu.HEARTS} Herzen`);
+    for (let i = 0; i < Iglu.HEARTS; i++) { const h = document.createElement('i'); h.textContent = '♥'; h.className = (i < ig.g.hearts ? '' : 'gone') + (lost && i === ig.g.hearts ? ' lost' : ''); el.append(h); }
+    stat.append(el);
+  }
+  const igPlaying = () => current === 'iglu' && running && !paused && ig && ig.phase === 'spiel';
+  function touched() { if (ig.lock && ig.moves < LOCK_MOVES) { ig.lock = 0; ig.moves++; } }
+  const ACT = {
+    left: () => { if (Iglu.move(ig.g, -1)) { touched(); tone(67, 0, .08, .05, 'triangle'); } },
+    right: () => { if (Iglu.move(ig.g, 1)) { touched(); tone(67, 0, .08, .05, 'triangle'); } },
+    turn: () => { if (Iglu.rotate(ig.g)) { touched(); tone(74, 0, .12, .07, 'triangle'); } },
+    down: () => { if (Iglu.move(ig.g, 0, 1)) ig.fall = 0; },
+    drop: () => landPiece()
+  };
+  const act = name => { if (igPlaying()) ACT[name](); };
+  function landPiece() {
+    const g = ig.g, r = Iglu.land(g);
+    ig.fall = ig.lock = ig.moves = 0; ig.shake = .16;
+    drag = null;                                     // der nächste Brocken wird nicht vom alten Wischen mitgezogen
+    tone(48, 0, .16, .16, 'triangle');
+    r.rows.forEach((row, i) => { ig.fly.push({ ...row, ring: g.rings - r.rows.length + i, t: -i * .08 }); });
+    if (r.rows.length) chime([72, 76, 79, 84].slice(0, r.rows.length + 1), .07, .14);
+    if (g.piece) { ig.vx = g.piece.x; ig.vy = g.piece.y - 1; }
+    if (r.won) {
+      ig.phase = 'geschafft'; ig.wait = 2.6;
+      if (g.round < Iglu.ROUNDS.length) Core.saveScore(store, REC.iglu, player, g.round, 'high');   // die letzte Runde speichert finish()
+      if (g.round < Iglu.ROUNDS.length) { igSay(`Runde ${g.round} geschafft!`, 'Flocke zieht gleich um.'); chime([72, 76, 79, 84, 88], .1, .16); }
+    } else if (r.lost) {
+      igHearts(true); ig.phase = 'verloren'; ig.wait = 2.4; g.piece = null;
+      igSay('Schneelawine!', 'Diese Runde noch einmal.'); chime([60, 57, 52], .14, .14, 'triangle');
+    } else if (r.shoveled) {
+      igHearts(true); ig.phase = 'schaufel'; ig.wait = 1.4;
+      igSay('Zu hoch!', 'Flocke schaufelt frei.'); chime([57, 52], .12, .13, 'triangle');
+    }
+  }
   function stepIglu(dt) {
     if (dt) {
-      ig.t += dt;
-      const g = geo();
-      const speed = 1.3;
-      if (keys.left) ig.target = ig.x - .15;
-      if (keys.right) ig.target = ig.x + .15;
-      clampBear();
-      const d = ig.target - ig.x;
-      ig.x += Math.sign(d) * Math.min(Math.abs(d), speed * dt);
-      ig.next -= dt;
-      if (ig.next <= 0) {
-        ig.next = .75 + Math.random() * .35;
-        ig.items.push({ x: .08 + Math.random() * .84, y: -.06, kind: Math.random() < .22 ? 'grinch' : 'block', vy: .3 + Math.random() * .08, done: false });
-      }
-      ig.items.forEach(it => {
-        const prev = it.y; it.y += it.vy * dt;
-        if (!it.done && prev < g.catchY && it.y >= g.catchY) {
-          if (Iglu.caught(ig.x, g.bearW, it.x, g.itemW)) {
-            it.done = true; it.gone = true;
-            const before = ig.blocks;
-            ig.blocks = Iglu.apply(ig.blocks, it.kind);
-            if (it.kind === 'block') { ig.pops.push({ x: it.x, y: g.catchY, text: '+1', color: '#1f5a2c', t: 0 }); tone(72 + ig.blocks % 12, 0, .3, .13); }
-            else { ig.pops.push({ x: it.x, y: g.catchY, text: before ? 'Oh nein!' : 'Puh!', color: '#c8202a', t: 0 }); chime([55, 52], .1, .13, 'triangle'); }
-          } else it.done = true;
+      const g = ig.g;
+      ig.t += dt; ig.shake = Math.max(0, ig.shake - dt);
+      ig.fly.forEach(f => { f.t += dt; }); ig.fly = ig.fly.filter(f => f.t < .6);
+      if (ig.phase !== 'spiel') {
+        ig.wait -= dt;
+        if (ig.wait <= 0) {
+          if (ig.phase === 'geschafft') {
+            if (g.round >= Iglu.ROUNDS.length) { drawIglu(); finish(REC.iglu, g.round, 'Alle 5 Iglus gebaut!', false); return; }
+            igRound(g.round + 1);
+          } else if (ig.phase === 'verloren') igRound(g.round);
+          else { ig.phase = 'spiel'; igSay(''); }
         }
-      });
-      ig.items = ig.items.filter(it => !it.gone && it.y < 1.1);
-      ig.pops.forEach(p => { p.t += dt; });
-      ig.pops = ig.pops.filter(p => p.t < .9);
-      showTime();
+      } else {
+        if (ig.wind) {
+          ig.wind.next -= dt;
+          if (ig.wind.next <= 0) { if (Iglu.move(g, ig.wind.dir)) touched(); ig.wind.next = ig.r.wind; ig.wind.dir = Math.random() < .5 ? -1 : 1; }
+        }
+        if (Iglu.grounded(g)) { ig.fall = 0; ig.lock += dt; if (ig.lock >= LOCK) landPiece(); }
+        else { ig.lock = 0; ig.fall += dt; if (ig.fall >= ig.r.fall) { ig.fall = 0; Iglu.move(g, 0, 1); } }
+      }
+      if (g.piece) {                                 // sanft hinterhergleiten
+        const k = reduced ? 1 : Math.min(1, dt * 22);
+        ig.vx += (g.piece.x - ig.vx) * k; ig.vy += (g.piece.y - ig.vy) * k;
+      }
     }
     drawIglu();
-    if (ig.blocks >= Iglu.GOAL) {
-      const secs = Math.round(ig.t * 10) / 10;
-      finish('iglu', secs, `Iglu fertig in ${fmt.iglu(secs)}!`);
-    }
   }
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  function brick(x, y, s, color) {                   // Eisblock mit Schneehaube
+    rr(x + 1, y + 1, s - 2, s - 2, s * .26); ctx.fillStyle = ICE[color]; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, s * .05); ctx.stroke();
+    const a = x + s * .09, b = x + s * .91, t = y + s * .09, c = y + s * .38;
+    ctx.beginPath(); ctx.moveTo(a, c); ctx.lineTo(a, y + s * .3); ctx.quadraticCurveTo(a, t, x + s * .3, t); ctx.lineTo(x + s * .7, t); ctx.quadraticCurveTo(b, t, b, y + s * .3); ctx.lineTo(b, c);
+    ctx.quadraticCurveTo(x + s * .8, y + s * .54, x + s * .66, c); ctx.quadraticCurveTo(x + s * .54, y + s * .26, x + s * .42, y + s * .42); ctx.quadraticCurveTo(x + s * .26, y + s * .56, a, c);
+    ctx.fillStyle = '#fff'; ctx.fill();
+  }
+  function dome(cx, by, r, n, total) {               // Kuppel aus Ringen, n davon fertig
+    const h = r / total, at = i => (i >= total ? r * .12 : r * Math.sqrt(1 - (i / total) ** 2)), line = ig.r.night ? '#a9cbe8' : '#7fb0d6';
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < total; i++) {
+      const a = at(i), b = at(i + 1), y0 = by - i * h, y1 = y0 - h, on = i < n;
+      ctx.beginPath(); ctx.moveTo(cx - a, y0); ctx.lineTo(cx - b, y1); ctx.lineTo(cx + b, y1); ctx.lineTo(cx + a, y0); ctx.closePath();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = line; ctx.setLineDash(on ? [] : [4, 4]);
+      if (on) { ctx.fillStyle = '#fff'; ctx.fill(); }
+      ctx.stroke(); ctx.setLineDash([]);
+      if (on) for (let k = Math.max(2, Math.round(a / (r * .22))), j = 1; j <= k; j++) {
+        const f = (j - (i % 2 ? .5 : 0)) / k * 2 - 1; if (f > .98) continue;
+        ctx.beginPath(); ctx.moveTo(cx + a * f, y0); ctx.lineTo(cx + b * f, y1); ctx.stroke();
+      }
+    }
+    if (n / total >= .3) {
+      const d = r * .22; ctx.beginPath(); ctx.moveTo(cx - d, by); ctx.lineTo(cx - d, by - d * .7); ctx.arc(cx, by - d * .7, d, Math.PI, 0); ctx.lineTo(cx + d, by); ctx.closePath();
+      ctx.fillStyle = n >= total ? '#ffb347' : '#35557a'; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
   function drawIglu() {
-    if (!W) return;
-    const g = geo();
+    if (!W || !lay) return;
+    const { s, wide, fx, fy, scene } = lay, g = ig.g, night = ig.r.night, ink = night ? '#fff' : '#1f5a2c';
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#9fd0ef'); sky.addColorStop(1, '#e9f5fc');
+    sky.addColorStop(0, night ? '#22386b' : '#9fd0ef'); sky.addColorStop(1, night ? '#5276ad' : '#e9f5fc');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffffffcc';
-    flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, ((f.y + (reduced ? 0 : ig.t * .03 * f.r)) % 1) * g.gy, f.r, 0, 7); ctx.fill(); });
-    // Boden
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.moveTo(0, g.gy - 8); ctx.quadraticCurveTo(W / 2, g.gy - 22, W, g.gy - 8); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-    // Iglu: Reihen von unten nach oben
-    const rows = Iglu.rows(ig.blocks), bw = Math.min(W * .7, H * .8) / 6, bh = bw * .62;
-    Iglu.ROWS.forEach((n, i) => {
-      const y = g.gy - 12 - bh * (i + 1), x0 = W / 2 - n * bw / 2;
-      for (let k = 0; k < n; k++) {
-        rr(x0 + k * bw + 1.5, y + 1.5, bw - 3, bh - 3, bh * .3);
-        if (k < rows[i]) { ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#7fb0d6'; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.stroke(); }
-        else { ctx.strokeStyle = '#7fb0d688'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); }
-      }
-    });
-    if (ig.blocks >= Iglu.GOAL) { // Tür mit Licht
-      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(W / 2, g.gy - 12, bw * .55, bh * 1.4, 0, Math.PI, 0); ctx.fill();
+    const gust = ig.wind && ig.phase === 'spiel' && ig.wind.next < 1.6 ? ig.wind.dir : 0;
+    flakes.forEach(f => { const x = (((f.x + (reduced ? 0 : Math.sin(ig.t + f.r) * .01)) % 1) + 1) % 1; ctx.beginPath(); ctx.arc(x * W, ((f.y + (reduced ? 0 : ig.t * .03 * f.r)) % 1) * H, f.r, 0, 7); ctx.fill(); });
+    // Baustelle mit Flocke und Iglu
+    const by = scene.y + scene.h - (wide ? s * 1.1 : s * .3), R = wide ? s * 2 : s * 2.05, cx = wide ? s * 4.35 : W / 2;
+    const bear = wide ? s * 3.1 : s * 1.8;
+    if (bearImg.complete && bearImg.naturalWidth) {
+      const bw = bear * bearImg.naturalWidth / bearImg.naturalHeight, hop = ig.phase === 'geschafft' && !reduced ? Math.abs(Math.sin(ig.t * 7)) * s * .25 : 0;
+      ctx.drawImage(bearImg, Math.max(2, cx - R - bw * .85), by - bear + s * .15 - hop, bw, bear);
     }
-    // Zähler
-    ctx.fillStyle = '#1f5a2c'; ctx.font = `800 ${Math.round(H * .055)}px "Baloo 2", sans-serif`; ctx.textAlign = 'left';
-    ctx.fillText(`${ig.blocks} / ${Iglu.GOAL}`, 12, H * .07);
-    // fallende Sachen
-    ig.items.forEach(it => {
-      const x = it.x * W, y = it.y * H, s = g.item;
-      if (it.kind === 'block') {
-        rr(x - s / 2, y - s * .35, s, s * .7, s * .18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#7fb0d6'; ctx.lineWidth = 2; ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.arc(x, y, s * .45, 0, 7); ctx.fillStyle = '#56a82e'; ctx.fill(); ctx.strokeStyle = '#1f5a2c'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = '#1f5a2c';
-        ctx.beginPath(); ctx.arc(x - s * .15, y - s * .05, s * .07, 0, 7); ctx.arc(x + s * .15, y - s * .05, s * .07, 0, 7); ctx.fill();
-        ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - s * .28, y - s * .25); ctx.lineTo(x - s * .05, y - s * .15); ctx.moveTo(x + s * .28, y - s * .25); ctx.lineTo(x + s * .05, y - s * .15); ctx.stroke();
-      }
-    });
-    // Flocke
-    const bx = ig.x * W, by = g.gy - g.bd * .45, r = g.bd / 2;
-    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
-    if (bearImg.complete && bearImg.naturalWidth) ctx.drawImage(bearImg, 70, 0, 300, 300, bx - r, by - r, r * 2, r * 2);
+    ctx.fillStyle = night ? '#dbe8f7' : '#fff';
+    ctx.beginPath(); ctx.moveTo(0, by - s * .1); ctx.quadraticCurveTo(scene.w / 2, by - s * .35, scene.w, by - s * .1); ctx.lineTo(scene.w, scene.h); ctx.lineTo(0, scene.h); ctx.fill();
+    dome(cx, by, R, g.rings - ig.fly.length, g.goal);
+    // Text und nächster Brocken
+    const left = g.goal - g.rings, fs = Math.max(14, Math.round(s * (wide ? .5 : .42)));
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `800 ${fs}px "Baloo 2", sans-serif`;
+    ctx.fillText(left ? `Noch ${left} ${left === 1 ? 'Reihe' : 'Reihen'}` : 'Fertig!', wide ? s * .35 : 10, wide ? s * .75 : fs * 1.15);
+    const nw = wide ? s * 2 : Math.max(52, s * 1.5), nx = scene.w - nw - (wide ? s * .25 : 8), ny = wide ? s * .3 : 6, u = nw / 4.2;
+    rr(nx, ny, nw, nw * 1.02, 10); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = '#d4a640'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#3a2412'; ctx.textAlign = 'center'; ctx.font = `700 ${Math.max(12, Math.round(nw * .24))}px "Baloo 2", sans-serif`; ctx.fillText('Gleich', nx + nw / 2, ny + nw * .28);
+    const nc = Iglu.SHAPES[g.next], ox = nx + (nw - Iglu.width(nc) * u) / 2, oy = ny + nw * .66 - Iglu.height(nc) * u / 2;
+    nc.forEach(([x, y]) => brick(ox + x * u, oy + y * u, u, Iglu.COLOR[g.next]));
+    // Feld
+    const dy = reduced ? 0 : Math.sin(ig.shake / .16 * Math.PI) * 3;
+    ctx.save(); ctx.translate(fx, fy + dy);
+    rr(-4, -4, s * Iglu.COLS + 8, s * Iglu.ROWS + 8, 12); ctx.fillStyle = night ? '#a8c6e6' : '#bfdff2'; ctx.fill();
+    for (let y = 0; y < Iglu.ROWS; y++) for (let x = 0; x < Iglu.COLS; x++) {
+      const c = g.grid[y][x];
+      if (c) brick(x * s, y * s, s, c); else { rr(x * s + 2, y * s + 2, s - 4, s - 4, s * .22); ctx.fillStyle = night ? '#bcd5ee' : '#d5ebf8'; ctx.fill(); }
+    }
+    if (g.piece) {
+      const p = g.piece, ly = Iglu.landY(g);
+      ctx.strokeStyle = '#a8701a'; ctx.lineWidth = Math.max(2, s * .06); ctx.setLineDash([s * .14, s * .11]);
+      p.cells.forEach(([x, y]) => { rr((p.x + x) * s + 4, (ly + y) * s + 4, s - 8, s - 8, s * .22); ctx.stroke(); });
+      ctx.setLineDash([]);
+      p.cells.forEach(([x, y]) => { const py = (ig.vy + y) * s; if (py > -s * .6) brick((ig.vx + x) * s, py, s, p.color); });
+    }
     ctx.restore();
-    ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.strokeStyle = '#d4a640'; ctx.lineWidth = 4; ctx.stroke();
-    // +1 / Oh nein!
-    ctx.textAlign = 'center'; ctx.font = `${Math.round(H * .06)}px "Gochi Hand", cursive`;
-    ig.pops.forEach(p => { ctx.globalAlpha = 1 - p.t / .9; ctx.fillStyle = p.color; ctx.fillText(p.text, p.x * W, p.y * H - (reduced ? 0 : p.t * 40)); });
-    ctx.globalAlpha = 1;
+    // volle Reihen fliegen zum Iglu
+    ig.fly.forEach(f => {
+      const k = Math.max(0, f.t) / .6, e = reduced ? 0 : k * k * (3 - 2 * k), size = s * (1 - e * .7);
+      const tx = cx, ty = by - (f.ring + .5) * R / g.goal, x0 = fx + s * Iglu.COLS / 2, y0 = fy + (f.y + .5) * s;
+      const mx = x0 + (tx - x0) * e, my = y0 + (ty - y0) * e;
+      ctx.globalAlpha = reduced ? 1 - k : 1;
+      f.cells.forEach((c, i) => brick(mx + (i - Iglu.COLS / 2) * size, my - size / 2, size, c));
+      ctx.globalAlpha = 1;
+    });
+    // Wind kündigt sich an
+    if (gust) {
+      const y = by - s * .75, x = cx;                     // über der Baustelle, damit der Brocken frei bleibt
+      rr(x - s * 1.7, y - s * .5, s * 3.4, s, s * .4); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = '#22386b'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#22386b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${Math.round(s * .5)}px "Baloo 2", sans-serif`; ctx.fillText('Wind', x, y + 1);
+      const ax = x + gust * s * 1.2; ctx.beginPath(); ctx.moveTo(ax + gust * s * .28, y); ctx.lineTo(ax - gust * s * .12, y - s * .25); ctx.lineTo(ax - gust * s * .12, y + s * .25); ctx.fill();
+      ctx.textBaseline = 'alphabetic';
+    }
   }
-  function pointTo(e) {
-    const r = canvas.getBoundingClientRect();
-    ig.target = (e.clientX - r.left) / r.width; clampBear();
-  }
-  let dragging = false;
-  canvas.addEventListener('pointerdown', e => { if (!running || !ig) return; dragging = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} pointTo(e); });
-  canvas.addEventListener('pointermove', e => { if (dragging && running) pointTo(e); });
-  ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { dragging = false; }));
-  const KEYMAP = { arrowleft: 'left', arrowright: 'right', a: 'left', d: 'right' };
+  // Finger: ziehen schiebt, tippen dreht, schnell nach unten wischen lässt fallen
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (!igPlaying() || e.button > 0) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), axis: null };
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId || !igPlaying()) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy, step = lay.s * .9;
+    if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 12) drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+    if (drag.axis === 'x') while (Math.abs(e.clientX - drag.x) >= step) { const d = Math.sign(e.clientX - drag.x); drag.x += d * step; act(d < 0 ? 'left' : 'right'); }
+    else if (drag.axis === 'y' && performance.now() - drag.t > 300) while (e.clientY - drag.y >= step) { drag.y += step; act('down'); }
+  });
+  canvas.addEventListener('pointerup', e => {
+    const d = drag; drag = null;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.axis) act('turn');
+    else if (d.axis === 'y' && e.clientY - d.sy > 40 && performance.now() - d.t <= 300) act('drop');
+  });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+  // Knöpfe: gedrückt halten schiebt weiter
+  let hold = 0;
+  const release = () => { clearInterval(hold); clearTimeout(hold); hold = 0; };
+  document.querySelectorAll('[data-ig]').forEach(b => {
+    const name = b.dataset.ig;
+    b.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      e.preventDefault(); release(); act(name);
+      if (name === 'left' || name === 'right') hold = setTimeout(() => { hold = setInterval(() => act(name), 110); }, 260);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, release));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', e => { if (e.detail === 0) act(name); });   // Tastatur und Vorlesehilfe
+  });
+  const KEYMAP = { arrowleft: 'left', arrowright: 'right', arrowup: 'turn', arrowdown: 'down', ' ': 'drop', a: 'left', d: 'right', w: 'turn', s: 'down' };
   window.addEventListener('keydown', e => {
     const k = KEYMAP[e.key.toLowerCase()];
-    if (current !== 'iglu' || !running || !k) return;
-    e.preventDefault(); keys[k] = true;
+    if (!k || current !== 'iglu' || !running || paused) return;
+    if (e.key === ' ' && e.target.closest && e.target.closest('button')) return;   // Leertaste drückt den Knopf mit dem Fokus
+    e.preventDefault();
+    if (e.repeat && (k === 'turn' || k === 'drop')) return;
+    act(k);
   });
-  window.addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) { keys[k] = false; if (ig) ig.target = ig.x; } });
-  window.addEventListener('blur', () => { keys.left = keys.right = false; });
+  window.addEventListener('blur', release);
+  window.IgluTest = { get state() { return ig; }, round: n => igRound(n), land: landPiece };   // nur für tests/spiele.e2e.js
 
   /* ---------- Pack-Memory: Level für Level, bis die Herzen weg sind ---------- */
   const NAME = { stiefel: 'Stiefel', skihose: 'Skihose', schianzug: 'Schianzug', muetze: 'Mütze', handschuhe: 'Handschuhe',
