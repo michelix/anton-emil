@@ -281,7 +281,10 @@ export function createWorld(THREE, opts = {}) {
     iglooLight.position.set(0, 0.5, DUELL_Z + 2.6);
     const front = new THREE.DirectionalLight(0xffe2c0, 0.9); front.position.set(0, 8, 14); scene.add(front);
   }
-  const glow = duell ? 2 : 90;
+  let glow = duell ? 2 : 90;
+  if (duell) iglooLight.intensity = glow;
+  // Duell: Iglu nur in der ersten Runde zeigen
+  const showIgloo = on => { igloo.visible = on; glow = on ? 2 : 0; iglooLight.intensity = glow; };
 
   // Kamera hinter dem Kind
   // Kind steht hinter der Mauer an der mittleren von 3 Stellen (x kommt im Spiel aus Schnee3DLogic.SPOTS)
@@ -314,7 +317,7 @@ export function createWorld(THREE, opts = {}) {
     return hit ? hit.point.y : 0;
   }
 
-  return { scene, camera, lanes, cover, iglooPos, wallZ, kidSpot, groundY, update, dispose };
+  return { scene, camera, lanes, cover, iglooPos, wallZ, kidSpot, groundY, showIgloo, update, dispose };
 }
 
 /* Kamera ans Seitenverhältnis anpassen: hinter und über dem Kind (Kind an Stelle x = 0, Spiel verschiebt seitlich).
@@ -946,6 +949,28 @@ export function makeSnowball(THREE, kind = 'own') {
   const m = new THREE.Mesh(once('ball' + kind, () => wobble(new THREE.IcosahedronGeometry(r, 1), r * 0.12, 11)), mat);
   m.name = 'snowball-' + kind; m.userData.radius = r; m.userData.kind = kind;
   return m;
+}
+
+/* ---------- Eismauer fürs Duell ----------
+   parts = Mauerstücke [y0, y1] wie Schnee3DLogic.wallParts(round, 0); half = halbe Breite. Für das fahrende Fenster wird die ganze Gruppe verschoben. */
+export function makeIceWall(THREE, parts, half) {
+  const g = new THREE.Group(); g.name = 'eismauer';
+  const H = 0.4, geos = [];
+  parts.forEach(([y0, y1], k) => {
+    const n = Math.max(1, Math.round((y1 - y0) / H)), h = (y1 - y0) / n;
+    for (let i = 0; i < n; i++) geos.push(paint(THREE, place(new THREE.BoxGeometry(half * 2 - (i % 2) * 0.05, h - 0.03, 1.1), 0, y0 + h * (i + 0.5), 0), i % 2 ? 0xbfe0ff : C.snow, 0.05));
+    // Schneehaube auf der Mauerkrone
+    if (k === parts.length - 1) geos.push(paint(THREE, place(new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, y1 - 0.02, 0, half * 2.1, 0.32, 1.15), C.snow));
+  });
+  if (parts.length > 1) {          // goldener Fensterrahmen, hinten von zwei roten Stangen gehalten
+    const lo = parts[0][1], hi = parts[1][0];
+    [lo - 0.04, hi + 0.04].forEach(y => geos.push(paint(THREE, place(new THREE.BoxGeometry(half * 2 + 0.14, 0.12, 1.2), 0, y, 0), 0xffc94d)));
+    [-1, 1].forEach(d => geos.push(paint(THREE, place(new THREE.CylinderGeometry(0.045, 0.045, hi - lo, 8), d * (half - 0.03), (lo + hi) / 2, -0.5), C.red)));
+  }
+  const mesh = new THREE.Mesh(merge(THREE, geos, true), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x16243f }));
+  g.add(mesh);
+  g.userData.dispose = () => { mesh.geometry.dispose(); mesh.material.dispose(); };
+  return g;
 }
 
 /* ---------- Platsch: Partikelwolke ---------- */

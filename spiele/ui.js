@@ -5,8 +5,8 @@
   const store = Core.safeStore(window);
   const PLAYER_KEY = 'spiele:spieler';
   const NAMES = { anton: 'Anton', emil: 'Emil' };
-  const MODE = { schneeball: 'high', 'schneeball-duell': 'low', iglu: 'low', memory: 'low', 'memory-level': 'high' };
-  const REC = { memory: 'memory-level', schneeball: 'schneeball-duell' };   // Duell zählt Würfe bis zum Sieg (alte Punkte nur noch im 2D-Ersatz); Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt
+  const MODE = { schneeball: 'high', 'schneeball-runden': 'high', iglu: 'low', memory: 'low', 'memory-level': 'high' };
+  const REC = { memory: 'memory-level', schneeball: 'schneeball-runden' };   // Duell gegen den Grinch zählt die erreichte Runde, 6 = alle geschafft (alte Punkte nur noch im 2D-Ersatz); Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt
   const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu bauen', memory: 'Pack-Memory' };
   const INTRO = {
     schneeball: ['img/grinch.jpg', 'Triff den Grinch! Aber pass auf: Flocke nicht treffen!'],
@@ -21,7 +21,7 @@
     iglu: v => `${num(v)} Sekunden`,
     memory: v => `${v} ${v === 1 ? 'Zug' : 'Züge'}`
   };
-  fmt['schneeball-duell'] = v => `Sieg mit ${v} ${v === 1 ? 'Wurf' : 'Würfen'}`;
+  fmt['schneeball-runden'] = v => (v > 5 ? 'Alle 5 Runden geschafft' : `Runde ${v}`);
   fmt['memory-level'] = v => `Level ${v}`;
 
   let player = store.getItem(PLAYER_KEY);
@@ -32,6 +32,7 @@
   let raf = 0, last = 0;
   let timers = [];
   let mode3d = false;      // Schneeballschlacht läuft in 3D (spiele/schnee3d.js)
+  let versus = false;      // Schneeballschlacht: Anton gegen Emil statt gegen den Grinch
   let session = 0;         // zählt Starts, damit verspätete Rückrufe nichts mehr anrichten
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
 
@@ -103,8 +104,12 @@
     $('#introImg').src = INTRO[game][0];
     const setIntro = () => {
       let intro = INTRO[game][1];
+      $('#go').textContent = 'Los geht\'s!'; $('#goVersus').hidden = true;
       // 3D ist ein Duell mit Pfeil; ohne WebGL (2D-Rückfall) bleibt der alte Text
-      if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) intro = `Einmal tippen hält den Pfeil an, noch einmal tippen wirft. ${touchOnly ? '' : 'Am Computer geht auch die Leertaste. '}Triff den Grinch fünfmal, bevor er dich fünfmal trifft!`;
+      if (game === 'schneeball' && window.Schnee3D && !window.Schnee3DFailed && Schnee3D.supported()) {
+        intro = `Einmal tippen hält den Pfeil an, noch einmal tippen wirft. ${touchOnly ? '' : 'Am Computer geht auch die Leertaste. '}In jeder Runde steht etwas anderes im Weg. Gegen wen spielst du?`;
+        $('#go').textContent = 'Gegen den Grinch'; $('#goVersus').hidden = false;
+      }
       $('#introText').textContent = intro;
     };
     setIntro();
@@ -153,24 +158,25 @@
     raf = requestAnimationFrame(frame);
   }
   const PRAISE = ['Super gemacht', 'Klasse', 'Wow, toll gespielt', 'Spitze'];
-  function finish(game, value, scoreText, quiet) {      // value null = verloren, kein Rekord
+  function finish(game, value, scoreText, quiet, text = {}) {      // value null = kein Rekord (Anton gegen Emil)
     running = false; cancelAnimationFrame(raf);
     if (mode3d && window.Schnee3D) Schnee3D.stop();   // WebGL freigeben; das letzte Bild bleibt als Standbild
     const r = value === null ? { best: Core.getBest(store, game, player), isNew: false } : Core.saveScore(store, game, player, value, MODE[game]);
     const name = NAMES[player];
     let title = `${PRAISE[Math.floor(Math.random() * PRAISE.length)]}, ${name}!`;
-    if (value === null || (game === 'schneeball' && value === 0)) title = `Gut gekämpft, ${name}!`;
-    $('#endH').textContent = title;
+    if (game === 'schneeball' && value === 0) title = `Gut gekämpft, ${name}!`;
+    $('#endH').textContent = text.title || title;
     $('#endScore').textContent = scoreText;
     const rec = $('#endRec');
     rec.textContent = '';
     if (r.isNew) { const s = document.createElement('span'); s.className = 'new'; s.textContent = 'Neuer Rekord!'; rec.append(s); }
-    else rec.textContent = r.best === null ? 'Probier es gleich nochmal!' : `Dein Rekord: ${fmt[game](r.best)}`;
+    else rec.textContent = text.note ? text.note : `Dein Rekord: ${fmt[game](r.best)}`;
     $('#end').hidden = false;
     if (!quiet) chime([72, 76, 79, 84, 88], .1, .16);
     $('#again').focus();
   }
-  $('#go').addEventListener('click', start);
+  $('#go').addEventListener('click', () => { versus = false; start(); });
+  $('#goVersus').addEventListener('click', () => { versus = true; start(); });
   $('#back').addEventListener('click', home);
   $('#again').addEventListener('click', () => { stop(); start(); });
   $('#toHome').addEventListener('click', home);
@@ -220,6 +226,13 @@
     document.addEventListener('schnee3d:ready', go);
     later(go, 6000);
   }
+  function endDuel(r) {
+    if (r.versus) {
+      const a = r.stars.links, b = r.stars.rechts;
+      finish('schneeball-runden', null, `${Math.max(a, b)} zu ${Math.min(a, b)} Runden`, true, { title: `${NAMES[r.winner]} gewinnt!`, note: 'Gleich noch eine Revanche?' });
+    } else if (r.won) finish('schneeball-runden', 6, 'Alle 5 Runden geschafft!', true);
+    else finish('schneeball-runden', r.round, `Du bist bis Runde ${r.round} gekommen.`, true, { title: `Gut gekämpft, ${NAMES[player]}!` });
+  }
   function startSchnee() {
     const mine = session;
     $('#schneeball').hidden = true;
@@ -231,8 +244,8 @@
         const stage = $('#schnee3d');
         stage.hidden = false; stat.textContent = '';
         const ok = S.start({
-          container: stage, player, reducedMotion: reduced,
-          onEnd: r => { if (session === mine && running) finish('schneeball-duell', r.won ? r.throws : null, r.won ? `Gewonnen mit ${r.throws} ${r.throws === 1 ? 'Wurf' : 'Würfen'}!` : 'Diesmal hat der Grinch gewonnen.', true); },
+          container: stage, player, versus, reducedMotion: reduced,
+          onEnd: r => { if (session === mine && running) endDuel(r); },
           onFail: () => { if (session !== mine || !running) return; mode3d = false; stage.hidden = true; startSchnee2D(); }
         });
         if (ok) { mode3d = true; if (paused) S.pause(true); return; }   // Tab wurde schon beim Laden versteckt
