@@ -32,6 +32,7 @@
   let timers = [];
   let mode3d = false;      // Schneeballschlacht läuft in 3D (spiele/schnee3d.js)
   let versus = false;      // Schneeballschlacht: Anton gegen Emil statt gegen den Grinch
+  let quest = null;        // Station der Reise: { nr, runde, titel, fertig(ergebnis), zurueck() }, sonst null (spiele/reise.js)
   let session = 0;         // zählt Starts, damit verspätete Rückrufe nichts mehr anrichten
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
 
@@ -64,6 +65,7 @@
     bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
   }
   function renderHome() {
+    document.dispatchEvent(new Event('spielecke:start'));   // die Reise-Kachel zieht nach
     document.querySelectorAll('[data-player]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.player === player)));
     document.querySelectorAll('[data-game]').forEach(t => {
       const g = t.dataset.game, rec = t.querySelector('.rec');
@@ -121,6 +123,21 @@
     window.scrollTo(0, 0);
     $('#go').focus();
   }
+  // Eine Station der Reise: ohne Startbild gleich los, das Ergebnis geht an quest.fertig
+  function playStation(q) {
+    stop();
+    quest = q; current = q.spiel; versus = false;
+    $('#home').hidden = true; $('#play').hidden = false;
+    $('#title').textContent = q.titel; stat.textContent = '';
+    ['schneeball', 'schnee3d', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
+    window.scrollTo(0, 0);
+    start();
+  }
+  function questEnd(won, data) {
+    running = false; cancelAnimationFrame(raf);
+    if (mode3d && window.Schnee3D) Schnee3D.stop();
+    quest.fertig(won, data);
+  }
   function start() {
     $('#intro').hidden = true; $('#end').hidden = true;
     if (current === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();   // iOS: Ton in der Berührung wecken
@@ -138,6 +155,7 @@
     $('#pause').hidden = true; $('#end').hidden = true;
   }
   function home() {
+    if (quest) { const q = quest; stop(); current = null; quest = null; $('#play').hidden = true; q.zurueck(); return; }
     const g = current;
     stop(); current = null;
     $('#play').hidden = true; $('#home').hidden = false;
@@ -226,6 +244,7 @@
     later(go, 6000);
   }
   function endDuel(r) {
+    if (quest) { questEnd(r.won, { herzen: r.hearts, wuerfe: r.throws }); return; }
     if (r.versus) {
       const a = r.stars.links, b = r.stars.rechts;
       finish('schneeball-runden', null, `${Math.max(a, b)} zu ${Math.min(a, b)} Runden`, true, { title: `${NAMES[r.winner]} gewinnt!`, note: 'Gleich noch eine Revanche?' });
@@ -243,7 +262,7 @@
         const stage = $('#schnee3d');
         stage.hidden = false; stat.textContent = '';
         const ok = S.start({
-          container: stage, player, versus, reducedMotion: reduced,
+          container: stage, player, versus, reducedMotion: reduced, only: quest ? quest.runde : 0,
           onEnd: r => { if (session === mine && running) endDuel(r); },
           onFail: () => { if (session !== mine || !running) return; mode3d = false; stage.hidden = true; startSchnee2D(); }
         });
@@ -274,6 +293,7 @@
     });
     if (sb.elapsed >= Schneeball.DURATION) {
       holes.forEach(hide);
+      if (quest) { const h = Math.min(3, Math.floor(sb.score / 6)); questEnd(h > 0, { herzen: h, wuerfe: 6 }); return; }   // ohne WebGL: ab 6 Treffern geschafft
       finish('schneeball', sb.score, fmt.schneeball(sb.score));
       return;
     }
@@ -341,11 +361,11 @@
     if (ig) drawIglu();
   }
   window.addEventListener('resize', sizeCanvas);
-  function startIglu() { igRound(1); sizeCanvas(); window.scrollTo(0, 0); canvas.focus({ preventScroll: true }); loop(stepIglu); }
+  function startIglu() { if (quest) quest.nochmal = false; igRound(quest ? quest.runde : 1); sizeCanvas(); window.scrollTo(0, 0); canvas.focus({ preventScroll: true }); loop(stepIglu); }
   function igRound(n) {
     const g = Iglu.newRound(n), r = Iglu.ROUNDS[n - 1];
-    ig = { g, r, t: 0, fall: 0, lock: 0, moves: 0, seen: 0, fly: [], shake: 0, wind: r.wind ? { next: r.wind, dir: 1 } : null, phase: 'los', wait: 1.6, vx: g.piece.x, vy: g.piece.y };
-    igSay(`Runde ${n}: ${r.name}`, r.wind ? 'Achtung, der Wind schiebt!' : `${r.goal} Reihen für das Iglu`);
+    ig = { g, r, t: 0, fall: 0, lock: 0, moves: 0, seen: 0, fly: [], shake: 0, zeit: 0, doppelt: 0, wind: r.wind ? { next: r.wind, dir: 1 } : null, phase: 'los', wait: 1.6, vx: g.piece.x, vy: g.piece.y };
+    igSay(quest ? r.name : `Runde ${n}: ${r.name}`, r.wind ? 'Achtung, der Wind schiebt!' : `${r.goal} Reihen für das Iglu`);
     igHearts();
   }
   function igSay(text, small) {
@@ -354,7 +374,7 @@
     igMsg.hidden = !text;
   }
   function igHearts(lost) {
-    stat.textContent = `Runde ${ig.g.round}`;
+    stat.textContent = quest ? '' : `Runde ${ig.g.round}`;
     const el = document.createElement('span'); el.className = 'hearts'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${ig.g.hearts} von ${Iglu.HEARTS} Herzen`);
     for (let i = 0; i < Iglu.HEARTS; i++) { const h = document.createElement('i'); h.textContent = '♥'; h.className = (i < ig.g.hearts ? '' : 'gone') + (lost && i === ig.g.hearts ? ' lost' : ''); el.append(h); }
     stat.append(el);
@@ -375,10 +395,12 @@
     drag = null;                                     // der nächste Brocken wird nicht vom alten Wischen mitgezogen
     tone(48, 0, .16, .16, 'triangle');
     r.rows.forEach((row, i) => { ig.fly.push({ ...row, ring: g.rings - r.rows.length + i, t: -i * .08 }); });
+    if (r.rows.length > 1) ig.doppelt += r.rows.length - 1;
     if (r.rows.length) chime([72, 76, 79, 84].slice(0, r.rows.length + 1), .07, .14);
     if (g.piece) { ig.vx = g.piece.x; ig.vy = g.piece.y - 1; }
     if (r.won) {
       ig.phase = 'geschafft'; ig.wait = 2.6;
+      if (quest) { ig.wait = 1.8; igSay('Geschafft!', 'Das Iglu steht!'); chime([72, 76, 79, 84, 88], .1, .16); return; }
       if (g.round < Iglu.ROUNDS.length) Core.saveScore(store, REC.iglu, player, g.round, 'high');   // die letzte Runde speichert finish()
       if (g.round < Iglu.ROUNDS.length) { igSay(`Runde ${g.round} geschafft!`, 'Flocke zieht gleich um.'); chime([72, 76, 79, 84, 88], .1, .16); }
     } else if (r.lost) {
@@ -398,12 +420,14 @@
         ig.wait -= dt;
         if (ig.wait <= 0) {
           if (ig.phase === 'geschafft') {
+            if (quest) { drawIglu(); questEnd(true, { herzen: g.hearts, nochmal: quest.nochmal, sekunden: ig.zeit, reihen: g.goal, doppelt: ig.doppelt }); return; }
             if (g.round >= Iglu.ROUNDS.length) { drawIglu(); finish(REC.iglu, g.round, 'Alle 5 Iglus gebaut!', false); return; }
             igRound(g.round + 1);
-          } else if (ig.phase === 'verloren') igRound(g.round);
+          } else if (ig.phase === 'verloren') { if (quest) quest.nochmal = true; igRound(g.round); }
           else { ig.phase = 'spiel'; igSay(''); }
         }
       } else {
+        ig.zeit += dt;
         if (ig.wind) {
           ig.wind.next -= dt;
           if (ig.wind.next <= 0) { if (Iglu.move(g, ig.wind.dir)) touched(); ig.wind.next = ig.r.wind; ig.wind.dir = Math.random() < .5 ? -1 : 1; }
@@ -566,7 +590,7 @@
   function startMemory() {
     lives = Memory.LIVES;
     levelup.hidden = true;
-    memLevel(1);
+    memLevel(quest ? quest.runde : 1);
   }
   function memLevel(level) {
     mem = Memory.newGame(Math.random, level);
@@ -580,7 +604,7 @@
       cardsEl.append(b);
       return b;
     });
-    memSay.textContent = level === 1 ? 'Level 1: Finde alle Paare!' : `Level ${level}: ${mem.cards.length} Karten!`;
+    memSay.textContent = quest ? 'Finde alle Paare!' : level === 1 ? 'Level 1: Finde alle Paare!' : `Level ${level}: ${mem.cards.length} Karten!`;
     lostAt = -1;
     layoutCards();
     renderCards();
@@ -610,8 +634,8 @@
       b.classList.toggle('open', shown); b.classList.toggle('done', c.done);
       b.setAttribute('aria-label', shown ? LABEL[c.id] + (c.done ? ', gefunden' : '') : `Karte ${i + 1}, verdeckt`);
     });
-    stat.innerHTML = '<small>Level</small><span id="level"></span><span class="hearts" id="hearts"></span>';
-    $('#level').textContent = mem.level;
+    stat.innerHTML = (quest ? '' : '<small>Level</small><span id="level"></span>') + '<span class="hearts" id="hearts"></span>';
+    if (!quest) $('#level').textContent = mem.level;
     const h = $('#hearts');
     h.setAttribute('aria-label', `${lives} ${lives === 1 ? 'Herz' : 'Herzen'}`);
     for (let i = 0; i < Memory.MAX_LIVES; i++) {
@@ -656,6 +680,7 @@
   }
   function levelDone() {
     if (!running || current !== 'memory') return;
+    if (quest) { questEnd(true, { herzen: lives, zuege: mem.moves, paare: Memory.pairs(mem.level) }); return; }
     const gain = lives < Memory.MAX_LIVES;
     if (gain) { lives++; lostAt = -1; renderCards(); }
     const b = levelup.querySelector('b');
@@ -671,7 +696,18 @@
   }
   function memoryOver() {
     if (!running || current !== 'memory') return;
+    if (quest) { questEnd(false, {}); return; }
     const lvl = mem.level;
     finish('memory-level', lvl, lvl === 1 ? 'Du hast Level 1 gespielt.' : `Du bist bis Level ${lvl} gekommen!`);
   }
+
+  // Schnittstelle für die Reise (spiele/reise.js)
+  window.Spielecke = {
+    store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation,
+    get player() { return player; },
+    get station() { return quest; },
+    wiederholen() { const q = quest; playStation(q); },
+    verlassen() { home(); }
+  };
+  renderHome();
 })();

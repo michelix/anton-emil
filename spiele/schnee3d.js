@@ -107,6 +107,7 @@ function createGame(opts, renderer) {
   const foe = versus ? 'kind' : 'grinch';
   const names = { links: NAMES[player], rechts: versus ? 'Emil' : 'Grinch' };
   const reduced = !!opts.reducedMotion;
+  const only = opts.only || 0;                     // Reise: nur diese eine Runde (1 bis 5)
   const $ = n => container.querySelector(`[data-s3d=${n}]`);
   const hud = {
     links: $('linksHearts'), rechts: $('rechtsHearts'), nameL: $('linksName'), nameR: $('rechtsName'), faceL: $('face'), faceR: $('rechtsFace'),
@@ -180,7 +181,7 @@ function createGame(opts, renderer) {
     runs = { links: { n: 0, golden: false }, rechts: { n: 0, golden: false } };
     showHearts('links'); showHearts('rechts');
     turn = starter;
-    banner(`Runde ${i + 1}: ${round.name}`, INTRO - 0.2, 'small');
+    banner(only ? round.name : `Runde ${i + 1}: ${round.name}`, INTRO - 0.2, 'small');
     showRound(); go('intro');
   }
   function buildWall() {
@@ -209,7 +210,7 @@ function createGame(opts, renderer) {
   function showRound() {
     if (!hud.round) return;
     const arrow = wind > 0 ? '→' : '←', strong = Math.abs(wind) > 1;
-    hud.round.textContent = `Runde ${roundNo + 1} von ${L.ROUNDS.length}` + (wind ? ` · ${strong ? 'Starker Wind' : 'Wind'} ${strong ? arrow + arrow : arrow}` : '');
+    hud.round.textContent = [only ? '' : `Runde ${roundNo + 1} von ${L.ROUNDS.length}`, wind ? `${strong ? 'Starker Wind' : 'Wind'} ${strong ? arrow + arrow : arrow}` : ''].filter(Boolean).join(' · ');
   }
   function startTurn(side) {
     turn = side; wind = L.windFor(round); showRound();
@@ -400,12 +401,12 @@ function createGame(opts, renderer) {
   function endRound() {
     const side = hearts.rechts <= 0 ? 'links' : 'rechts';
     if (versus) { stars[side]++; showHearts(side); }
-    const done = versus ? stars[side] >= L.STARS_TO_WIN : side === 'rechts' || roundNo === L.ROUNDS.length - 1;
+    const done = versus ? stars[side] >= L.STARS_TO_WIN : side === 'rechts' || !!only || roundNo === L.ROUNDS.length - 1;
     winner = side;
     if (done) {
       go('over');
       const won = versus || side === 'links';
-      banner(versus ? `${names[side]} gewinnt!` : won ? 'Alle Runden geschafft!' : 'Der Grinch gewinnt!', 99);
+      banner(versus ? `${names[side]} gewinnt!` : won ? (only ? 'Geschafft!' : 'Alle Runden geschafft!') : 'Der Grinch gewinnt!', 99);
       if (won) fanfare(4); else sound.play('grinch');
     } else {
       go('rundenende');
@@ -485,7 +486,7 @@ function createGame(opts, renderer) {
     dbg.frames++;
     if (phase === 'over' && phaseT > 1.6) {   // kurz das Ergebnis zeigen, dann Flockes Dialog (finish in ui.js)
       looping = false; dbg.loops--;
-      if (!ended) { ended = true; freeze(); if (opts.onEnd) opts.onEnd({ versus, won: winner === 'links', round: roundNo + 1, winner: winner === 'links' ? player : versus ? 'emil' : 'grinch', stars: { ...stars } }); }
+      if (!ended) { ended = true; freeze(); if (opts.onEnd) opts.onEnd({ versus, won: winner === 'links', round: roundNo + 1, winner: winner === 'links' ? player : versus ? 'emil' : 'grinch', stars: { ...stars }, hearts: hearts.links, throws }); }
       return;
     }
     raf = requestAnimationFrame(frame);
@@ -496,7 +497,7 @@ function createGame(opts, renderer) {
     last = performance.now();
     raf = requestAnimationFrame(frame);
   }
-  setRound(0);
+  setRound(only ? only - 1 : 0);
   renderer.render(scene, camera);
   loop();
 
