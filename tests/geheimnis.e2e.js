@@ -22,12 +22,26 @@ async function lauf(b, name, opt) {
   await p.locator('#go').dispatchEvent('click'); const t = Date.now(); await p.waitForSelector('.hero.show', { timeout: 25000 }); check(true, `${name}: ohne Wischen öffnet Flocke nach ${Math.round((Date.now() - t) / 1000)} s`);
   check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
 }
+/* Wie am echten Handy: Finger statt Maus, „Bewegung reduzieren“ an, Adressleiste fährt mittendrin ein */
+async function finger(b, name, reducedMotion) {
+  const W = 390, H = 760, ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, reducedMotion }), p = await ctx.newPage(); p.setDefaultTimeout(15000);
+  const frei = () => p.evaluate(() => { const c = document.getElementById('eis'), a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, t = 0; for (let i = 3; i < a.length; i += 400) { t++; if (a[i] < 60) n++; } return n / t; });
+  await p.goto(BASE + 'geheimnis.html'); await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(1500);
+  check(await p.locator('#eis').isVisible() && !(await p.locator('.hero.show').count()), `${name}: Eisfenster ist da`);
+  const cdp = await ctx.newCDPSession(p), tipp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const zug = async y => { await tipp('touchStart', 10, y); for (let i = 1; i <= 10; i++) { await tipp('touchMove', 10 + i * 37, y); await p.waitForTimeout(20); } await tipp('touchEnd'); };
+  const vor = await frei(); await zug(H * .2); await p.waitForTimeout(100); const nach = await frei(); check(nach > vor + .04, `${name}: Finger wischt Eis weg (${vor.toFixed(2)} auf ${nach.toFixed(2)})`);
+  await p.setViewportSize({ width: W, height: H + 56 }); await p.waitForTimeout(200); check(await frei() > nach - .02, `${name}: Adressleiste friert nichts wieder zu`);
+  for (let r = 0; r < 9 && !(await p.locator('#eis.weg').count()); r++) await zug(H * (.1 + r * .1));
+  await p.waitForSelector('.hero.show'); check(await p.evaluate(() => localStorage.getItem('geheimnis:offen')) === '1', `${name}: danach offen und gemerkt`); await ctx.close();
+}
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' }); let b;
   try {
     for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE)).ok) break; } catch (_) {} await new Promise(r => setTimeout(r, 100)); }
     b = await chromium.launch();
     const r = await Promise.allSettled([lauf(b, 'computer', { viewport: { width: 1280, height: 800 } }), lauf(b, 'handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })]);
+    r.push(...await Promise.allSettled([finger(b, 'finger', 'no-preference'), finger(b, 'finger, wenig Bewegung', 'reduce')]));
     r.forEach(x => { if (x.status === 'rejected') { console.error(String(x.reason)); fehler++; } });
   } catch (e) { console.error(e); fehler++; } finally { if (b) await b.close(); srv.kill(); }
   console.log(fehler ? `${fehler} Fehler` : 'alles ok'); process.exit(fehler ? 1 : 0);
