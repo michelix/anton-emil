@@ -36,6 +36,28 @@ const CARDS = {
   'rucksack-a': ['Rucksack', pack('#3f8f4e', '#2e6e3b', true)],
   'rucksack-b': ['Rucksack', pack('#f28c28', '#c96a12', false)]
 };
+/* Jede Karte hat einen eigenen kräftigen Hintergrund mit eigenem Muster, damit man sie sich leichter merkt */
+const BG = {
+  'stiefel-a': ['#7fc8f8', 'schnee'], 'stiefel-b': ['#ffd23f', 'punkte'],
+  'skihose-a': ['#ffb3c6', 'sterne'], 'skihose-b': ['#b8e986', 'streifen'],
+  'schianzug-a': ['#9ad1d4', 'wellen'], 'schianzug-b': ['#ffcf99', 'herzen'],
+  'muetze-a': ['#a5d8a0', 'punkte'], 'muetze-b': ['#ffe066', 'sterne'],
+  'handschuhe-a': ['#e76f51', 'sterne'], 'handschuhe-b': ['#a0c4ff', 'karo'],
+  'socken-a': ['#43aa8b', 'karo'], 'socken-b': ['#caffbf', 'wellen'],
+  'unterwaesche-a': ['#ffadad', 'herzen'], 'unterwaesche-b': ['#bdb2ff', 'punkte'],
+  'handtuch-a': ['#8ecae6', 'wellen'], 'handtuch-b': ['#f7a072', 'sterne'],
+  'rucksack-a': ['#ffc6ff', 'karo'], 'rucksack-b': ['#3d5a80', 'schnee']
+};
+const PAT = {
+  punkte: '<circle cx="15" cy="15" r="7"/><circle cx="45" cy="45" r="7"/>',
+  sterne: '<path d="M15 4 l3.5 7 7.5 1 -5.5 5 1.5 7.5 -7 -3.5 -7 3.5 1.5 -7.5 -5.5 -5 7.5 -1z"/><path transform="translate(30 30)" d="M15 4 l3.5 7 7.5 1 -5.5 5 1.5 7.5 -7 -3.5 -7 3.5 1.5 -7.5 -5.5 -5 7.5 -1z"/>',
+  schnee: '<g stroke-width="3.5" stroke-linecap="round"><path d="M15 4 v22 M5 9 l20 12 M25 9 l-20 12"/><path transform="translate(30 30)" d="M15 4 v22 M5 9 l20 12 M25 9 l-20 12"/></g>',
+  streifen: '<path d="M-10 10 l20 -20 M-10 40 l50 -50 M-10 70 l80 -80 M20 70 l50 -50 M50 70 l20 -20" stroke-width="9"/>',
+  herzen: '<path d="M15 24 q-12 -8 -6 -15 q6 -5 6 2 q0 -7 6 -2 q6 7 -6 15z"/><path transform="translate(30 30)" d="M15 24 q-12 -8 -6 -15 q6 -5 6 2 q0 -7 6 -2 q6 7 -6 15z"/>',
+  wellen: '<path d="M0 15 q7.5 -10 15 0 t15 0 t15 0 t15 0 M0 45 q7.5 -10 15 0 t15 0 t15 0 t15 0" fill="none" stroke-width="5"/>',
+  karo: '<rect x="0" y="0" width="30" height="30"/><rect x="30" y="30" width="30" height="30"/>'
+};
+const bgSvg = id => { const [c, p] = BG[id]; return `<svg class="bg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${c}"/><defs><pattern id="p-${id}" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(${p === 'karo' ? 0 : 8})"><g fill="#fff" stroke="#fff" opacity=".45">${PAT[p]}</g></pattern></defs><rect width="300" height="400" fill="url(#p-${id})"/></svg>`; };
 module.exports = CARDS;
 if (require.main === module) {
   const fs = require('fs'), path = require('path');
@@ -45,13 +67,14 @@ if (require.main === module) {
 @font-face{font-family:G;src:url(${F('gochi-hand-latin-400-normal.woff2')})}
 body{margin:0;display:flex;flex-wrap:wrap;width:${300 * 6}px}
 .k{width:300px;height:400px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fffaf0,#f6e9cf 75%,#ecd8b2)}
-.k::before{content:"";position:absolute;inset:0;filter:url(#paper);opacity:.35;background:#c8a878;mix-blend-mode:multiply}
-.k svg.art{position:absolute;left:24px;top:30px;width:252px;height:252px}
-.k p{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;font-family:G;font-size:36px;line-height:1;color:#3a2a20;padding:0 14px}
+.k svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.k::after{content:"";position:absolute;inset:0;filter:url(#paper);opacity:.25;background:#c8a878;mix-blend-mode:multiply;pointer-events:none}
+.k svg.art{position:absolute;left:14px;top:14px;width:272px;height:272px;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 3px #fff)}
+.k p{position:absolute;left:16px;right:16px;bottom:18px;margin:0;text-align:center;font-family:G;font-size:30px;line-height:1.05;color:#3a2a20;padding:6px 10px;background:#fffaf0;border-radius:18px;box-shadow:0 3px 0 #0002}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0"/></filter>
 <filter id="wc"><feTurbulence baseFrequency=".03" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
 <div class="k" id="kachel" style="width:400px;height:300px">${[['muetze-a',14,40,120],['socken-a',290,24,100],['handschuhe-a',18,170,110],['stiefel-b',286,160,104],['rucksack-a',120,52,170]].map(([id,x,y,w]) => `<svg style="overflow:hidden;position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${w}px" viewBox="0 0 200 200"><g filter="url(#wc)">${CARDS[id][1]}</g></svg>`).join('')}</div>
-${Object.entries(CARDS).map(([id, [n, s]]) => `<div class="k" id="${id}"><svg class="art" viewBox="0 0 200 200"><g filter="url(#wc)">${s}</g></svg><p>${n}</p></div>`).join('\n')}
+${Object.entries(CARDS).map(([id, [n, s]]) => `<div class="k" id="${id}">${bgSvg(id)}<svg class="art" viewBox="0 0 200 200"><g filter="url(#wc)">${s}</g></svg><p>${n}</p></div>`).join('\n')}
 </body></html>`;
   fs.writeFileSync(path.join(__dirname, 'karten.html'), html);
 }
