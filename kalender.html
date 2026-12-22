@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071428">
+<title>Flocke baut euer Iglu</title>
+<style>
+@font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Gochi Hand";src:url(fonts/gochi-hand-latin-400-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--sky:#071428;--night:#0f2747;--snow:#f4f8ff;--ice:#a9cdf2;--gold:#ffc861;--red:#c8202a;--ink:#3a2412;--paper:#fff8e7;--rahmen:#d3a33c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--night);color:var(--snow);font:500 18px/1.4 "Baloo 2",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,p{margin:0}h1,h2{line-height:1.05;text-wrap:balance}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(420px,1fr);min-height:100vh;min-height:100svh}
+/* ---------- Szene ---------- */
+.szene{position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:var(--sky)}
+.himmel{position:absolute;inset:0;width:100%;height:100%}
+.licht{opacity:.75;transition:opacity 2s;animation:licht 9s ease-in-out infinite alternate}
+@keyframes licht{to{transform:translate(-30px,12px)}}
+.kopf{position:absolute;z-index:3;left:clamp(18px,3vw,40px);right:18px;top:clamp(14px,3vh,30px)}
+.kopf a{display:inline-flex;align-items:center;min-height:44px;color:var(--ice);font-weight:800}
+h1{font-size:clamp(30px,4.2vw,56px);font-weight:800;color:var(--gold);text-shadow:0 3px 0 #0b2142}
+.kopf p{font-size:clamp(17px,1.7vw,22px);margin-top:6px;max-width:24em}
+.bau{position:absolute;left:4%;bottom:11%;width:min(72%,calc((100svh - 260px)*1.5))}
+.bau svg{display:block;width:100%;overflow:visible}
+.stein{stroke-linejoin:round}.kuppel{fill:#1c4474;transition:fill 1.8s}.fertig .kuppel{fill:#eab95c}
+.stein.leer{fill:#1c4474;stroke:#a9cdf266;stroke-width:1.6;stroke-dasharray:5 5}
+.stein.da{stroke:#8fb6dd;stroke-width:2.5}
+.stein.neu{animation:fall .9s cubic-bezier(.5,0,.6,1)}
+@keyframes fall{0%{transform:translateY(-320px) rotate(-7deg)}70%{transform:none}82%{transform:translateY(-10px)}100%{transform:none}}
+.stein.naechster{stroke:var(--gold);stroke-width:3;animation:winken 1.6s ease-in-out infinite}
+@keyframes winken{50%{fill:#6b6440}}
+.tuerlicht{opacity:.35;transition:opacity 2s}
+.gucker{opacity:0;transition:opacity 1.2s 1.2s}
+.fertig .stein.da{fill:#fff0cd;stroke:#eab95c;transition:fill 1.8s,stroke 1.8s}
+.fertig .bau{filter:drop-shadow(0 0 40px #ffb34799)}
+.fertig .tuerlicht,.fertig .gucker,.fertig .licht{opacity:1}
+.flocke{position:absolute;z-index:2;right:1%;bottom:4%;height:min(38%,36vw);width:auto;transform-origin:50% 100%;filter:drop-shadow(0 10px 14px #0006)}
+.flocke.hopp{animation:hopp .8s ease-in-out}
+@keyframes hopp{30%{transform:translateY(-26px) rotate(-4deg)}60%{transform:none}80%{transform:translateY(-9px) rotate(3deg)}}
+.blase{position:absolute;z-index:3;right:3%;bottom:calc(5% + min(38%,36vw));max-width:min(270px,44%);background:#fff;color:#13243d;border-radius:20px;padding:10px 16px;font:23px/1.12 "Gochi Hand",cursive;box-shadow:0 8px 20px #0005}
+.noch{position:absolute;z-index:3;left:clamp(14px,3vw,40px);bottom:2.4%;background:#0b2142ee;border-radius:16px;padding:6px 20px;font-size:20px}
+.noch b{color:var(--gold);font-weight:800;font-size:28px}
+.stern{position:absolute;z-index:4;color:var(--gold);pointer-events:none}
+/* ---------- Karte und Kalender ---------- */
+.rechts{padding:22px clamp(14px,2vw,30px) 40px;display:flex;flex-direction:column;gap:20px}
+.karte{background:var(--paper);color:var(--ink);border:5px solid var(--rahmen);border-radius:22px;padding:14px 20px 20px;scroll-margin:12px}
+.kt{display:flex;gap:12px;align-items:center}
+.kt .wer{display:flex;flex:none}
+.kt .wer img{width:60px;height:60px;border-radius:50%;border:3px solid var(--rahmen);object-fit:cover}
+.kt .wer img+img{margin-left:-20px}
+.dran{font:25px/1 "Gochi Hand",cursive;color:var(--red)}
+.karte h2{font-size:26px;font-weight:800}
+.art{font-weight:800;color:#1f5a2c;margin-top:10px}
+.text{font-size:20px;line-height:1.35}
+.auf{margin-top:8px;font:27px/1.12 "Gochi Hand",cursive;color:var(--red)}
+.wahl{display:grid;gap:8px;margin-top:10px}
+.wahl button{min-height:48px;padding:6px 16px;text-align:left;border:3px solid var(--rahmen);border-radius:14px;background:#fff;font-weight:800}
+.wahl .ja{background:#dff2d5;border-color:#56a82e}.wahl .nein{opacity:.5;text-decoration:line-through}
+.btn{display:inline-block;min-height:52px;margin-top:14px;padding:6px 26px;border:0;border-radius:15px;background:var(--red);color:#fff;font-weight:800;font-size:20px;box-shadow:0 5px 0 #8d1219}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8d1219}
+.btn.weich{background:#fff;color:#1f5a2c;box-shadow:inset 0 0 0 3px #56a82e}
+.sitzt{margin-top:12px;font-weight:800;color:#1f5a2c}
+.wt,.tage{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.wt{margin-bottom:6px;text-align:center;font-weight:800;color:var(--ice);font-size:16px}
+.tag{position:relative;height:clamp(48px,7.6svh,66px);padding:0;border:0;border-radius:11px;overflow:hidden;font-weight:800;font-size:20px;line-height:1;background:#1a3b66;color:var(--ice);box-shadow:inset 0 0 0 2px #ffffff1c}
+.tag .n{position:absolute;z-index:2;left:7px;top:7px}
+.tag small{font-size:12px;margin-left:3px}
+.tag>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag .f{position:absolute;right:4px;bottom:4px;display:flex}
+.tag .f img{width:27px;height:27px;border-radius:50%;border:2px solid #fff}
+.tag .f img+img{margin-left:-13px}
+.tag.bild .n{left:3px;top:3px;padding:4px 5px;border-radius:7px;background:#0b2142d9;color:#fff}
+.tag.zu{cursor:default}.tag.zu>img{opacity:.42}
+.tag.offen{background:#5f87b4;color:#fff;box-shadow:inset 0 0 0 3px var(--gold)}
+.tag.da{background:linear-gradient(#f2f9ff,#c8dff6);color:#17375f}
+.tag.heute{overflow:visible;box-shadow:0 0 0 4px var(--gold),0 0 22px #ffc861aa}
+.tag.heute>img{border-radius:11px}
+.tag.heute.offen{background:var(--gold);color:#3b2000}
+.tag[aria-current=true]{outline:3px solid #fff;outline-offset:3px}
+.tag.ziel{box-shadow:0 0 0 3px var(--gold)}
+.leg{margin-top:10px;color:var(--ice);font-size:16px}
+.probe{background:#3b2000;color:#ffe3a6;border-radius:14px;padding:10px 14px;font-size:16px}
+.probe input{width:100%;accent-color:var(--gold)}
+.probe button{min-height:44px;border:2px solid currentColor;border-radius:10px;background:none;padding:2px 14px;font-weight:800}
+@media (max-width:900px){
+  main{display:block}
+  .szene{position:relative;height:min(68svh,112vw);min-height:390px}
+  .bau{left:3%;bottom:13%;width:min(74%,calc((min(68svh,112vw) - 150px)*1.55))}
+  .flocke{height:35%}
+  .blase{right:2%;bottom:41%;font-size:19px;padding:7px 12px;max-width:46%}
+  .noch{font-size:17px;padding:3px 14px}.noch b{font-size:22px}
+  .rechts{padding:16px 12px 40px}
+  .wt,.tage{gap:5px}.tag{height:52px;font-size:17px}.tag small{font-size:10px;margin-left:1px}.tag .n{left:5px;top:5px}.tag .f img{width:22px;height:22px}
+}
+@media (max-height:480px) and (orientation:landscape){.szene{height:auto;min-height:0;aspect-ratio:16/9}.kopf p{display:none}}
+@media (min-width:901px){.karte{order:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="szene" id="szene" aria-label="Das Iglu wächst jeden Tag um einen Stein">
+    <svg class="himmel" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><linearGradient id="hg" x2="0" y2="1"><stop stop-color="#071428"/><stop offset=".6" stop-color="#143a6b"/><stop offset="1" stop-color="#3b78b5"/></linearGradient><linearGradient id="ng" x2="0" y2="1"><stop stop-color="#3ddc97" stop-opacity="0"/><stop offset=".6" stop-color="#3ddc97" stop-opacity=".5"/><stop offset="1" stop-color="#3ddc97" stop-opacity="0"/></linearGradient><filter id="weich"><feGaussianBlur stdDeviation="14"/></filter></defs>
+      <rect width="1000" height="800" fill="url(#hg)"/><g id="sterne" fill="#fff" opacity=".85"></g>
+      <path class="licht" d="M-60 170Q200 50 430 150T1080 90V250Q760 180 520 280T-60 300z" fill="url(#ng)" filter="url(#weich)"/>
+      <path d="M0 560L110 430 260 590 430 570 610 600 850 390 1000 560V800H0z" fill="#24548c"/><path d="M110 430L152 475 118 484 92 468 74 473zM850 390L896 442 856 452 826 432 800 434z" fill="#dcebfa"/>
+      <path d="M0 690Q260 630 520 675T1000 655V800H0z" fill="#e6f1fc"/><path d="M0 735Q300 690 620 730T1000 715V800H0z" fill="#fff"/>
+    </svg>
+    <div class="kopf"><a href="geheimnis.html">« Zurück zum Geheimnis</a><h1>Flocke baut euer Iglu</h1><p>Jeden Tag kommt ein Stein dazu. Ist es fertig, geht’s los!</p></div>
+    <div class="bau" id="bau"></div>
+    <img class="flocke" id="flocke" src="img/flocke-frei.webp" alt="Der kleine Eisbär Flocke">
+    <div class="blase" id="blase" role="status" aria-live="polite"></div>
+    <div class="noch" id="noch"></div>
+  </section>
+  <div class="rechts">
+    <div class="probe" id="probe" hidden><b>Vorschau:</b> <span id="probeTag"></span><input type="range" id="probeRegler" min="-1" max="52" aria-label="Tag zum Ausprobieren"><button type="button" id="probeFuellen">Alle Tage davor erledigen</button> <button type="button" id="probeLeer">Von vorn</button></div>
+    <section class="karte" id="karte" aria-label="Tageskarte" tabindex="-1"></section>
+    <section aria-label="Kalender">
+      <div class="wt" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+      <div class="tage" id="tage"></div>
+      <p class="leg">Einen Tag verpasst? Kein Problem, tippt ihn einfach später an.</p>
+    </section>
+  </div>
+</main>
+<script src="kalender/tage.js"></script>
+<script src="kalender/logik.js"></script>
+<script src="kalender/kalender.js"></script>
+</body>
+</html>
