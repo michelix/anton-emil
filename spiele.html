@@ -256,6 +256,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 .intro .row,.over .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 
 @media (min-width:721px){.s3d-round{top:24px}#iglu .hint{white-space:nowrap;justify-self:center}}
+/* Handy: neben Herzen und Musikknopf ist kein Platz für den Spieltitel; Vorlesehilfen lesen ihn weiter */
+@media (max-width:520px){#play .bar h2:has(+ .stat:not(:empty)){font-size:0}}
 @media (max-width:720px){
   .tiles{grid-template-columns:1fr;gap:16px}
   .tile{flex-direction:row;align-items:stretch}

@@ -37,7 +37,12 @@ async function lauf(b, name, spiel, opt) {
   await p.evaluate(s => localStorage.setItem(`spiele:${s}-punkte:anton`, 500), spiel);
   await p.click(`[data-game=${spiel}]`);
   await p.waitForFunction(s => s !== 'schneeball' || !document.querySelector('#goVersus').hidden, spiel, { timeout: 20000 });
-  await p.click('#go'); await SPIELE[spiel](p, shot);
+  await p.click('#go');
+  if (spiel !== 'schneeball') {                    // Titel darf nicht unter der Herzanzeige liegen
+    await p.waitForSelector('#stat:not(:empty)');
+    check(await p.evaluate(() => { const t = document.querySelector('#title'), r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().right <= document.querySelector('#stat').getBoundingClientRect().left + 1; }), `${spiel} ${name}: Titel frei`);
+  }
+  await SPIELE[spiel](p, shot);
   await p.waitForSelector('#rbox .rneu', { timeout: 40000 }); await p.waitForTimeout(300); await shot('ende');
   await p.locator('#rbox .btn', { hasText: 'Andere Spiele' }).click();
   const rec = await p.locator(`[data-game=${spiel}] .rec`).innerText();
