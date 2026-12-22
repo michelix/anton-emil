@@ -36,7 +36,8 @@ try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classL
 .eisig{overflow:hidden}.hero{-webkit-user-select:none;user-select:none}
 .eis{position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity 1.8s ease-out}
 .eis.weg{opacity:0;pointer-events:none}
-.eisig .flocke,.eisig .bubble{pointer-events:none}
+/* Nichts darf den Finger abfangen, auch nicht der noch unsichtbare Titel */
+.eisig .hero *{pointer-events:none}.eisig .hero .eis,.eisig .hero button{pointer-events:auto}
 .start h1{font-size:clamp(38px,9vw,62px);font-weight:800;color:var(--gold);margin-bottom:8px}
 .start p{margin:0 auto 26px;max-width:22em;color:var(--ice);font-size:20px}
 .key{width:110px;display:block;margin:0 auto 10px;animation:spin 4s ease-in-out infinite}
@@ -414,9 +415,10 @@ function eisFenster(fertig){
     if(frei.size/zellen > .55) schluss();
   }
   function schluss(){ if(ende) return; ende = true; c.classList.add('weg'); document.documentElement.classList.remove('eisig'); setTimeout(()=>{ c.hidden = true; }, 1900); removeEventListener('resize', neu); fertig(); }
-  const neu = ()=>{ if(!ende){ letzter = null; malen(); } };
+  // Fährt am Handy die Adressleiste ein oder aus, ändert sich nur die Höhe: Das Freigewischte bleibt dann stehen
+  const neu = ()=>{ if(!ende && c.clientWidth !== W){ letzter = null; malen(); } };
   const finger = ()=>Math.max(48, Math.min(W,H)*.1);
-  const ort = e=>{ const r = c.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+  const ort = e=>{ const r = c.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height]; };
   c.addEventListener('pointerdown', e=>{ if(ende) return; letzter = null; zuletzt = performance.now(); wisch(...ort(e), finger()); });
   c.addEventListener('pointermove', e=>{ if(ende || (e.pointerType !== 'mouse' && !e.isPrimary)) return; zuletzt = performance.now(); wisch(...ort(e), finger()); });
   addEventListener('resize', neu);
@@ -441,7 +443,7 @@ document.getElementById('go').addEventListener('click',()=>{
   startMusic();
   document.getElementById('start').classList.add('gone');
   const jubel = ()=>{ merken(true); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 8000); };
-  if(still){ jubel(); return; }
+  // Auch bei „Bewegung reduzieren“ (am Handy oft durch den Energiesparmodus an): Das Wischen gehört zum Lüften dazu
   eisFenster(()=>setTimeout(jubel, 1200));
   document.body.classList.add('reveal'); hero.classList.add('built');
   setTimeout(()=>say(lines[0]), 700);
