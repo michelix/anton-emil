@@ -227,7 +227,7 @@ function tone(m, t, dur=1.6, vol=.18, type='sine'){
   o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05);
 }
 /* Hintergrundmusik: echte Instrumente als MP3 (musik/LICENSE.md) */
-const bgm = new Audio('musik/geheimnisvoll.mp3'); bgm.loop = true; bgm.volume = .6; bgm.preload = 'auto';
+const bgm = new Audio('musik/schloss-snow-queen.mp3'); bgm.loop = true; bgm.volume = .6; bgm.preload = 'auto';
 function startMusic(){ if(!audio()) return; ac.resume(); if(music) bgm.play().catch(()=>{}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else if(music && ac) bgm.play().catch(()=>{}); });
 function chime(seq, gap=.09, vol=.2){ if(!ac) return; const t = ac.currentTime; seq.forEach((m,i)=>tone(m, t+i*gap, 1.8, vol)); }

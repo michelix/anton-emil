@@ -346,7 +346,7 @@ function tone(m, t, dur=1.2, vol=.16, type='sine'){
   o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05);
 }
 /* Hintergrundmusik: echte Instrumente als MP3 (musik/LICENSE.md) */
-const bgm = new Audio('musik/winternacht-walzer.mp3'); bgm.loop = true; bgm.volume = .6; bgm.preload = 'auto';
+const bgm = new Audio('musik/geheimnis-frost-waltz.mp3'); bgm.loop = true; bgm.volume = .6; bgm.preload = 'auto';
 function startMusic(){ if(!audio()) return; ac.resume(); if(music) bgm.play().catch(()=>{}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else if(music && ac) bgm.play().catch(()=>{}); });
 
