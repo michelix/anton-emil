@@ -222,7 +222,7 @@
   }
   function freigeschaltet(nr) {
     const g = R.STATIONEN[nr - 1].spiel;
-    if (R.oeffnetNach(g) !== nr || S.hatRekord(g)) return Promise.resolve();
+    if (R.oeffnetNach(g) !== nr) return Promise.resolve();
     return new Promise(ok => {
       const h = el('h2', '', 'Neues Spiel freigeschaltet!'); h.id = 'rdlgH';
       fenster('rfrei', bild(BILD[g], 'rrund'), h, el('p', 'big', S.TITLES[g]), el('p', '', 'Das kannst du jetzt in Flockes Spielecke spielen, so oft du willst.'), reihe(button('Weiter', false, () => { zu(); ok(); })));

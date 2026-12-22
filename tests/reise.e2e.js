@@ -11,6 +11,8 @@ async function lauf(browser, name, opt) {
   const quer = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   await page.goto(URL); await page.click('#reiseLos');
   check(await page.locator('#reise').isHidden(), `${name}: ohne Spieler keine Reise`);
+  check(await page.locator('.tile.zu').count() === 3, `${name}: ohne Spieler sind die Spiele zu`);
+  await page.evaluate(() => localStorage.setItem('spiele:memory-level:anton', 3));   // ein alter Rekord öffnet nichts
   await page.click('[data-player=anton]'); await shot('start');
   check(await page.locator('.tile.zu').count() === 3, `${name}: alle Spiele noch verschlossen`);
   await page.click('[data-game=iglu]');
