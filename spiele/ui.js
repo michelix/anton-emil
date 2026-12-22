@@ -7,11 +7,11 @@
   const NAMES = { anton: 'Anton', emil: 'Emil' };
   const MODE = { schneeball: 'high', iglu: 'low', memory: 'low', 'memory-level': 'high' };
   const REC = { memory: 'memory-level' };   // Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt
-  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu bauen', memory: 'Comic-Memory' };
+  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu bauen', memory: 'Pack-Memory' };
   const INTRO = {
     schneeball: ['img/grinch.jpg', 'Triff den Grinch! Aber pass auf: Flocke nicht treffen!'],
     iglu: ['img/iglu.jpg', 'Fang die weißen Schneeblöcke und bau ein Iglu!'],
-    memory: ['img/geschenk.jpg', 'Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!']
+    memory: ['img/memory-kachel.jpg', 'Was kommt in den Rucksack? Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!']
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // Handy: keine Tastatur-Hinweise
@@ -438,17 +438,14 @@
   window.addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) { keys[k] = false; if (ig) ig.target = ig.x; } });
   window.addEventListener('blur', () => { keys.left = keys.right = false; });
 
-  /* ---------- Comic-Memory: Level für Level, bis die Herzen weg sind ---------- */
-  const LABEL = {
-    flocke: 'Flocke', grinch: 'Grinch mit Geschenk', christkind: 'Christkind', iglu: 'Iglu', familie: 'Onkel Michl und Tante Bärbel',
-    geschenk: 'Geschenk für Anton und Emil', sack: 'Flocke mit dem Sack', schloss: 'Zahlenschloss', fliegen: 'Christkind fliegt',
-    zweig: 'Tannenzweig', kerzen: 'Adventskranz', mond: 'Fenster in der Nacht', niesen: 'Grinch niest', spuren: 'Grüne Spuren',
-    baum: 'Weihnachtsbaum', beten: 'Christkind freut sich', grinchsack: 'Grinch mit dem Sack', iglunacht: 'Anton und Emil im Iglu'
-  };
+  /* ---------- Pack-Memory: Level für Level, bis die Herzen weg sind ---------- */
+  const NAME = { stiefel: 'Stiefel', skihose: 'Skihose', schianzug: 'Schianzug', muetze: 'Mütze', handschuhe: 'Handschuhe',
+    socken: 'Zwei Paar Socken', unterwaesche: 'Warme Unterwäsche', handtuch: 'Handtuch für die Sauna', rucksack: 'Rucksack' };
+  const thing = id => id.replace(/-[ab]$/, '');
+  const LABEL = new Proxy({}, { get: (_, id) => NAME[thing(id)] });
   const PAW = '<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="#56a82e" stroke="#1f5a2c" stroke-width="2"><ellipse cx="30" cy="40" rx="14" ry="12"/><ellipse cx="13" cy="25" rx="6" ry="7.5"/><ellipse cx="23" cy="14" rx="6" ry="7.5"/><ellipse cx="37" cy="14" rx="6" ry="7.5"/><ellipse cx="47" cy="25" rx="6" ry="7.5"/></g></svg>';
   const cardsEl = $('#cards'), memSay = $('#memSay'), levelup = $('#levelup');
   const SLIP = ['Die kanntest du schon!', 'Hoppla, die war schon offen!', 'Oh, die hast du schon gesehen!'];
-  const GOOD = ['Super!', 'Paar gefunden!', 'Klasse!', 'Toll gemerkt!'];
   let mem = null, cardEls = [], lives = 0, lostAt = -1;
   function startMemory() {
     lives = Memory.LIVES;
@@ -518,7 +515,10 @@
       renderCards();
       chime([76, 81, 88], .07, .14);
       if (Memory.won(mem)) later(levelDone, 600);
-      else memSay.textContent = GOOD[Math.floor(Math.random() * GOOD.length)];
+      else {
+        const t = thing(mem.cards[i].id);
+        memSay.textContent = t === 'rucksack' ? 'Der Rucksack ist da! Kein Koffer!' : `${NAME[t]} ${t === 'socken' || t === 'handschuhe' ? 'kommen' : 'kommt'} in den Rucksack!`;
+      }
       return;
     }
     // daneben
@@ -545,7 +545,7 @@
     const b = levelup.querySelector('b');
     b.textContent = `Level ${mem.level} geschafft!`;
     const s = document.createElement('small');
-    s.textContent = gain ? 'Du bekommst ein Herz dazu ♥' : 'Weiter geht\'s!';
+    s.textContent = 'Alles im Rucksack! Schlafsack und Fell gibt es im Iglu.' + (gain ? ' Und ein Herz dazu ♥' : '');
     b.append(s);
     levelup.hidden = false;
     memSay.textContent = '';
