@@ -22,7 +22,16 @@ async function lauf(browser, name, opt) {
     const spiel = ['memory', 'iglu', 'schneeball'][(nr - 1) % 3];
     if (spiel === 'memory') {                      // Paare anhand der Bilder finden
       const srcs = await page.$$eval('.card img', a => a.map(i => i.getAttribute('src'))), seen = {};
-      if (nr === 1) await shot('memory');
+      if (nr === 1) { await page.waitForTimeout(400); await shot('memory'); }
+      const zu = () => page.waitForFunction(() => document.querySelector('.card') && !document.querySelector('.card.open:not(.done)'), null, { timeout: 15000 });
+      await zu();
+      if (nr === 4) {                              // absichtlich verlieren: danach hilft Flocke mit zwei Paaren
+        for (let i = 0; i < 9 && !/Fast geschafft/.test(await page.locator('#rbox').innerText()); i++) {
+          await page.evaluate(() => { const c = [...document.querySelectorAll('.card')], q = x => x.querySelector('img').getAttribute('src'), j = c.findIndex(x => q(x) !== q(c[0])); c[0].click(); c[j].click(); }); await page.waitForTimeout(1200);
+        }
+        await klick('Nochmal'); check(await page.locator('.card.done').count() === 4, `${name}: Flocke hat 2 Paare gefunden`); await page.waitForTimeout(400); await shot('hilfe'); await zu();
+        srcs.splice(0, 99, ...await page.$$eval('.card', a => a.map((c, i) => (c.classList.contains('done') ? 'fertig' + i : c.querySelector('img').getAttribute('src')))));
+      }
       for (let i = 0; i < srcs.length; i++) { if (srcs[i] in seen) { await page.$$eval('.card', (c, [a, b]) => { c[a].click(); c[b].click(); }, [seen[srcs[i]], i]); } else seen[srcs[i]] = i; }
     } else if (spiel === 'iglu') {
       await page.waitForFunction(() => IgluTest.state.phase === 'spiel', null, { timeout: 8000 });
@@ -56,6 +65,7 @@ async function lauf(browser, name, opt) {
   await page.reload(); await page.click('#reiseLos');
   check(await page.locator('.rort.da').count() === 9, `${name}: Spielstand bleibt nach dem Neuladen`);
   await page.locator('[data-nr="1"]').click(); await klick('Los');
+  await page.waitForFunction(() => document.querySelector('.card') && !document.querySelector('.card.open:not(.done)'), null, { timeout: 15000 });
   await page.evaluate(() => { const c = [...document.querySelectorAll('.card')], s = {}; c.forEach((x, i) => { const k = x.querySelector('img').getAttribute('src'); if (k in s) { c[s[k]].click(); x.click(); } else s[k] = i; }); });
   await page.waitForSelector('#rbox .rneu', { timeout: 20000 }).catch(async e => { await shot('fehler'); throw e; }); await page.waitForTimeout(350); await shot('rekord'); check(true, `${name}: Rekord geschlagen`);
   await klick('Weiter'); await page.click('#rzurueck'); await page.click('[data-player=emil]');

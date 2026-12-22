@@ -37,7 +37,7 @@
   const HERZEN = { memory: 5, iglu: 3, schneeball: 3 };
   const zehner = n => Math.max(0, Math.round(n / 10) * 10);
 
-  /* d.herzen = übrige Herzen, d.nochmal = Runde musste neu beginnen (nur Iglu) */
+  /* d.herzen = übrige Herzen, d.nochmal = Runde musste neu beginnen (Iglu) oder Flocke hat geholfen (Memory) */
   function sterne(spiel, d) {
     const r = d.herzen / HERZEN[spiel], s = r >= 0.8 ? 3 : r >= 0.4 ? 2 : 1;
     return d.nochmal ? Math.min(2, s) : s;

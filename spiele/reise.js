@@ -130,22 +130,26 @@
     if (st.spiel === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();
     musik(st.spiel);
     sec.hidden = true; wrap.classList.remove('weit');
-    S.playStation({ nr, spiel: st.spiel, runde: st.runde, titel: st.titel, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
+    S.playStation({ nr, spiel: st.spiel, runde: st.runde, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
   }
+  // Memory verloren: Flocke findet beim nächsten Versuch zwei Paare mehr vorab, bis es geschafft ist
+  const hilfe = {};
   function verloren(nr) {
     const st = R.STATIONEN[nr - 1], h = el('h2', '', 'Fast geschafft!'); h.id = 'rdlgH';
-    fenster('', bild('img/flocke.jpg', 'rrund'), h, el('p', '', st.spiel === 'schneeball' ? 'Der Grinch lacht noch. Versuch es gleich noch mal!' : 'Flocke hilft dir. Versuch es gleich noch mal!'),
-      reihe(button('Nochmal', false, () => { zu(); S.wiederholen(); }), button('Zur Karte', true, () => { zu(); S.verlassen(); })));
+    if (st.spiel === 'memory') hilfe[nr] = (hilfe[nr] || 0) + 2;
+    fenster('', bild('img/flocke.jpg', 'rrund'), h, el('p', '', st.spiel === 'schneeball' ? 'Der Grinch lacht noch. Versuch es gleich noch mal!' : st.spiel === 'memory' ? 'Flocke hilft dir und sucht schon ein paar Paare zusammen!' : 'Flocke hilft dir. Versuch es gleich noch mal!'),
+      reihe(button('Nochmal', false, () => { zu(); spiele(nr); }), button('Zur Karte', true, () => { zu(); S.verlassen(); })));
     S.chime([64, 60], .16, .12, 'triangle');
   }
   function gewonnen(nr, d) {
     const spiel = R.STATIONEN[nr - 1].spiel, zeilen = R.punkte(spiel, d), s = R.sterne(spiel, d);
+    delete hilfe[nr];
     const r = R.eintragen(stand, nr, s, R.summe(zeilen));
     R.sichern(S.store, S.player, stand);
     zaehlen({
       titel: `Station ${nr} geschafft!`, zeilen, alt: r.alt, sterne: s,
       erstes: () => { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === 9 ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); return g; },
-      knoepfe: [['Weiter', () => zurKarte(nr, r.neu)], ['Nochmal', S.wiederholen]]
+      knoepfe: [['Weiter', () => zurKarte(nr, r.neu)], ['Nochmal', () => spiele(nr)]]
     });
   }
   /* Ende mit hochzählenden Punkten, für Stationen und freie Spiele.

@@ -398,6 +398,9 @@ async function run(browser, viewport, label) {
   const srcs = () => page.$$eval('#memory .card img', imgs => imgs.map(i => i.getAttribute('src')));
   const cardsInView = () => page.$$eval('#memory .card', cs => cs.every(c => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
   check(await cardsInView(), `${label}: alle 16 Karten ohne Scrollen sichtbar`);
+  const zu = () => until(page, () => document.querySelector('.card') && !document.querySelector('.card.open:not(.done)'), null, 15000);
+  check(await page.locator('#memory .card.open').count() === 16, `${label}: am Anfang liegen alle Karten kurz offen`);
+  await zu();
   await cards.nth(0).click(); await cards.nth(0).click(); // Doppeltippen
   check(await page.locator('#memory .card.open').count() === 1, `${label}: Doppeltippen deckt nichts zu`);
   await page.waitForTimeout(50);
@@ -412,6 +415,7 @@ async function run(browser, viewport, label) {
     }
     await page.waitForSelector('#levelup:not([hidden])');
     await page.waitForFunction(lvl => document.querySelector('#level') && document.querySelector('#level').textContent === String(lvl), n + 1, { timeout: 15000 });
+    await zu();
     check(await cards.count() === size, `${label}: Level ${n + 1} hat ${size} Karten`);
   }
   check(await cardsInView(), `${label}: alle 36 Karten ohne Scrollen sichtbar`);
@@ -424,7 +428,10 @@ async function run(browser, viewport, label) {
   check(await hearts() === 5, `${label}: neue Karten daneben kosten kein Herz`);
   await cards.nth(c).click(); await cards.nth(b).click();
   await page.waitForTimeout(1150);
-  check(await hearts() === 4, `${label}: schon gesehene Karte kostet ein Herz`);
+  check(await hearts() === 5, `${label}: einmal gesehene Karte kostet noch nichts`);
+  await cards.nth(c).click(); await cards.nth(b).click();
+  await page.waitForTimeout(1150);
+  check(await hearts() === 4, `${label}: zweimal gesehene Karte kostet ein Herz`);
   for (let k = 0; k < 4; k++) { await cards.nth(c).click(); await cards.nth(b).click(); await page.waitForTimeout(1100); }
   check(await freiEnde(page) && /Level 5/.test(await page.locator('#rdlgH').innerText()), `${label}: Spielende nach dem letzten Herz zeigt Level 5`);
   await knopf(page, 'Andere Spiele');

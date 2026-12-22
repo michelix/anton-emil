@@ -19,9 +19,10 @@ const SPIELE = {
     await p.waitForFunction(() => [...document.querySelectorAll('.s3d-pop')].some(e => e.textContent === '+100'), null, { timeout: 30000 }); await shot('mitte');
   },
   async memory(p, shot) {
+    const zu = () => p.waitForFunction(() => document.querySelector('.card') && !document.querySelector('.card.open:not(.done)'), null, { timeout: 15000 }); await zu();
     await p.evaluate(() => { const c = [...document.querySelectorAll('.card')], s = {}; c.forEach((x, i) => { const k = x.querySelector('img').getAttribute('src'); if (k in s) { c[s[k]].click(); x.click(); } else s[k] = i; }); });
     await p.waitForSelector('.packen'); await p.waitForTimeout(850); await shot('mitte');
-    await p.waitForFunction(() => /24|20/.test(String(document.querySelectorAll('.card').length)), null, { timeout: 15000 });   // Level 2
+    await p.waitForFunction(() => /24|20/.test(String(document.querySelectorAll('.card').length)), null, { timeout: 15000 }); await zu();   // Level 2
     // absichtlich verlieren: dieselben falschen Karten immer wieder
     for (let i = 0; i < 8 && !(await p.locator('#rbox.rende').count()); i++) {
       await p.evaluate(() => { const c = [...document.querySelectorAll('.card')], q = x => x.querySelector('img').getAttribute('src'), j = c.findIndex(x => q(x) !== q(c[0])); c[0].click(); c[j].click(); });
