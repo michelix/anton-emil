@@ -66,26 +66,29 @@ button{font:inherit}
 
 <style>
 /* --h Höhe der Szene, --s Kantenlänge des quadratischen Bilds (img/geschenk/, 1254 px, in Ebenen zerlegt), --o was oben wegfällt */
-.scene{--h:clamp(480px,68vh,680px);--s:calc(var(--h) / .82);--o:.18;--dw:calc(var(--s) * .29);--bw:min(26vw,190px);position:relative;height:var(--h);background:var(--night);overflow:hidden;overflow:clip}
+.scene{--h:max(100vh,300px);--h:max(100svh,300px);--s:calc(var(--h) / .82);--o:.18;--dw:calc(var(--s) * .29);--bw:min(26vw,190px);position:relative;height:var(--h);background:var(--night);overflow:hidden;overflow:clip}
 .scene::before{content:"";position:absolute;inset:-40px;background:url(img/geschenk/wald.jpg) center 0/cover;filter:blur(14px) brightness(.72)}
-.scene::after{content:"";position:absolute;inset:auto 0 0;height:50px;background:linear-gradient(transparent,var(--night))}
 .stage{position:absolute;inset:0;max-width:900px;margin:0 auto;z-index:1}
 .pic{position:absolute;top:calc(var(--s) * var(--o) * -1);left:calc(50% - var(--s) / 2);width:var(--s);height:var(--s)}
 .pic>*,.riegel>*{position:absolute}
+/* Antippen holt das Schloss heran: das Bild fährt mit (JS setzt --nah), Flocke macht Platz */
+.pic{transform-origin:50.8% 66.5%;transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.nah .pic{transform:var(--nah)}
+.bear,.bubble,.note{transition:opacity .3s}
+.nah .bear,.nah .bubble.on,.nah .note,.nah .riegel{opacity:0;pointer-events:none}
 .wald{width:100%;height:100%;-webkit-mask:linear-gradient(90deg,#0000,#000 22%,#000 78%,#0000);mask:linear-gradient(90deg,#0000,#000 22%,#000 78%,#0000)}
 .pfoten{inset:0;width:100%;height:100%}
 .licht{left:0;top:4%;width:100%;height:100%;opacity:0;transform:scale(.3);background:radial-gradient(ellipse 48% 48% at 50% 50%,#fffbe6 0,#fff0b8e6 26%,#ffc86177 58%,#ffc86100 100%);transition:opacity .8s,transform 1.4s cubic-bezier(.2,.9,.3,1)}
 .deckel{left:28.389%;top:36.364%;width:44.498%;transform-origin:20% 100%;transition:transform 1.8s cubic-bezier(.25,.8,.35,1),opacity .7s 1.1s}
-.riegel{inset:0;transform-origin:50% 67%;transition:transform .7s cubic-bezier(.5,0,.8,.6)}
+.riegel{inset:0;transform-origin:50% 67%;transition:transform .7s cubic-bezier(.5,0,.8,.6),opacity .3s}
 .buegel{left:44.817%;top:50.399%;width:12.281%;transform-origin:88% 90%;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
 .schloss{left:42.265%;top:57.895%;width:17.145%}
-.blitz{width:3.3%;height:3.35%;border-radius:18%;background:#ffc861;opacity:0;mix-blend-mode:multiply}
-.blitz.an{animation:blitz .35s}
-@keyframes blitz{0%{opacity:1}100%{opacity:0}}
 /* große Tippfläche: das ganze Geschenk; der Schein sitzt auf der Schleife */
 .tipp{left:28%;top:36%;width:45%;height:47%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tipp:focus-visible{outline:4px solid var(--snow);border-radius:20px}
 .tipp::before{content:"";position:absolute;left:50%;top:17%;width:34%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:5px solid #fff6d6;background:radial-gradient(circle,#fff6d699,#ffc86100 70%);box-shadow:0 0 30px 10px #ffc861cc;opacity:0}
+.zu .riegel{animation:locktipp 1.6s ease-in-out infinite;transform-origin:50.8% 66.5%}
+@keyframes locktipp{50%{transform:scale(1.07)}}
 .wackeln .deckel,.wackeln .riegel{animation:wackeln .45s}
 @keyframes wackeln{20%,60%{transform:translateX(-1.2%) rotate(-1deg)}40%,80%{transform:translateX(1.2%) rotate(1deg)}}
 /* 1. Schloss springt auf  2. fällt in den Schnee  3. Schleife leuchtet  4. Deckel fliegt weg */
@@ -105,7 +108,7 @@ button{font:inherit}
 .bear{position:absolute;bottom:6%;left:max(2%,calc(50% - var(--dw) - 190px));width:var(--bw)}
 .bear{border-radius:26px;border:4px solid var(--gold);box-shadow:0 12px 30px #0008;animation:bob 3.2s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
-.note{left:50%;top:90%;transform:translate(-50%,-50%) rotate(-4deg);width:34%;background:#fffbe9;border:3px solid #56a82e;border-radius:6px;padding:6px 10px;font:18px/1.05 "Gochi Hand",cursive;color:#2b6a12;text-align:center;box-shadow:0 6px 14px #0006;z-index:2}
+.note{left:50%;top:90%;transform:translate(-50%,-50%) rotate(-4deg);width:34%;background:#fffbe9;border:3px solid #56a82e;border-radius:6px;padding:6px 10px;font:max(18px,calc(var(--s) * .024))/1.05 "Gochi Hand",cursive;color:#2b6a12;text-align:center;box-shadow:0 6px 14px #0006;z-index:2}
 .taunt::before{content:"";display:block;width:110px;height:85px;margin:0 auto 8px;border-radius:12px;border:3px solid #56a82e;background:url(img/grinch.jpg) center/cover}
 .taunt{position:fixed;left:50%;top:18%;transform:translate(-50%,0) rotate(-4deg) scale(.4);opacity:0;z-index:25;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 30px 10px 26px;padding:12px 22px;font:clamp(26px,6vw,40px)/1.05 "Gochi Hand",cursive;color:#2b6a12;box-shadow:0 12px 30px #0008;transition:.35s cubic-bezier(.3,1.6,.5,1);pointer-events:none;text-align:center;max-width:90vw}
 .taunt.on{opacity:1;transform:translate(-50%,0) rotate(-4deg) scale(1)}
@@ -113,15 +116,14 @@ button{font:inherit}
 .bubble.on{opacity:1;transform:none}
 .bubble::after{content:"";position:absolute;left:150px;bottom:-14px;border:14px solid transparent;border-bottom:0;border-top-color:var(--snow)}
 /* Handy und Tablet hoch: Flocke und Sprechblase stehen über dem Geschenk, nichts verdeckt sich */
-@media(max-width:900px) and (orientation:portrait){.scene{--s:clamp(500px,68vh,760px);--h:calc(var(--s) * .96);--o:0;--bw:clamp(76px,21vw,150px)}.bear{left:4%;top:44px;bottom:auto;border-radius:20px}.bubble{left:calc(4% + var(--bw) + 18px);right:4%;width:auto;max-width:360px;top:68px;bottom:auto;font-size:clamp(15px,4.3vw,20px);line-height:1.28;padding:10px 14px}.bubble::after{left:-13px;top:20px;bottom:auto;border:12px solid transparent;border-left:0;border-right-color:var(--snow)}}
+@media(max-width:1100px) and (orientation:portrait){.scene{--s:min(var(--h),186vw);--bw:clamp(76px,21vw,150px)}.pic{top:calc(var(--h) - var(--s))}.wald{-webkit-mask:linear-gradient(#0000,#000 14%);mask:linear-gradient(#0000,#000 14%)}.bear{left:4%;top:44px;bottom:auto;border-radius:20px}.bubble{left:calc(4% + var(--bw) + 18px);right:4%;width:auto;max-width:360px;top:68px;bottom:auto;font-size:clamp(15px,4.3vw,20px);line-height:1.28;padding:10px 14px}.bubble::after{left:-13px;top:20px;bottom:auto;border:12px solid transparent;border-left:0;border-right-color:var(--snow)}}
 /* Handy quer */
-@media(max-height:480px){.scene{--h:max(100vh,300px);--h:max(100svh,300px);--bw:38vh}.note{font-size:15px;padding:3px 5px}.bear,.bubble{left:max(2%,calc(50% - var(--dw) / 2 - 340px))}.bubble::after{left:46px}.bubble{width:min(290px,34vw);font-size:16px;padding:10px 14px}}
+@media(max-height:480px){.scene{--bw:38vh}.note{font-size:15px;padding:3px 5px}.bear,.bubble{left:max(2%,calc(50% - var(--dw) / 2 - 340px))}.bubble::after{left:46px}.bubble{width:min(290px,34vw);font-size:16px;padding:10px 14px}}
 @media(max-width:359px){.note{font-size:15px;padding:5px 4px}}
-@media(max-width:620px),(max-height:480px){.ctrl{position:absolute}}
 </style>
 <header class="scene">
   <div class="stage" id="stage">
-    <div class="pic" id="gift">
+    <div class="pic zu" id="gift">
       <img class="wald" src="img/geschenk/wald.jpg" alt="Leuchtendes rotes Geschenk mit goldener Schleife und Zahlenschloss im verschneiten Winterwald">
       <svg class="pfoten" viewBox="0 0 1254 1254" id="pfoten" aria-hidden="true"></svg>
       <div class="note">Finger weg! Code streng geheim! – <span style="font-family:'Baloo 2',sans-serif;font-weight:800">G.</span></div>
@@ -130,9 +132,8 @@ button{font:inherit}
       <div class="riegel">
         <img class="buegel" src="img/geschenk/buegel.webp" alt="">
         <img class="schloss" src="img/geschenk/schloss.webp" alt="">
-        <i class="blitz" id="blitz"></i>
-      </div>
-      <button class="tipp" id="tipp" type="button" aria-label="Geschenk öffnen"></button>
+        </div>
+      <button class="tipp" id="tipp" type="button" aria-label="Zahlenschloss heranholen"></button>
     </div>
     <img class="bear" id="bear" src="img/flocke.jpg" alt="Eisbär Flocke winkt">
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
@@ -140,44 +141,50 @@ button{font:inherit}
 </header>
 
 <style>
-.lock{position:relative;z-index:6;background:var(--night);padding:8px 16px 60px}
-/* Eingabe: Geschenkpapier mit goldenem Band, darauf das große Schloss */
-.panel{position:relative;max-width:620px;margin:0 auto;padding:18px clamp(10px,4vw,44px) 34px;border:5px solid #2e1b0b;border-radius:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23fff6dc'%3E%3Cpath id='a' d='M30 12l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1zM92 66l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z'/%3E%3C/svg%3E"),linear-gradient(#e9a32a,#c97f12);box-shadow:0 24px 50px #000a,inset 0 0 0 3px #ffd98077}
-.panel::before{content:"";position:absolute;inset:0 auto 0 50%;width:86px;transform:translateX(-50%);background:linear-gradient(90deg,#5a3206 0 4%,#ffe07a 4%,#ffcc45 22% 78%,#ffe07a 96%,#5a3206 96%)}
+/* Das große Schloss liegt über der Szene, klein und unsichtbar auf dem gemalten Schloss, bis man es antippt.
+   JS setzt --klein (Lage auf dem Geschenk) und --gross (Mitte, so groß wie der Bildschirm erlaubt) */
+.lupe{position:fixed;inset:0;z-index:15;overflow:hidden;visibility:hidden;transition:visibility 0s .7s}
+.lupe::before{content:"";position:absolute;inset:0;background:#0b1a3366;opacity:0;transition:opacity .5s}
+.lupe.da{visibility:visible;transition-delay:0s}.lupe.da::before{opacity:1}
+.panel{position:absolute;left:50%;top:50%;width:400px;transform:var(--klein);opacity:0;transition:transform .7s cubic-bezier(.3,.8,.3,1),opacity .25s .4s}
 .panel>*{position:relative}
-.gross{display:block;width:min(46%,200px);margin:0 auto -22px;overflow:visible;transform-origin:88% 100%;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
-.panel.auf .gross{transform:translateY(-16px) rotate(14deg)}
-.platte{padding:16px clamp(8px,3vw,24px) 22px;border:4px solid #15110f;border-radius:38px;background:linear-gradient(135deg,#aeb3bd,#7f8590 45%,#9ba0ab);box-shadow:inset 0 0 0 5px #efe9da,0 10px 24px #0007}
+.da .panel{transform:var(--gross);opacity:1;transition-delay:0s}
+.weg-da{position:absolute;left:12px;top:12px;z-index:2;width:48px;height:48px;border-radius:50%;border:2px solid #ffffff55;background:#0b1a33cc;color:var(--snow);cursor:pointer;display:grid;place-items:center}
+.weg-da svg{width:24px;height:24px}.weg-da:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
+.gross{display:block;width:130px;margin:0 auto -22px;overflow:visible}
+.platte{padding:12px 14px 16px;border:4px solid #15110f;border-radius:38px;background:linear-gradient(135deg,#aeb3bd,#7f8590 45%,#9ba0ab);box-shadow:inset 0 0 0 5px #efe9da,0 10px 24px #0007}
 .panel h2,.tip{text-wrap:balance}
-.panel h2{margin:0;text-align:center;font-size:clamp(28px,6vw,36px);line-height:1.1;color:#1a1412}
-.panel .tip{text-align:center;margin:4px auto 10px;max-width:30em;color:#1a1412;font-size:17px;line-height:1.35;font-weight:500}
-.row{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:6px;margin:10px 0;padding:6px 6px 8px;border-radius:18px;background:#1a1f29;transition:background .4s}
+.panel h2{margin:0;text-align:center;font-size:30px;line-height:1.1;color:#1a1412}
+.panel .tip{display:grid;place-items:center;min-height:63px;text-align:center;margin:4px auto 8px;color:#1a1412;font-size:16px;line-height:1.3;font-weight:700}
+.row{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:0 5px;margin:0 0 8px;padding:3px 6px 6px;border-radius:18px;background:#1a1f29;transition:background .4s}
 .row .name{width:100%;text-align:center;font-weight:800;color:#ffe2b8;font-size:17px}
 .cell{display:flex;flex-direction:column;align-items:center;gap:2px}
-.cell small{font-size:13px;color:#e8c9a3;line-height:1}
-.cell input{width:clamp(42px,10.5vw,60px);height:clamp(58px,14vw,76px);border-radius:12px;border:3px solid #2e1b0b;background:linear-gradient(#fdfaf2,#e9dfc8);color:#2a1606;text-align:center;font:800 clamp(30px,7vw,42px) "Baloo 2",sans-serif;box-shadow:inset 0 4px 6px #0003;caret-color:var(--red)}
-.cell input.aktiv,.cell input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px #ffc86188}
+.cell small{font-size:15px;color:#e8c9a3;line-height:1}
+.cell input{width:50px;height:54px;padding:0;border-radius:12px;border:3px solid #2e1b0b;background:linear-gradient(#fdfaf2,#e9dfc8);color:#2a1606;text-align:center;font:800 34px "Baloo 2",sans-serif;box-shadow:inset 0 4px 6px #0003;caret-color:var(--red)}
+.cell input:focus{outline:none}.cell input.aktiv{border-color:var(--gold);box-shadow:0 0 0 4px #ffc86188}
 .row .dot{font:800 40px/1 "Baloo 2";color:var(--gold);padding-bottom:12px}
 .row .dir{font:800 26px/1 "Baloo 2";color:#ffe2b8;padding:0 0 18px 6px}
 .row.good{background:#1f6b3a}.row.good input{border-color:var(--ok);background:#e9fff0}
 .row.bad{background:#7c1420;animation:shake .45s}
 @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
-.tasten{display:grid;grid-template-columns:repeat(3,minmax(0,88px));justify-content:center;gap:9px;margin:14px 0 0}
-.tasten button{height:58px;border:4px solid #15110f;border-radius:13px;background:linear-gradient(#f4f3f1,#c9c8cc);box-shadow:inset 0 0 0 2px #fff,0 4px 0 #15110f;color:#15110f;font-size:32px;line-height:1;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tasten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+.tasten button{height:52px;border:4px solid #15110f;border-radius:13px;background:linear-gradient(#f4f3f1,#c9c8cc);box-shadow:inset 0 0 0 2px #fff,0 4px 0 #15110f;color:#15110f;font-size:32px;line-height:1;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tasten button:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px #fff;background:var(--gold)}
 .tasten button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
-.tasten .weg{grid-column:3;font-size:17px}.tasten .null{grid-column:2}
-.open-btn{display:block;margin:20px auto 0;width:100%;max-width:420px}
-/* Handy: fünf Kästchen bleiben immer in einer Zeile */
-@media(max-width:480px){.lock{padding:8px 10px 48px}.panel{padding:16px 8px 24px}.platte{padding:16px 8px 20px;border-radius:30px}.row{column-gap:4px;padding:6px 6px 8px;column-gap:3px}.cell{flex:1 1 36px;max-width:60px}.cell input{width:100%;height:clamp(58px,17vw,70px);padding:0}.row .dot{font-size:32px;margin:0 -1px}.row .dir{font-size:22px;padding-left:0}.cell small{font-size:15px}}
-.foot{text-align:center;color:var(--ice);font-size:15px;margin-top:22px}
+.tasten .weg,.tasten .open-btn{padding:0;font-size:19px}
+.tasten .open-btn{background:linear-gradient(#ffdc8f,#ffc861);color:#3b2000}
+.tasten .open-btn.voll{animation:pulse 1.2s ease-in-out infinite}
+/* Quer und Computer: Kästchen links, Tasten rechts */
+@media(orientation:landscape){.panel{width:720px}.gross{width:120px;margin-bottom:-26px}.platte{display:grid;grid-template-columns:1fr 262px;gap:0 18px;padding:14px 18px 16px}.anzeige .tip{max-width:21em}.anzeige .row:last-child{margin:0}.tasten{margin:0;align-content:stretch}.tasten button{height:auto}.tasten .weg,.tasten .open-btn{font-size:17px}}
 </style>
-<main class="lock">
+<main class="lupe" id="lupe" inert>
+  <button class="weg-da" id="zuklein" type="button" aria-label="Zurück zum Geschenk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <form class="panel" id="form" autocomplete="off">
     <svg class="gross" viewBox="0 0 200 130" fill="none" aria-hidden="true"><path d="M27 128V100a73 73 0 0 1 146 0v28" stroke="#15110f" stroke-width="46"/><path d="M27 124V100a73 73 0 0 1 146 0v24" stroke="#8d939f" stroke-width="37"/><path d="M20 124V100a80 80 0 0 1 160 0v24" stroke="#d9dce2" stroke-width="14"/></svg>
     <div class="platte">
+    <div class="anzeige">
     <h2>Das Zahlenschloss</h2>
-    <p class="tip">Jedes Wort aus eurem Kreuzworträtsel verrät eine Ziffer. Die kleine Zahl unter jedem Kästchen ist die Nummer des Wortes.</p>
+    <p class="tip" id="tip" role="status" aria-live="polite">Jedes Wort aus eurem Kreuzworträtsel verrät eine Ziffer. Unter jedem Kästchen steht die Nummer des Wortes.</p>
     <div class="row" id="r1">
       <div class="name">Obere Reihe · Norden</div>
       <div class="cell"><input id="d1" inputmode="none" maxlength="1" aria-label="Ziffer von Wort 1"><small>1</small></div>
@@ -198,16 +205,15 @@ button{font:inherit}
       <div class="cell"><input id="d10" inputmode="none" maxlength="1" aria-label="Ziffer von Wort 10"><small>10</small></div>
       <span class="dir">O</span>
     </div>
+    </div>
     <div class="tasten" id="tasten" role="group" aria-label="Tasten am Schloss">
       <button type="button">1</button><button type="button">2</button><button type="button">3</button>
       <button type="button">4</button><button type="button">5</button><button type="button">6</button>
       <button type="button">7</button><button type="button">8</button><button type="button">9</button>
-      <button type="button" class="null">0</button><button type="button" class="weg" data-weg>Zurück</button>
+      <button type="button" class="weg" data-weg>Löschen</button><button type="button">0</button><button type="submit" class="open-btn">Öffnen</button>
     </div>
-    <button class="big open-btn" type="submit">Schloss öffnen</button>
     </div>
   </form>
-  <p class="foot">Frohe Weihnachten, Anton und Emil!</p>
 </main>
 
 <script>
@@ -265,9 +271,10 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause
 function chime(seq, gap=.09, vol=.2){ if(!ac) return; const t = ac.currentTime; seq.forEach((m,i)=>tone(m, t+i*gap, 1.8, vol)); }
 
 /* ---------- Sprechblase ---------- */
-const bubble = document.getElementById('bubble');
+const bubble = document.getElementById('bubble'), lupe = document.getElementById('lupe'), tip = document.getElementById('tip'), TIP = tip.textContent;
 let typing = null;
 function say(text){
+  if(lupe.classList.contains('da')) tip.textContent = text;   // am großen Schloss steht Flockes Antwort auf der Platte
   bubble.classList.add('on'); bubble.textContent = '';
   clearInterval(typing); let i = 0;
   typing = setInterval(()=>{ bubble.textContent = text.slice(0, ++i); if(i>=text.length) clearInterval(typing); }, still ? 0 : 28);
@@ -281,7 +288,7 @@ const intro = [
   'Hallo Anton, hallo Emil! Ich bin Flocke, ein kleiner Eisbär.',
   'Der Grinch hat euer Weihnachtsgeheimnis in dieses Geschenk eingesperrt. Seht ihr seine grünen Fußspuren?',
   'Das Christkind hat mir alles erzählt: Den Code hat er in euer Kreuzworträtsel verwandelt!',
-  'Löst das Rätsel. Jedes Wort verrät eine Ziffer. Tippt sie dann unten ins Schloss!'
+  'Löst das Rätsel. Jedes Wort verrät eine Ziffer. Tippt dann auf das Schloss!'
 ];
 let iv = null;
 document.getElementById('go').addEventListener('click',()=>{
@@ -294,25 +301,42 @@ document.getElementById('go').addEventListener('click',()=>{
 /* ---------- Zahlenschloss ---------- */
 const ins = Array.from({length:10},(_,i)=>document.getElementById('d'+(i+1)));
 let aktiv = 0;
-const gift = document.getElementById('gift'), panel = document.getElementById('form'), blitz = document.getElementById('blitz');
+const gift = document.getElementById('gift'), panel = document.getElementById('form'), stage = document.getElementById('stage');
 function stelle(k){ aktiv = k; ins.forEach((i,j)=>i.classList.toggle('aktiv', j===k)); }
-function klick(z){
-  rows.forEach(r=>r.classList.remove('bad'));   // Ton, und dieselbe Taste leuchtet am kleinen Schloss auf dem Geschenk
+const oeffnen = document.querySelector('.open-btn'), voll = () => oeffnen.classList.toggle('voll', ins.every(i=>i.value));
+function klick(){
+  rows.forEach(r=>r.classList.remove('bad')); tip.textContent = TIP; voll();
   tone(86+aktiv%5*2, ac ? ac.currentTime : 0, .5, .08);
-  const n = +z, sp = n ? (n-1)%3 : 1, ze = n ? Math.floor((n-1)/3) : 3;
-  blitz.style.left = 46.1+sp*3.25+'%'; blitz.style.top = 59.65+ze*3.5+'%';
-  blitz.classList.remove('an'); void blitz.offsetWidth; blitz.classList.add('an');
 }
+/* Heranholen und wieder kleiner machen. Gerechnet wird mit offset*, das ändert sich durch die Fahrt nicht */
+function einpassen(){
+  const s = gift.offsetWidth, x = stage.offsetLeft+gift.offsetLeft+s*.508-innerWidth/2, y = gift.offsetTop+s*.665-innerHeight/2, b = panel.offsetWidth, h = panel.offsetHeight;
+  const z = Math.min(1.5, (innerWidth-12)/b, (innerHeight-16)/h), nah = Math.max(1.6, b*z*1.5/(s*.445), h*z*1.15/(s*.4));
+  panel.style.setProperty('--klein', `translate(-50%,-50%) translate(${x}px,${y}px) scale(${s*.17145/b})`); panel.style.setProperty('--gross', `translate(-50%,-50%) scale(${z})`);
+  gift.style.setProperty('--nah', `translate(${-x}px,${-y}px) scale(${nah})`);
+}
+function heran(){
+  clearInterval(iv); clearInterval(typing); einpassen(); tip.textContent = TIP;
+  void panel.offsetWidth; stage.classList.add('nah'); lupe.classList.add('da'); lupe.inert = false; ins[aktiv].focus({preventScroll:true}); chime([72,79], .08, .15);
+}
+function zurueck(){ stage.classList.remove('nah'); lupe.classList.remove('da'); lupe.inert = true; }
+addEventListener('resize', einpassen); einpassen();
+const abbrechen = ()=>{ if(opened || !lupe.classList.contains('da')) return; zurueck(); tipp.focus({preventScroll:true}); say('Tippt auf das Schloss, wenn ihr weitermachen wollt!'); };
+document.getElementById('zuklein').addEventListener('click', abbrechen);
+lupe.addEventListener('click', e=>{ if(e.target === lupe) abbrechen(); });
+addEventListener('keydown', e=>{ if(e.key === 'Escape') abbrechen(); });
+// Kommt man mit „Zurück“ im Browser hierher, beginnt alles von vorn
+addEventListener('pageshow', e=>{ if(e.persisted) location.reload(); });
 document.getElementById('tasten').addEventListener('click',e=>{
-  const b = e.target.closest('button'); if(!b || opened) return;
-  if('weg' in b.dataset){ if(!ins[aktiv].value && aktiv>0) stelle(aktiv-1); ins[aktiv].value = ''; return; }
-  ins[aktiv].value = b.textContent; klick(b.textContent); if(aktiv<9) stelle(aktiv+1);
+  const b = e.target.closest('button'); if(!b || opened || b.type === 'submit') return;
+  if('weg' in b.dataset){ if(!ins[aktiv].value && aktiv>0) stelle(aktiv-1); ins[aktiv].value = ''; voll(); return; }
+  ins[aktiv].value = b.textContent; klick(); if(aktiv<9) stelle(aktiv+1);
 });
 ins.forEach((inp,k)=>{
   inp.addEventListener('focus',()=>stelle(k));
   inp.addEventListener('input',()=>{
     inp.value = inp.value.replace(/\D/g,'').slice(-1);
-    if(inp.value){ klick(inp.value); if(k<9) ins[k+1].focus(); }
+    if(inp.value){ klick(); if(k<9) ins[k+1].focus(); }
   });
   inp.addEventListener('keydown',e=>{
     if(e.key==='Backspace' && !inp.value && k>0) ins[k-1].focus();
@@ -321,7 +345,7 @@ ins.forEach((inp,k)=>{
   });
   inp.addEventListener('paste',e=>{
     const t = (e.clipboardData.getData('text')||'').replace(/\D/g,'');
-    if(t.length>1){ e.preventDefault(); [...t].slice(0,10-k).forEach((c,j)=>ins[k+j].value=c); ins[Math.min(9,k+t.length)].focus(); }
+    if(t.length>1){ e.preventDefault(); [...t].slice(0,10-k).forEach((c,j)=>ins[k+j].value=c); ins[Math.min(9,k+t.length)].focus(); voll(); }
   });
 });
 stelle(0);
@@ -337,19 +361,18 @@ gift.insertAdjacentHTML('beforeend', Array.from({length:34},()=>{
   return `<i class="funke" style="--x:${(Math.cos(w)*l).toFixed(3)};--y:${(-Math.sin(w)*l*1.1).toFixed(3)};--g:${(.018+Math.random()*.035).toFixed(3)};--r:${Math.random()*500-250|0}deg;--d:${(Math.random()*.7).toFixed(2)}s;--f:${['#ffc861','#fff6d6','#ffe28a','#ff6b5e'][Math.random()*4|0]}"></i>`; }).join(''));
 function wackeln(){ gift.classList.remove('wackeln'); void gift.offsetWidth; gift.classList.add('wackeln'); }
 async function aufschliessen(){
-  panel.classList.add('auf'); chime([72,76,79,84], .11, .22);
-  say('Klick! Das Schloss ist offen!');
-  await warte(900); gift.scrollIntoView({behavior: still ? 'auto' : 'smooth', block: innerWidth<=900 ? 'start' : 'center'});
-  await warte(800); wackeln(); chime([48,50,48,50], .1, .15);
+  oeffnen.classList.remove('voll'); chime([72,76,79,84], .11, .22); say('Klick! Der Code stimmt!');
+  await warte(1300); zurueck(); say('Schaut auf das Schloss!');
+  await warte(1000); gift.classList.remove('zu'); wackeln(); chime([48,50,48,50], .1, .15);
   await warte(500); gift.classList.add('auf'); chime([91,96], .06, .25);
   await warte(700); gift.classList.add('ab');
   await warte(650); chime([43], 0, .3); grinch('NEEEIN! Wie habt ihr das geschafft?!', 2000);
-  await warte(2100); gift.classList.remove('wackeln'); gift.classList.add('bereit'); tipp.focus({preventScroll:true});
+  await warte(2100); gift.classList.remove('wackeln'); gift.classList.add('bereit'); tipp.setAttribute('aria-label', 'Geschenk öffnen'); tipp.focus({preventScroll:true});
   say('Jetzt seid ihr dran: Tippt auf die goldene Schleife!');
   erinnern = setInterval(()=>say('Traut euch! Tippt auf die leuchtende Schleife!'), 9000);
 }
 tipp.addEventListener('click',()=>{
-  if(!opened){ clearInterval(iv); wackeln(); chime([52,50],.12,.15); say('Zugesperrt! Tippt unten am großen Schloss den Code aus eurem Rätsel ein.'); return; }
+  if(!opened) return heran();
   if(!gift.classList.contains('bereit')) return;
   clearInterval(erinnern); gift.classList.remove('bereit'); gift.classList.add('offen');
   chime([60,67,72,76,79,84,88,91,96], .1, .22); storm = 4;
