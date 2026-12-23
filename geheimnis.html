@@ -19,7 +19,8 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="art.js"></script>
-<script>/* Das Eisfenster kommt jedes Mal. Nur wer aus Kalender oder Spielecke zurückkommt (#offen), sieht die Seite gleich frei */
+<script>/* Das Eisfenster kommt jedes Mal. Die Startseite führt immer ohne #offen hierher.
+   Nach dem Wischen steht #offen in der Adresse: Wer aus Kalender oder Spielecke zurückkommt, sieht die Seite gleich frei */
 if(location.hash === '#offen') document.documentElement.classList.add('offen');</script>
 </head>
 <body>
@@ -30,7 +31,10 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .ctrl button{width:48px;height:48px;border-radius:50%;border:2px solid #ffffff55;background:#071428cc;color:var(--snow);cursor:pointer;display:grid;place-items:center}
 .ctrl button[aria-pressed=false]{opacity:.55}
 .ctrl svg{width:24px;height:24px}
-.start{position:fixed;inset:0;overflow:auto;z-index:30;background:radial-gradient(ellipse at 50% 45%,#1d4a7a,#030a16 75%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity 1s}
+/* Schließt direkt an die Startseite an: dasselbe Geschenk, jetzt offen */
+.start{position:fixed;inset:0;overflow:hidden;z-index:30;background:#102849 url(img/geschenk/wald.jpg) 50% 62%/cover;text-align:center;transition:opacity 1s}
+.start::before{content:"";position:absolute;inset:0;background:linear-gradient(#071a44e6,#071a4499 30%,#071a4400 50%)}
+.start>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(7vh,14px) 24px 6vh}
 .start.gone{opacity:0;pointer-events:none}
 .offen .start{display:none}
 .eisig{overflow:hidden}.hero{-webkit-user-select:none;user-select:none}
@@ -38,15 +42,13 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .eis.weg{opacity:0;pointer-events:none}
 /* Nichts darf den Finger abfangen, auch nicht der noch unsichtbare Titel */
 .eisig .hero *{pointer-events:none}.eisig .hero .eis,.eisig .hero button{pointer-events:auto}
-.start h1{font-size:clamp(38px,9vw,62px);font-weight:800;color:var(--gold);margin-bottom:8px}
-.start p{margin:0 auto 26px;max-width:22em;color:var(--ice);font-size:20px}
-.key{width:110px;display:block;margin:0 auto 10px;animation:spin 4s ease-in-out infinite}
-@keyframes spin{50%{transform:rotate(-14deg) scale(1.06)}}
+.start h1{font-size:clamp(42px,9vw,80px);font-weight:800;color:var(--gold);text-shadow:0 4px 0 #071a44}
+.start p{margin:10px 0 0;font-size:clamp(20px,2.4vw,26px);font-weight:700;text-shadow:0 2px 8px #071a44}
 .big{min-height:64px;padding:0 34px;border:0;border-radius:999px;background:var(--gold);color:#3b2000;font-size:24px;font-weight:800;cursor:pointer;box-shadow:0 8px 0 #b9852a,0 14px 30px #0008;animation:pulse 1.8s ease-in-out infinite}
 .big:active{transform:translateY(4px);box-shadow:0 4px 0 #b9852a}
 .big:focus-visible,.ctrl button:focus-visible,a:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
 @keyframes pulse{50%{transform:scale(1.05)}}
-@media(max-height:480px){.start{padding:10px 24px}.key{width:80px;margin-bottom:4px}.start h1{font-size:40px}.start p{margin-bottom:16px}.start .big{min-height:56px}}
+@media(max-height:480px){.start{background-position:50% 70%}.start h1{font-size:38px}.start p{margin-top:2px}.start .big{min-height:56px}}
 </style>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="ctrl">
@@ -54,9 +56,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 </div>
 <div class="start" id="start">
   <div>
-    <svg class="key" viewBox="0 0 120 120" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="none" stroke="#ffc861" stroke-width="12"/><path d="M58 58 L104 104 M84 84 L96 72 M94 94 L106 82" stroke="#ffc861" stroke-width="12" stroke-linecap="round"/></svg>
-    <h1 id="startTitle">Ein Geheimnis wartet …</h1>
-    <p>Haltet euch gut fest!</p>
+    <div><h1 id="startTitle">Ein Geheimnis wartet …</h1>
+    <p>Haltet euch gut fest!</p></div>
     <button class="big" id="go">Geheimnis lüften!</button>
   </div>
 </div>
@@ -86,7 +87,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .bubble.anch::after{left:auto;right:46px}
 @media(max-width:700px) and (orientation:portrait){.bubble.anch{left:5vw;right:5vw!important;max-width:none;bottom:auto!important;top:calc(9% + 150px);text-align:center}.bubble.anch::after{display:none}}
 .bubble::after{content:"";position:absolute;left:40px;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:var(--snow)}
-.down{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;color:#13243d;font-weight:800;text-decoration:none;background:#f4f8ffdd;min-height:48px;display:flex;align-items:center;white-space:nowrap;padding:0 20px;border-radius:999px;opacity:0;transition:opacity .6s 1.5s}
+.down{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:4;color:#13243d;font-weight:800;text-decoration:none;background:#f4f8ffdd;min-height:48px;display:flex;align-items:center;white-space:nowrap;padding:0 20px;border-radius:999px;opacity:0;transition:opacity .6s 1.5s}
 .show .down{opacity:1}
 @media(max-width:480px) and (orientation:portrait){.bubble{max-width:78vw;font-size:17px}}
 @media(max-width:359px){.title h1{font-size:33px}}
@@ -149,6 +150,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .schnee{position:absolute;inset:-34px -4px -4px;z-index:1;display:grid;place-content:center;justify-items:center;width:calc(100% + 8px);padding:34px 0 0;border:0;color:#0f2747;cursor:pointer;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 40% 25%,#fff,#dceafa 60%,#a9c6ea);transition:transform .9s cubic-bezier(.5,0,.75,.4),visibility 0s .9s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V16Q40 2 90 12T190 9T290 13T400 8V30z'/%3E%3C/svg%3E") 0 0/100% 30px no-repeat,linear-gradient(#000,#000) 0 29px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V16Q40 2 90 12T190 9T290 13T400 8V30z'/%3E%3C/svg%3E") 0 0/100% 30px no-repeat,linear-gradient(#000,#000) 0 29px/100% 100% no-repeat}
 .schnee b{display:grid;place-items:center;width:84px;height:84px;border:4px solid #14223a;border-radius:50%;background:var(--red);color:#fff;font-size:48px;line-height:1;font-weight:800}
 .schnee span{margin-top:8px;font-size:26px;line-height:1.2;font-weight:800}
+.schnee small{visibility:hidden;font-size:18px;font-weight:700;color:#2c5486}.dran .schnee small{visibility:visible}
 .schnee:focus-visible b{outline:5px solid #0f2747;outline-offset:4px}
 .frei .schnee{transform:translateY(105%);visibility:hidden}
 .dran .schnee b{animation:pulse 1.8s ease-in-out infinite}
@@ -187,8 +189,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
       <img class="pic" src="img/iglu.jpg" loading="lazy" alt="Gemaltes Iglu im Schnee, drinnen leuchtet eine Laterne">
       <h2>Schaut es euch an</h2>
       <div class="btns">
-        <a class="main" href="https://iglu-lodge.de/">Zur Iglu-Lodge</a>
-        <a href="https://www.google.com/maps?q=47.414,10.347">Auf der Karte</a>
+        <a class="main" href="https://iglu-lodge.de/" target="_blank" rel="noopener">Zur Iglu-Lodge</a>
+        <a href="https://www.google.com/maps?q=47.414,10.347" target="_blank" rel="noopener">Auf der Karte</a>
       </div>
     </div>
   </div>
@@ -201,6 +203,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .fam{margin:0;text-align:center}.fam img{width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #7a4f1a55}
 .fam a{display:inline-block;margin-top:4px;padding:12px 8px;font-weight:800;color:#a8232b}
 .pic{width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #0f274744;margin-bottom:18px}
+.gross{width:min(96vw,900px);max-width:none;max-height:94vh;padding:0;border:5px solid #d4a640;border-radius:20px;background:#fdf1dc;overflow:auto}.gross::backdrop{background:#071428d9}
+.gross img{display:block;width:100%;height:auto}.gross form{position:sticky;bottom:0;padding:12px;text-align:center;background:#fdf1dc}.gross .big{animation:none;min-height:56px}
 .gn{position:relative;display:inline-block;margin-top:8px;padding:12px 20px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(24px,5vw,32px)/1.1 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(-3deg)}
 .play{margin:34px 0 0}
 .play a{display:inline-flex;align-items:center;gap:12px;min-height:64px;padding:6px 26px 6px 8px;border-radius:999px;background:#c8202a;color:#fff;text-decoration:none;font-weight:800;font-size:22px;box-shadow:0 6px 0 #8f1219}
@@ -210,7 +214,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 </style>
 <section class="story">
   <div class="sec">
-    <figure class="fam"><img id="family" src="img/familie.jpg" loading="lazy" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"><figcaption><a href="img/comic.jpg">Die ganze Geschichte als Comic ansehen</a></figcaption></figure>
+    <figure class="fam"><img id="family" src="img/familie.jpg" loading="lazy" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"><figcaption><a href="img/comic.jpg" id="comicAuf">Die ganze Geschichte als Comic ansehen</a></figcaption></figure>
+    <dialog class="gross" id="comic" aria-label="Die Geschichte als Comic"><img src="img/comic.jpg" width="1055" height="1491" loading="lazy" alt="Comic: Der Grinch und das gestohlene Geheimnis"><form method="dialog"><button class="big">Schließen</button></form></dialog>
     <div>
       <h2>Das Ende der Geschichte</h2>
       <p>Das Christkind hat dem Grinch das Geheimnis wieder abgeluchst, und ihr zwei habt sein Zahlenschloss geknackt. Jetzt gehört das Abenteuer endlich euch!</p>
@@ -246,7 +251,7 @@ strip.innerHTML = ABLAUF.map(([bild,breite,zeit,titel,text,alt],i)=>`
   <li class="panel ${breite}">
     <div class="drunter" inert><img src="img/ablauf/${bild}.webp" loading="lazy" alt="${alt}"><span class="zeit">${zeit}</span>
     <div class="text"><h3 tabindex="-1">${titel}</h3><p>${text}</p></div></div>
-    <button class="schnee" type="button" aria-label="Bild ${i+1} freitippen: ${zeit}"><b>${i+1}</b><span>${zeit}</span></button>
+    <button class="schnee" type="button" aria-label="Bild ${i+1} freitippen: ${zeit}"><b>${i+1}</b><span>${zeit}</span><small>Antippen!</small></button>
   </li>`).join('');
 function dran(){ strip.querySelectorAll('.dran').forEach(p=>p.classList.remove('dran')); strip.querySelector('.panel:not(.frei)')?.classList.add('dran'); }
 function freitippen(p){ p.classList.add('frei'); p.querySelector('.drunter').inert = false; dran(); }
@@ -333,7 +338,6 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause
 
 /* ---------- Sprechblase ---------- */
 const bubble = document.getElementById('bubble');
-let typing = null;
 /* Sprechblase sitzt direkt über Flocke, Spitze zeigt auf ihn */
 function placeBubble(){
   const f = document.getElementById('santa'); if(!f) return;
@@ -345,8 +349,7 @@ function placeBubble(){
 addEventListener('resize', placeBubble);
 function say(text){
   placeBubble();
-  bubble.classList.add('on'); bubble.textContent = ''; clearInterval(typing); let i = 0;
-  typing = setInterval(()=>{ bubble.textContent = text.slice(0, ++i); if(i>=text.length) clearInterval(typing); }, still ? 0 : 28);
+  bubble.classList.add('on'); bubble.textContent = text;   // steht sofort ganz da, damit man in Ruhe lesen kann
 }
 const bSound = document.getElementById('btnSound');
 bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .5 : 0; if(music){ if(ac) bgm.play().catch(()=>{}); } else bgm.pause(); });
@@ -355,8 +358,7 @@ bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-
 const hero = document.getElementById('hero');
 const lines = [
   'Das Fenster ist zugefroren! Wischt mit dem Finger das ganze Eis weg!',
-  'Überraschung! Im Februar schlaft ihr zwei eine Nacht in einem echten Iglu!',
-  'Scrollt nach unten, da gibt es noch mehr zu entdecken.'
+  'Überraschung! Im Februar schlaft ihr zwei eine Nacht in einem echten Iglu!'
 ];
 /* Zugefrorenes Fenster: Die Kinder wischen das Eis mit dem Finger weg.
    Es ist anfangs ganz zu. Erst wenn fast alles frei ist (FREI), taut der Rest. */
@@ -414,7 +416,7 @@ const allesDa = () => { document.body.classList.add('reveal'); hero.classList.ad
 document.getElementById('go').addEventListener('click',()=>{
   startMusic();
   document.getElementById('start').classList.add('gone');
-  const jubel = ()=>{ merken(); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 15000); };
+  const jubel = ()=>{ merken(); history.replaceState(null, '', '#offen'); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); };
   // Auch bei „Bewegung reduzieren“ (am Handy oft durch den Energiesparmodus an): Das Wischen gehört zum Lüften dazu
   eisFenster(()=>setTimeout(jubel, 1200));
   document.body.classList.add('reveal'); hero.classList.add('built');
@@ -426,6 +428,7 @@ if(document.documentElement.classList.contains('offen')){
   // Browser erlauben Musik erst nach dem ersten Tippen
   document.addEventListener('click', e=>{ startMusic(); if(e.target.closest('#btnSound')) e.stopPropagation(); }, {capture:true, once:true});
 }
+document.getElementById('comicAuf').addEventListener('click', e=>{ const d = document.getElementById('comic'); if(d.showModal){ e.preventDefault(); d.showModal(); } });
 strip.addEventListener('click',e=>{
   const s = e.target.closest('.schnee'); if(!s) return;
   const p = s.closest('.panel'); if(p.classList.contains('frei')) return;
