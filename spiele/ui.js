@@ -107,7 +107,13 @@
 
   /* ---------- Spielrahmen ---------- */
   const stat = $('#stat');
+  // Der Zurück-Knopf nennt sein Ziel; auf schmalen Bildschirmen bleibt nur das Hauptwort stehen (.lang)
+  function ziel(karte) {
+    $('#backText').innerHTML = karte ? '<span class="lang">Zur </span>Karte' : '<span class="lang">Zu den </span>Spiele<span class="lang">n</span>';
+    $('#back').setAttribute('aria-label', karte ? 'Zurück zur Karte' : 'Zurück zu den Spielen');
+  }
   function open(game) {
+    ziel(false);
     stop();
     if (window.Musik) Musik.spiele(game);
     current = game;
@@ -139,7 +145,7 @@
   }
   // Eine Station der Reise: ohne Startbild gleich los, das Ergebnis geht an quest.fertig
   function playStation(q) {
-    stop();
+    stop(); ziel(true);
     quest = q; current = q.spiel; versus = false;
     $('#home').hidden = true; $('#play').hidden = false;
     $('#title').textContent = q.titel; stat.textContent = '';
@@ -231,6 +237,7 @@
   $('#go').addEventListener('click', () => { versus = false; start(); });
   $('#goVersus').addEventListener('click', () => { versus = true; start(); });
   $('#back').addEventListener('click', home);
+  $('#aufhoeren').addEventListener('click', home);
   $('#again').addEventListener('click', () => { stop(); start(); });
   $('#toHome').addEventListener('click', home);
   $('#resume').addEventListener('click', () => {
