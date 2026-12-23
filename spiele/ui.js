@@ -7,11 +7,12 @@
   const NAMES = { anton: 'Anton', emil: 'Emil' };
   const MODE = { schneeball: 'high', 'schneeball-runden': 'high', 'iglu-runden': 'high', memory: 'low', 'memory-level': 'high' };
   const REC = { memory: 'memory-level', schneeball: 'schneeball-runden', iglu: 'iglu-runden' };   // Duell gegen den Grinch zählt die erreichte Runde, 6 = alle geschafft (alte Punkte nur noch im 2D-Ersatz); Memory mit Levels speichert das höchste Level; alte Zug-Rekorde bleiben unberührt; Iglu zählt geschaffte Runden, alte Bestzeiten bleiben ungenutzt
-  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu-Baustelle', memory: 'Pack-Memory' };
+  const TITLES = { schneeball: 'Schneeballschlacht', iglu: 'Iglu-Baustelle', memory: 'Pack-Memory', rubbel: 'Eis-Detektive' };
   const INTRO = {
     schneeball: ['img/grinch.jpg', 'Triff den Grinch! Aber pass auf: Flocke nicht treffen!'],
     iglu: ['img/iglu.jpg', 'Fülle ganze Reihen mit Schneebrocken! Jede volle Reihe wird ein Ring am Iglu.'],
-    memory: ['img/memory-kachel.jpg', 'Was kommt in den Rucksack? Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!']
+    memory: ['img/memory-kachel.jpg', 'Was kommt in den Rucksack? Finde die Paare! Jedes Level hat mehr Karten. Merk dir gut, wo was liegt!'],
+    rubbel: ['img/rubbel/kachel.jpg', 'Der Grinch hat Geschenke unter dem Eis versteckt! Goldene Sterne führen hin. Rubble sie frei, bevor deine Hände kalt werden!']
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // Handy: keine Tastatur-Hinweise
@@ -65,7 +66,8 @@
     bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
   }
   // Nur die Reise öffnet die Spiele, alte Rekorde nicht. Ohne gewählten Spieler ist alles zu
-  const gesperrt = g => !player || !Reise.frei(Reise.laden(store, player), g);
+  const OFFEN = ['rubbel'];   // schließt an das Eisfenster an und ist gleich spielbar
+  const gesperrt = g => !OFFEN.includes(g) && (!player || !Reise.frei(Reise.laden(store, player), g));
   function renderHome() {
     document.dispatchEvent(new Event('spielecke:start'));   // die Reise-Kachel zieht nach
     document.querySelectorAll('[data-player]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.player === player)));
@@ -112,7 +114,7 @@
     $('#home').hidden = true; $('#play').hidden = false;
     $('#title').textContent = TITLES[game];
     stat.textContent = '';
-    ['schneeball', 'schnee3d', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
+    ['schneeball', 'schnee3d', 'iglu', 'memory', 'rubbel'].forEach(g => { $('#' + g).hidden = true; });
     $('#introImg').src = INTRO[game][0];
     const setIntro = () => {
       let intro = INTRO[game][1];
@@ -122,6 +124,7 @@
         intro = `Einmal tippen hält den Pfeil an, noch einmal tippen wirft. ${touchOnly ? '' : 'Am Computer geht auch die Leertaste. '}In jeder Runde steht etwas anderes im Weg. Gegen wen spielst du?` + (touchOnly && innerHeight > innerWidth ? ' (Tipp: Handy quer halten, dann ist alles größer.)' : '');
         $('#go').textContent = 'Gegen den Grinch'; $('#goVersus').hidden = false;
       }
+      if (game === 'rubbel') { const b = bruder(); if (b) intro += ` ${b.wer} hat ${b.wert.toLocaleString('de-DE')} Punkte. Schaffst du mehr?`; }
       $('#introText').textContent = intro;
     };
     setIntro();
@@ -140,7 +143,7 @@
     quest = q; current = q.spiel; versus = false;
     $('#home').hidden = true; $('#play').hidden = false;
     $('#title').textContent = q.titel; stat.textContent = '';
-    ['schneeball', 'schnee3d', 'iglu', 'memory'].forEach(g => { $('#' + g).hidden = true; });
+    ['schneeball', 'schnee3d', 'iglu', 'memory', 'rubbel'].forEach(g => { $('#' + g).hidden = true; });
     window.scrollTo(0, 0);
     start();
   }
@@ -154,10 +157,11 @@
     if (current === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();   // iOS: Ton in der Berührung wecken
     $('#' + current).hidden = false;
     running = true; paused = false; session++;
-    ({ schneeball: startSchnee, iglu: startIglu, memory: startMemory })[current]();
+    ({ schneeball: startSchnee, iglu: startIglu, memory: startMemory, rubbel: startRubbel })[current]();
   }
   function stop() {
     if (mode3d && window.Schnee3D) Schnee3D.stop();
+    if (window.RubbelSpiel) RubbelSpiel.stop();
     mode3d = false; $('#schnee3d').hidden = true; $('#schnee3d').classList.remove('waiting');
     running = false; paused = false; session++;
     cancelAnimationFrame(raf); raf = 0;
@@ -234,7 +238,7 @@
     if (mode3d && window.Schnee3D) Schnee3D.pause(false);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && running && (current === 'schneeball' || current === 'iglu') && !paused) {
+    if (document.hidden && running && (current === 'schneeball' || current === 'iglu' || current === 'rubbel') && !paused) {
       paused = true; release(); drag = null;
       if (mode3d && window.Schnee3D) Schnee3D.pause(true);
       $('#pause').hidden = false;
@@ -812,11 +816,33 @@
     packen(() => freiEnde(lvl === 1 ? `Gut gespielt, ${NAMES[player]}!` : `Bis Level ${lvl} gekommen!`, paare));
   }
 
-  // Schnittstelle für die Reise (spiele/reise.js)
+  /* ---------- Eis-Detektive: Anzeige in spiele/rubbel.js ---------- */
+  const RUBBEL = 'rubbel-punkte';
+  let rubbelAlt = null;
+  function bruder() { const w = player === 'anton' ? 'emil' : 'anton', wert = Core.getBest(store, RUBBEL, w); return wert ? { wer: NAMES[w], wert } : null; }
+  function startRubbel() {
+    rubbelAlt = Core.getBest(store, RUBBEL, player);
+    const b = bruder(), jagd = [];
+    if (b) jagd.push({ wer: b.wer, wert: b.wert, text: `Du hast ${b.wer} überholt!` });
+    if (rubbelAlt) jagd.push({ wert: rubbelAlt, text: 'Neuer Rekord!' });
+    loop(RubbelSpiel.start(jagd));
+  }
+
+  // Schnittstelle für die Reise (spiele/reise.js) und Eis-Detektive (spiele/rubbel.js)
   window.Spielecke = {
     store, NAMES, reduced, touchOnly, tone, chime, say, renderHome, playStation, TITLES,
     get player() { return player; },
     get station() { return quest; },
+    get ac() { return ac; }, get pause() { return paused; }, stumm: muted, spaeter: later,
+    rubbelSichern(p) { if (p) Core.saveScore(store, RUBBEL, player, p, 'high'); },
+    rubbelEnde(titel, zeilen, p, saetze) {
+      running = false; cancelAnimationFrame(raf); this.rubbelSichern(p);
+      Belohnung.zaehlen({
+        titel, zeilen, alt: rubbelAlt, mitSternen: false,
+        erstes: () => { const e = document.createElement('p'); e.className = 'rfast'; e.textContent = zeilen.length ? 'Dein erster Punkterekord!' : 'Beim nächsten Mal klappt es!'; return e; },
+        zusatz: saetze, knoepfe: [['Nochmal', () => { stop(); start(); }], ['Andere Spiele', home]]
+      });
+    },
     verlassen() { home(); }
   };
   renderHome();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fdf3df">
 <title>Flockes Spielecke</title>
-<meta name="claude:search" content="Drei kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle und Pack-Memory, dazu die Reise zum Grinch mit 9 Stationen, mit Rekorden für jeden Spieler.">
+<meta name="claude:search" content="Vier kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle, Pack-Memory und Eis-Detektive zum Freirubbeln, dazu die Reise zum Grinch mit 9 Stationen, mit Rekorden für jeden Spieler.">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -147,6 +147,43 @@ h1,h2,h3{line-height:1.05;margin:0}
 .hint{text-align:center;margin:8px 0 0;font-size:16px}
 #iglu .hint{grid-column:1/-1}
 @media (pointer:coarse){#iglu .hint{display:none}}
+
+/* Eis-Detektive */
+.tile.neu{flex-direction:row;align-items:stretch;width:100%;margin:0 0 22px}
+.tile.neu img{width:38%;max-height:210px;aspect-ratio:auto;border-bottom:0;border-right:5px solid var(--gold)}
+.tile.neu img{object-position:82% 30%}
+.tile.neu .txt{align-self:center;padding:14px 22px}
+.tile.neu .tt{font-size:clamp(23px,4.4vw,36px)}
+.rneuheit{position:absolute;right:12px;top:10px;padding:0 14px;border-radius:14px;background:var(--red);color:#fff;font-weight:800;transform:rotate(5deg)}
+#rubbel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rb-hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 auto 8px}
+.rb-leiste{flex:1 1 260px;display:flex;align-items:center;gap:10px;font-size:18px}
+.rb-balken{flex:1;height:24px;border:3px solid var(--gold);border-radius:13px;background:#cfe3f3;overflow:hidden}
+.rb-balken i{display:block;height:100%;background:linear-gradient(90deg,#ffb53a,#e8432f);transform-origin:left}
+.rb-leiste.kalt .rb-balken{border-color:#2467c9;animation:nudge .5s infinite}
+.rb-leiste.kalt .rb-balken i{background:#4a90e0}
+.rb-leiste.heiss .rb-balken{border-color:#ff6a1e;box-shadow:0 0 0 4px #ffb53a88}
+.rb-ziele,.rb-flammen{display:flex;gap:3px;align-items:center;height:36px}
+.rb-ziele img{height:32px;width:auto}.rb-ziele img.aus{filter:grayscale(1) brightness(1.35);opacity:.45}
+.rb-flammen svg{width:21px;height:28px;fill:#e4d3ac;stroke:#c9b480;stroke-width:1.5}.rb-flammen svg.an{fill:#ff7a1e;stroke:#a83208}
+.rb-kakao svg{width:32px;height:30px;display:block}.rb-kakao.aus{filter:grayscale(1);opacity:.3}
+.rb-punkte{margin-left:auto;font-size:26px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.rb-feld{position:relative;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px var(--gold)}
+.rb-feld canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
+.rb-feld canvas:focus-visible{outline-offset:-6px}
+.rb-banner{position:absolute;left:50%;top:9%;max-width:94%;width:max-content;padding:4px 20px 8px;text-align:center;font:clamp(25px,6vw,42px)/1.1 "Gochi Hand",cursive;color:var(--green);background:var(--paper);border:5px solid var(--gold);border-radius:24px 30px 22px 28px;pointer-events:none;opacity:0;transform:translateX(-50%) scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.8,.5,1)}
+.rb-banner.unten{top:auto;bottom:7%}
+.rb-banner.an{opacity:1;transform:translateX(-50%) rotate(-2deg)}
+.rb-banner.rot{background:var(--red);color:#fff}.rb-banner.blau{background:#2467c9;color:#fff}.rb-banner.gross{background:#ff7a1e;color:#fff;font-size:clamp(34px,9vw,60px)}
+.rb-karte{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px}
+.rb-karte .frame{max-width:430px;width:100%;padding:14px 20px 20px;text-align:center;animation:pop .35s ease}
+.rb-karte img{height:120px;width:auto;max-width:100%;border-radius:18px}
+.rb-karte h3{font:clamp(30px,7vw,40px)/1.1 "Gochi Hand",cursive;color:var(--red);margin:4px 0}
+.rb-karte p{margin:0 0 6px;font-size:19px}
+.rb-karte .btn{margin-top:8px}
+.rb-karte .rb-sterne{display:flex;justify-content:center;gap:6px;margin:0;font-size:50px;line-height:1}
+.rb-sterne i{font-style:normal;color:#e6d9b8;-webkit-text-stroke:6px #c9b480;paint-order:stroke fill}
+.rb-sterne i.an{color:#ffd23f;-webkit-text-stroke-color:#7a4c00;animation:stern .45s cubic-bezier(.3,1.8,.5,1) backwards}
 
 /* Memory */
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2vw,16px);max-width:620px;margin:0 auto;perspective:900px}
@@ -292,6 +329,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   .tile .d{font-size:16px}
   .tile .rec{font-size:20px}
   .head{grid-template-columns:auto 1fr}
+  .rb-leiste{flex-basis:100%}
 }
 @media (max-width:360px){
   .tile img,.schloss{width:32%}
@@ -321,6 +359,8 @@ h1,h2,h3{line-height:1.05;margin:0}
   #iglu canvas{grid-column:2;grid-row:1/3}
   .ig-btn{height:76px}
   [data-ig=left]{grid-area:2/1}[data-ig=turn]{grid-area:1/1}[data-ig=right]{grid-area:2/3}[data-ig=drop]{grid-area:1/3}
+  .rb-hud{flex-wrap:nowrap;margin-bottom:6px}.rb-leiste{flex:1 1 120px}
+  .rb-karte .frame{max-width:620px;padding:6px 20px 12px}.rb-karte img{height:56px}.rb-karte p{font-size:17px;margin:0}.rb-karte .rb-sterne{font-size:34px}
   #memSay{min-height:30px;margin:2px 0 0;font-size:22px}
   .over{padding:8px}
   .over .frame{padding:10px 20px 16px}
@@ -351,6 +391,11 @@ h1,h2,h3{line-height:1.05;margin:0}
   <button type="button" class="reisekachel frame" id="reiseLos">
     <img src="img/reise/klau.jpg" alt="">
     <span class="txt"><span class="tt">Die Reise zum Grinch</span><span class="d">Folge der grünen Spur, hol 9 Geschenke zurück und fang den Grinch!</span><span class="rec" id="reiseStand"></span></span>
+  </button>
+  <button type="button" class="tile neu frame" data-game="rubbel">
+    <img src="img/rubbel/kachel.jpg" alt="">
+    <span class="txt"><span class="tt">Eis-Detektive</span><span class="d">Rubbel das Eis weg, finde die Geschenke und kitzel den Grinch!</span><span class="rec"></span></span>
+    <span class="rneuheit">Neu!</span>
   </button>
   <div class="tiles">
     <button type="button" class="tile frame" data-game="memory">
@@ -438,6 +483,21 @@ h1,h2,h3{line-height:1.05;margin:0}
     <div class="levelup" id="igMsg" aria-live="polite" hidden></div>
   </div>
 
+  <div class="stage" id="rubbel" hidden>
+    <div class="rb-hud">
+      <span class="rb-leiste" data-r="leiste"><b>Handwärme</b><span class="rb-balken"><i data-r="warm"></i></span></span>
+      <span class="rb-ziele" data-r="ziele" role="img"></span>
+      <span class="rb-flammen" data-r="flammen" role="img" aria-label="Flammen für die Feuerhand"></span>
+      <span class="rb-kakao" data-r="kakao" role="img" aria-label="Kakao als Rettung"><svg viewBox="0 0 34 32"><path d="M10 2q-3 3 0 6M18 2q-3 3 0 6" fill="none" stroke="#a87d22" stroke-width="2.5" stroke-linecap="round"/><path d="M25 14h3a4 4 0 0 1 0 9h-3" fill="none" stroke="#3a2412" stroke-width="3"/><path d="M4 11h21v12a7 7 0 0 1-7 7h-7a7 7 0 0 1-7-7z" fill="#c8202a" stroke="#3a2412" stroke-width="2.5"/><path d="M6 13h17v3H6z" fill="#6b3d1c"/></svg></span>
+      <b class="rb-punkte" data-r="punkte" aria-label="Punkte">0</b>
+    </div>
+    <div class="rb-platz"><div class="rb-feld" data-r="feld">
+      <canvas data-r="bild" tabindex="0" aria-label="Zugefrorenes Bild: mit dem Finger, der Maus oder den Pfeiltasten freirubbeln"></canvas>
+      <div class="rb-banner" data-r="banner" aria-live="polite"></div>
+    </div></div>
+    <div class="rb-karte" data-r="karte" hidden></div>
+  </div>
+
   <div class="stage" id="memory" hidden>
     <div class="cards" id="cards"></div>
     <p class="say" id="memSay" aria-live="polite"></p>
@@ -489,7 +549,9 @@ h1,h2,h3{line-height:1.05;margin:0}
 <script src="spiele/memory.js"></script>
 <script src="spiele/schnee3d-logic.js"></script>
 <script src="spiele/reise-logik.js"></script>
+<script src="spiele/rubbel-logik.js"></script>
 <script src="spiele/ui.js"></script>
+<script src="spiele/rubbel.js"></script>
 <script src="spiele/musik.js"></script>
 <script src="spiele/reise.js"></script>
 <script type="module" src="spiele/schnee3d.js" onerror="window.Schnee3DFailed=true;document.dispatchEvent(new Event('schnee3d:ready'))"></script>
