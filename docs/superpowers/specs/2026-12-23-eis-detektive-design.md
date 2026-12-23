@@ -9,7 +9,7 @@ Wunsch von Michl (23.12.): ein Spiel zum Aufrubbeln wie das Eisfenster. Skizze f
 - **Grinch:** Wer ihn aufdeckt, muss ihn schnell wegkitzeln (über ihn rubbeln). Klappt es, gibt es Punkte und Wärme, sonst friert er alles um sich wieder zu.
 - **Jede dritte Runde ist eine Jagd:** Der Grinch läuft als Schatten unter dem Eis. Dreimal kitzeln, dann ist er gefangen und gibt ein goldenes Geschenk her.
 - **Ziel:** Punkte, Rekord, Rang (Frostnase bis Eis-Legende) und der Rekord des Bruders als Herausforderung. Keine Zufallsbelohnungen.
-- **Offen von Anfang an:** Ausnahme von „nur die Reise schaltet Spiele frei“, weil das Spiel direkt an das Eisfenster anschließt. Es kommt in der Reise nicht vor.
+- **In der Reise** (Wunsch von Michl, 23.12.): drei neue Stationen, eine je Kapitel (3, 7 und 11, zuletzt eine Jagd). Die Reise hat damit 12 Stationen. Das freie Spiel öffnet sich nach Station 3. Alte Spielstände mit 9 Stationen ziehen um, spätere Ergebnisse zählen wieder, sobald die neue Eis-Station geschafft ist.
 - **Texte** zwischen den Runden bleiben stehen, bis man weitertippt.
 - **Alternative:** gemütliches Suchbild ohne Verlieren. Verworfen, zu wenig Herausforderung.
 

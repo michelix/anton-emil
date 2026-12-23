@@ -35,7 +35,7 @@ async function lauf(b, name, spiel, opt) {
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const shot = n => p.screenshot({ path: `${SHOTS}/finale-${spiel}-${name}-${n}.png` });
   await p.goto(URL);
-  await p.evaluate(() => localStorage.setItem('spiele:reise:anton', '{"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1}},"szenen":[0,3]}'));   // Spiele offen
+  await p.evaluate(() => localStorage.setItem('spiele:reise:anton', '{"v":2,"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1},"4":{"s":1,"p":1}},"szenen":[0,3]}'));   // Spiele offen
   await p.click('[data-player=anton]');
   await p.evaluate(s => localStorage.setItem(`spiele:${s}-punkte:anton`, 500), spiel);
   await p.click(`[data-game=${spiel}]`);

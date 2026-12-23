@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fdf3df">
 <title>Flockes Spielecke</title>
-<meta name="claude:search" content="Vier kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle, Pack-Memory und Eis-Detektive zum Freirubbeln, dazu die Reise zum Grinch mit 9 Stationen, mit Rekorden für jeden Spieler.">
+<meta name="claude:search" content="Vier kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle, Pack-Memory und Eis-Detektive zum Freirubbeln, dazu die Reise zum Grinch mit 12 Stationen, mit Rekorden für jeden Spieler.">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -48,17 +48,18 @@ h1,h2,h3{line-height:1.05;margin:0}
 @keyframes nudge{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 
 /* ---------- Kacheln ---------- */
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .tile{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;color:var(--ink);transition:transform .15s}
 .tile:nth-child(1){transform:rotate(-1.2deg)}.tile:nth-child(3){transform:rotate(1deg)}
 @media (hover:hover){.tile:hover{transform:rotate(0) translateY(-3px)}}
 .tile:active{transform:scale(.98)}
-.tile img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-bottom:5px solid var(--gold)}
+.tile img{width:100%;aspect-ratio:2;object-fit:cover;object-position:50% 30%;display:block;border-bottom:5px solid var(--gold)}
+.tile [src*="rubbel/"]{object-position:82% 30%}
 .tile .txt{display:block;padding:10px 16px 14px}
 .tile .tt{display:block;font-size:26px;font-weight:800;color:var(--green)}
 .tile .d{display:block;margin:2px 0 0;font-size:17px}
 .tile{position:relative}
-.schloss{display:none;position:absolute;left:0;top:0;width:100%;aspect-ratio:4/3;place-items:center}
+.schloss{display:none;position:absolute;left:0;top:0;width:100%;aspect-ratio:2;place-items:center}
 .schloss svg{width:84px;height:84px;filter:drop-shadow(0 4px 0 #0004)}
 .tile.zu .schloss{display:grid}
 .tile.zu img{filter:grayscale(1) brightness(.75)}
@@ -149,12 +150,6 @@ h1,h2,h3{line-height:1.05;margin:0}
 @media (pointer:coarse){#iglu .hint{display:none}}
 
 /* Eis-Detektive */
-.tile.neu{flex-direction:row;align-items:stretch;width:100%;margin:0 0 22px}
-.tile.neu img{width:38%;max-height:210px;aspect-ratio:auto;border-bottom:0;border-right:5px solid var(--gold)}
-.tile.neu img{object-position:82% 30%}
-.tile.neu .txt{align-self:center;padding:14px 22px}
-.tile.neu .tt{font-size:clamp(23px,4.4vw,36px)}
-.rneuheit{position:absolute;right:12px;top:10px;padding:0 14px;border-radius:14px;background:var(--red);color:#fff;font-weight:800;transform:rotate(5deg)}
 #rubbel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .rb-hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 auto 8px}
 .rb-leiste{flex:1 1 260px;display:flex;align-items:center;gap:10px;font-size:18px}
@@ -390,12 +385,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   </div>
   <button type="button" class="reisekachel frame" id="reiseLos">
     <img src="img/reise/klau.jpg" alt="">
-    <span class="txt"><span class="tt">Die Reise zum Grinch</span><span class="d">Folge der grünen Spur, hol 9 Geschenke zurück und fang den Grinch!</span><span class="rec" id="reiseStand"></span></span>
-  </button>
-  <button type="button" class="tile neu frame" data-game="rubbel">
-    <img src="img/rubbel/kachel.jpg" alt="">
-    <span class="txt"><span class="tt">Eis-Detektive</span><span class="d">Rubbel das Eis weg, finde die Geschenke und kitzel den Grinch!</span><span class="rec"></span></span>
-    <span class="rneuheit">Neu!</span>
+    <span class="txt"><span class="tt">Die Reise zum Grinch</span><span class="d">Folge der grünen Spur, hol 12 Geschenke zurück und fang den Grinch!</span><span class="rec" id="reiseStand"></span></span>
   </button>
   <div class="tiles">
     <button type="button" class="tile frame" data-game="memory">
@@ -406,6 +396,11 @@ h1,h2,h3{line-height:1.05;margin:0}
     <button type="button" class="tile frame" data-game="iglu">
       <img src="img/iglu.jpg" alt="">
       <span class="txt"><span class="tt">Iglu-Baustelle</span><span class="d">Fülle Reihen und bau fünf Iglus.</span><span class="rec"></span></span>
+      <span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span>
+    </button>
+    <button type="button" class="tile frame" data-game="rubbel">
+      <img src="img/rubbel/kachel.jpg" alt="">
+      <span class="txt"><span class="tt">Eis-Detektive</span><span class="d">Rubble Geschenke frei und kitzel den Grinch!</span><span class="rec"></span></span>
       <span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span>
     </button>
     <button type="button" class="tile frame" data-game="schneeball">

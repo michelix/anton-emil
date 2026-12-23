@@ -19,9 +19,10 @@ async function lauf(browser, name, opt, touch) {
   const bahnen = d => { const r = d.r * .8, a = []; for (let y = -r, i = 0; y <= r; y += 45, i++) a.push([d.x + (i % 2 ? r : -r), d.y + y], [d.x + (i % 2 ? -r : r), d.y + y]); return a; };
   const passt = () => p.evaluate(() => { const r = document.querySelector('#rubbel canvas').getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
   await p.goto(URL); await p.click('[data-game=rubbel]'); check(await p.locator('#play').isHidden(), `${name}: fragt zuerst, wer spielt`);
-  await p.evaluate(() => localStorage.setItem('spiele:rubbel-punkte:emil', 150));
+  await p.evaluate(() => { localStorage.setItem('spiele:rubbel-punkte:emil', 150); });
   await p.click('[data-player=anton]'); await shot('start');
-  check(!(await p.locator('[data-game=rubbel]').evaluate(e => e.classList.contains('zu'))), `${name}: ohne Reise offen`);
+  check(await p.locator('[data-game=rubbel]').evaluate(e => e.classList.contains('zu')) && /Station 3/.test(await p.locator('[data-game=rubbel] .rec').innerText()), `${name}: öffnet erst nach Station 3`);
+  await p.evaluate(() => localStorage.setItem('spiele:reise:anton', '{"v":2,"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1}},"szenen":[0]}')); await p.click('[data-player=anton]');
   await p.click('[data-game=rubbel]'); check(/Emil hat 150 Punkte/.test(await p.locator('#introText').innerText()), `${name}: Rekord des Bruders`); await shot('intro');
   await p.click('#go'); await p.waitForFunction(() => RubbelSpiel._test.laeuft); check(await passt(), `${name}: Feld passt auf den Bildschirm`);
   check((await p.evaluate(() => Musik.zustand.stueck)) === 'rubbel', `${name}: eigene Musik`);

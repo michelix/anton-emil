@@ -32,7 +32,7 @@ const knopf = (page, text) => page.locator('#rbox .btn', { hasText: text }).clic
 // Die Spiele öffnen sich sonst erst auf der Reise
 async function seite(browser, viewport) {
   const page = await browser.newPage({ viewport });
-  await page.addInitScript(() => { for (const k of ['anton', 'emil']) if (!localStorage.getItem('spiele:reise:' + k)) localStorage.setItem('spiele:reise:' + k, '{"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1}},"szenen":[0,3]}'); });
+  await page.addInitScript(() => { for (const k of ['anton', 'emil']) if (!localStorage.getItem('spiele:reise:' + k)) localStorage.setItem('spiele:reise:' + k, '{"v":2,"st":{"1":{"s":1,"p":1},"2":{"s":1,"p":1},"3":{"s":1,"p":1},"4":{"s":1,"p":1}},"szenen":[0,3]}'); });
   return page;
 }
 

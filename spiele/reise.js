@@ -3,13 +3,15 @@
   'use strict';
   const S = window.Spielecke, R = window.Reise;
   if (!S || !R) return;
+  const N = R.STATIONEN.length, STERNE = N * 3;
   const $ = s => document.querySelector(s);
   const sec = $('#reise'), map = $('#rmap'), wrap = document.querySelector('.wrap');
   const FACE = { anton: 'img/anton-gesicht.jpg', emil: 'img/emil-gesicht.jpg' };
-  const BILD = { memory: 'img/memory/rucksack-a.jpg', iglu: 'img/iglu.jpg', schneeball: 'img/grinch.jpg' };
+  const BILD = { memory: 'img/memory/rucksack-a.jpg', iglu: 'img/iglu.jpg', schneeball: 'img/grinch.jpg', rubbel: 'img/rubbel/gold-rund.jpg' };
   const WAS = {
     memory: 'Finde alle Paare! Merk dir gut, was wo liegt.',
     iglu: S.touchOnly ? 'Fülle ganze Reihen! Ziehen schiebt, tippen dreht.' : 'Fülle ganze Reihen! Pfeile schieben und drehen, die Leertaste lässt fallen.',
+    rubbel: 'Goldene Sterne führen zu den Geschenken. Rubble sie frei, bevor deine Hände kalt werden!',
     schneeball: 'Einmal tippen hält den Pfeil an, noch einmal tippen wirft.'
   };
   const musik = name => { if (window.Musik) Musik.spiele(name); };
@@ -22,12 +24,12 @@
   /* ---------- Karte zeichnen ----------
      Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben) */
   const QUER = { w: 1600, h: 900, start: [120, 700], r: 46, ziel: 82,
-    orte: [[290, 770], [455, 690], [630, 765], [800, 660], [655, 540], [885, 470], [1075, 570], [1255, 455], [1330, 262]],
+    orte: [[250, 775], [400, 695], [555, 770], [705, 700], [860, 645], [700, 565], [545, 530], [760, 435], [940, 500], [1110, 575], [1265, 460], [1330, 262]],
     kapitel: [[60, 838], [255, 432], [905, 262]],
     tannen: [[70, 590, .8], [170, 565, 1], [285, 600, .8], [420, 600, .9], [540, 655, .9], [960, 700, 1.2], [1090, 740, 1.4], [1220, 690, 1], [1370, 640, .9], [1465, 700, 1.4], [1560, 640, 1], [930, 850, 1.3], [1330, 830, 1.4], [500, 860, 1.1], [1530, 880, 1.2]] };
   const HOCH = { w: 800, h: 1500, start: [130, 1285], r: 64, ziel: 104,
-    orte: [[330, 1325], [560, 1270], [630, 1120], [400, 1030], [180, 910], [330, 760], [580, 700], [600, 530], [400, 350]],
-    kapitel: [[50, 1425], [40, 1105], [40, 560]],
+    orte: [[310, 1340], [540, 1300], [660, 1150], [450, 1130], [220, 1090], [130, 930], [330, 860], [540, 900], [680, 770], [500, 690], [610, 530], [400, 350]],
+    kapitel: [[50, 1425], [300, 1000], [40, 560]],
     tannen: [[60, 1200, 1.1], [190, 1180, .9], [420, 1240, .9], [720, 1000, 1.2], [610, 930, 1], [740, 1290, 1.3], [430, 890, 1], [70, 800, 1.2], [170, 720, .9], [740, 830, 1.1], [720, 1440, 1.4], [450, 1470, 1.1]] };
   const tanne = ([x, y, k]) => {
     const t = [0, 1, 2].map(i => `<path d="M0 ${-150 + i * 34}L${34 + i * 13} ${-78 + i * 36}Q0 ${-66 + i * 36} ${-34 - i * 13} ${-78 + i * 36}z" fill="#1f5a3c" stroke="#123a27" stroke-width="3"/><path d="M0 ${-150 + i * 34}L${17 + i * 6} ${-114 + i * 35}Q4 ${-122 + i * 35} 0 ${-108 + i * 35}Q-6 ${-122 + i * 35} ${-17 - i * 6} ${-114 + i * 35}z" fill="#fff"/>`).join('');
@@ -64,7 +66,7 @@
     const haus = el('img', 'rhaus'); haus.src = 'img/reise/klau.jpg'; haus.alt = ''; haus.style.cssText = pct(m, ...m.start); map.append(haus);
     m.kapitel.forEach(([x, y], i) => { const k = el('span', 'rkap', `Kapitel ${i + 1}: ${R.KAPITEL[i]}`); k.style.cssText = pct(m, x, y); map.append(k); });
     R.STATIONEN.forEach((st, i) => {
-      const nr = i + 1, e = stand.st[nr], offen = R.offen(stand, nr) && nr <= Math.max(jetzt, fertig), r = nr === 9 ? m.ziel : m.r;
+      const nr = i + 1, e = nr <= fertig && stand.st[nr], offen = R.offen(stand, nr) && nr <= Math.max(jetzt, fertig), r = nr === N ? m.ziel : m.r;
       const b = el('button', 'rort' + (e ? ' da' : offen ? ' jetzt' : ' zu')); b.type = 'button'; b.disabled = !offen; b.dataset.nr = nr;
       b.style.cssText = `${pct(m, ...m.orte[i])};width:${2 * r / m.w * 100}%`;
       b.setAttribute('aria-label', `Station ${nr}: ${st.titel}` + (e ? `, ${e.s} von 3 Sternen` : offen ? '' : ', noch verschlossen'));
@@ -74,12 +76,12 @@
       map.append(b);
     });
     figur = el('img', 'rich'); figur.src = FACE[S.player]; figur.alt = S.NAMES[S.player]; stelle(jetzt); map.append(figur);
-    $('#rfilmLos').hidden = fertig < 9 || !filmFrei();
+    $('#rfilmLos').hidden = fertig < N || !filmFrei();
     $('#rname').textContent = `${S.NAMES[S.player]}s Reise`;
-    $('#rgesch').textContent = `${fertig} von 9`; $('#rstern').textContent = `${R.alleSterne(stand)} von 27`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
+    $('#rgesch').textContent = `${fertig} von ${N}`; $('#rstern').textContent = `${R.alleSterne(stand)} von ${STERNE}`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
   }
   function stelle(nr) {
-    const [x, y] = plan.orte[nr - 1], r = nr === 9 ? plan.ziel : plan.r;
+    const [x, y] = plan.orte[nr - 1], r = nr === N ? plan.ziel : plan.r;
     figur.style.left = (x + r * 1.05) / plan.w * 100 + '%'; figur.style.top = (y + r * .55) / plan.h * 100 + '%';
   }
   function hin(nr, sanft) {                        // auf dem Handy zur Station rollen
@@ -114,7 +116,7 @@
   }
   function vorStation(nr) {
     const st = R.STATIONEN[nr - 1], e = stand.st[nr], h = el('h2', '', st.titel); h.id = 'rdlgH';
-    const kinder = [bild(BILD[st.spiel], 'rrund'), el('p', 'rklein', `Station ${nr}`), h, el('p', '', WAS[st.spiel])];
+    const kinder = [bild(BILD[st.spiel], 'rrund'), el('p', 'rklein', `Station ${nr}`), h, el('p', '', st.was || WAS[st.spiel])];
     if (e) kinder.push(sterne(e.s), el('p', 'rrek', `Dein Rekord: ${e.p} Punkte`));
     fenster('', ...kinder, reihe(button('Los geht\'s!', false, () => { zu(); spiele(nr); }), button('Zurück', true, zu)));
     S.chime([79, 84]);
@@ -131,14 +133,14 @@
     if (st.spiel === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();
     musik(st.spiel);
     sec.hidden = true; wrap.classList.remove('weit');
-    S.playStation({ nr, spiel: st.spiel, runde: st.runde, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
+    S.playStation({ nr, spiel: st.spiel, runde: st.runde, bild: st.bild, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
   }
   // Memory verloren: Flocke findet beim nächsten Versuch zwei Paare mehr vorab, bis es geschafft ist
   const hilfe = {};
   function verloren(nr) {
     const st = R.STATIONEN[nr - 1], h = el('h2', '', 'Fast geschafft!'); h.id = 'rdlgH';
     if (st.spiel === 'memory') hilfe[nr] = (hilfe[nr] || 0) + 2;
-    fenster('', bild('img/flocke.jpg', 'rrund'), h, el('p', '', st.spiel === 'schneeball' ? 'Der Grinch lacht noch. Versuch es gleich noch mal!' : st.spiel === 'memory' ? 'Flocke hilft dir und sucht schon ein paar Paare zusammen!' : 'Flocke hilft dir. Versuch es gleich noch mal!'),
+    fenster('', bild('img/flocke.jpg', 'rrund'), h, el('p', '', st.spiel === 'schneeball' ? 'Der Grinch lacht noch. Versuch es gleich noch mal!' : st.spiel === 'memory' ? 'Flocke hilft dir und sucht schon ein paar Paare zusammen!' : st.spiel === 'rubbel' ? 'Deine Hände sind zu kalt. Wärm sie kurz auf und versuch es gleich noch mal!' : 'Flocke hilft dir. Versuch es gleich noch mal!'),
       reihe(button('Nochmal', false, () => { zu(); spiele(nr); }), button('Zur Karte', true, () => { zu(); S.verlassen(); })));
     S.chime([64, 60], .16, .12, 'triangle');
   }
@@ -149,7 +151,7 @@
     R.sichern(S.store, S.player, stand);
     zaehlen({
       titel: `Station ${nr} geschafft!`, zeilen, alt: r.alt, sterne: s,
-      erstes: () => { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === 9 ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); return g; },
+      erstes: () => { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === N ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); return g; },
       knoepfe: [['Weiter', () => zurKarte(nr, r.neu)], ['Nochmal', () => spiele(nr)]]
     });
   }
@@ -207,10 +209,10 @@
     zeigtBis = nr;                                 // erst an der alten Station stehen, dann loslaufen
     S.verlassen();
     if (!neu) return;
-    if (nr === 9) musik('sieg');
+    if (nr === N) musik('sieg');
     await freigeschaltet(nr);
     await szenen(nr);
-    if (nr === 9) { sieg(); return; }
+    if (nr === N) { sieg(); return; }
     if (sec.hidden) return;
     await wait(350);
     if (sec.hidden) return;
@@ -275,10 +277,10 @@
   }
   function sieg() {
     const h = el('h2', '', `${S.NAMES[S.player]}, du hast den Grinch gefangen!`); h.id = 'rdlgH';
-    const gaben = el('div', 'rgaben'); gaben.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) { const g = bild('img/geschenk.jpg'); g.style.animationDelay = i * .12 + 's'; gaben.append(g); }
+    const gaben = el('div', 'rgaben'); gaben.setAttribute('aria-hidden', 'true'); for (let i = 0; i < N; i++) { const g = bild('img/geschenk.jpg'); g.style.animationDelay = i * .12 + 's'; gaben.append(g); }
     const n = R.alleSterne(stand);
-    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, el('p', 'rfast', filmFrei() ? 'Und hier ist deine große Belohnung!' : 'Das hast du toll gemacht!'), filmKarte(), gaben, el('p', 'big', `${n} von 27 Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
-      el('p', '', n < 27 ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
+    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, el('p', 'rfast', filmFrei() ? 'Und hier ist deine große Belohnung!' : 'Das hast du toll gemacht!'), filmKarte(), gaben, el('p', 'big', `${n} von ${STERNE} Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
+      el('p', '', n < STERNE ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
       reihe(button('Zur Karte', false, () => { zu(); musik('karte'); })));
     funkeln(box);
   }
@@ -300,12 +302,12 @@
     const t = $('#reiseStand'); if (!t) return;
     if (!S.player) { t.textContent = ''; return; }
     const s = R.laden(S.store, S.player), n = R.geschafft(s);
-    t.textContent = n >= 9 ? `Grinch gefangen! ${R.alleSterne(s)} von 27 Sternen` : n ? `Weiter mit Station ${n + 1} von 9` : 'Die Reise beginnt!';
+    t.textContent = n >= N ? `Grinch gefangen! ${R.alleSterne(s)} von ${STERNE} Sternen` : n ? `Weiter mit Station ${n + 1} von ${N}` : 'Die Reise beginnt!';
   }
   document.addEventListener('spielecke:start', kachel); kachel();
   $('#reiseLos').addEventListener('click', oeffnen);
   $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; S.renderHome(); musik('start'); $('#reiseLos').focus(); });
-  $('#rnochmal').addEventListener('click', async () => { for (const n of [0, 3, 6, 9]) if (stand.szenen.includes(n)) await szenen(n); });
+  $('#rnochmal').addEventListener('click', async () => { for (const n of Object.keys(R.SZENEN).map(Number)) if (stand.szenen.includes(n)) await szenen(n); });
   $('#rfilmLos').addEventListener('click', () => filmZeigen(() => $('#rfilmLos').focus()));
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden) karte(); }, 150); });
