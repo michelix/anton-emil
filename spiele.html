@@ -37,7 +37,14 @@ h1,h2,h3{line-height:1.05;margin:0}
 .bubble::after{content:"";position:absolute;left:-10px;top:19px;border:7px solid transparent;border-right:12px solid #fff}
 .bubble.pop{animation:pop .35s ease}
 @keyframes pop{40%{transform:scale(1.06) rotate(-1deg)}}
-.back-home{display:inline-block;margin-bottom:6px;color:var(--green);font-weight:700;padding:10px 4px;min-height:48px}
+/* Zurück: überall derselbe große Knopf oben links, mit Pfeil und Ziel (auch in kalender.html) */
+.zurueck{display:inline-flex;align-items:center;gap:10px;width:max-content;flex:none;min-height:60px;padding:5px 20px 5px 6px;border:4px solid #3a2412;border-radius:34px;background:#ffd25a;color:#3a2412;font:800 21px/1.1 "Baloo 2",system-ui,sans-serif;text-decoration:none;box-shadow:0 5px 0 #a87d22;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.zurueck:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d22}
+.zpfeil{width:42px;height:42px;flex:none;border-radius:50%;background:#c8202a;color:#fff;display:grid;place-items:center}
+.zpfeil svg{width:26px;height:26px}
+@media (hover:hover){.zurueck:hover{background:#ffe08a}.zurueck:hover .zpfeil svg{transform:translateX(-3px)}}
+#home>.zurueck{position:sticky;top:10px;z-index:15;margin-bottom:12px}
+#reise .bar{position:sticky;top:0;z-index:15;margin:-8px -8px 8px;padding:8px 8px 12px;background:linear-gradient(var(--cream) 82%,transparent)}
 
 /* ---------- Spielerwahl ---------- */
 .players{display:flex;gap:14px;margin:0 0 22px}
@@ -69,8 +76,6 @@ h1,h2,h3{line-height:1.05;margin:0}
 /* ---------- Spielansicht ---------- */
 .bar{display:flex;align-items:center;gap:10px;margin:0 0 12px}
 .bar h2{flex:1;font-size:clamp(22px,5vw,32px);font-weight:800;color:var(--green)}
-#back{min-width:48px;min-height:48px;border-radius:50%;border:4px solid var(--gold);background:var(--paper);display:grid;place-items:center;padding:0}
-#back svg{width:24px;height:24px}
 .stat{background:var(--paper);border:3px solid var(--gold);border-radius:14px;padding:2px 12px;font-weight:800;font-size:20px;white-space:nowrap}
 .stat:empty{display:none}
 .stat small{font-weight:500;font-size:15px;margin-right:4px}
@@ -229,8 +234,6 @@ h1,h2,h3{line-height:1.05;margin:0}
 .reisekachel .d{font-size:clamp(16px,2.6vw,20px);line-height:1.3}
 .reisekachel .rec{font:clamp(22px,4vw,28px)/1.1 "Gochi Hand",cursive;color:#ffd45a}
 .wrap.weit{max-width:1360px}
-#rzurueck{min-width:48px;min-height:48px;border-radius:50%;border:4px solid var(--gold);background:var(--paper);display:grid;place-items:center;padding:0}
-#rzurueck svg{width:24px;height:24px}
 .rbilanz{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;align-items:center}
 .rbilanz .stat small{font-size:16px}
 .rbilanz .stat:nth-of-type(3){margin-right:auto}
@@ -317,6 +320,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 
 @media (min-width:721px){.s3d-round{top:24px}#iglu .hint{white-space:nowrap;justify-self:center}}
 /* Handy: neben Herzen und Musikknopf ist kein Platz für den Spieltitel; Vorlesehilfen lesen ihn weiter */
+@media (max-width:520px){.bar .lang{display:none}#play .bar{gap:6px}.bar .zurueck{padding:4px 11px 4px 4px;gap:6px;min-height:54px;font-size:19px;border-width:3px}.bar .zpfeil{width:36px;height:36px}#play .stat{font-size:17px;padding:2px 8px}#play .hearts{font-size:16px;margin-left:5px}}
+@media (max-width:374px){#play .bar .zurueck{font-size:16px;padding-right:8px}#play .bar .zpfeil{width:28px;height:28px}#play .stat{font-size:15px;padding:2px 6px}#play .hearts{font-size:13px}}
 @media (max-width:520px){#play .bar h2:has(+ .stat:not(:empty)){font-size:0}}
 @media (max-width:720px){
   .tiles{grid-template-columns:1fr;gap:16px}
@@ -348,7 +353,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 @media (max-height:480px) and (orientation:landscape){
   .s3d-round{top:16px}
   .wrap{padding:6px 16px 10px}
-  .bar{margin-bottom:6px}
+  .bar{margin-bottom:6px}.bar .zurueck{min-height:46px;padding-block:1px;border-width:3px;box-shadow:0 3px 0 #a87d22}.zpfeil{width:34px;height:34px}
   .bar h2{font-size:22px}
   .intro{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;align-items:center;justify-items:center;max-width:700px;padding:14px 24px 20px}
   .intro img{grid-row:span 2}
@@ -376,7 +381,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 <main class="wrap">
 
 <section id="home">
-  <a class="back-home" href="geheimnis.html#offen">« Zurück zum Geheimnis</a>
+  <a class="zurueck" href="geheimnis.html#offen"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span>Zum Geheimnis</span></a>
   <header class="head">
     <img class="me" src="img/flocke.jpg" alt="Flocke, der kleine Eisbär, winkt">
     <div>
@@ -418,7 +423,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 
 <section id="reise" hidden>
   <div class="bar">
-    <button type="button" id="rzurueck" aria-label="Zurück zur Spielecke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="zurueck" id="rzurueck" aria-label="Zurück zu den Spielen"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span><span class="lang">Zu den </span>Spiele<span class="lang">n</span></span></button>
     <h2 id="rname"></h2>
   </div>
   <div class="rbilanz">
@@ -433,7 +438,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 
 <section id="play" hidden>
   <div class="bar">
-    <button type="button" id="back" aria-label="Zurück zur Spielecke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="zurueck" id="back"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span id="backText"></span></button>
     <h2 id="title"></h2>
     <span class="stat" id="stat"></span>
   </div>
@@ -512,7 +517,7 @@ h1,h2,h3{line-height:1.05;margin:0}
     <img src="img/flocke.jpg" alt="">
     <h2 id="pauseH">Pause!</h2>
     <p>Flocke wartet auf dich.</p>
-    <div class="row"><button type="button" class="btn" id="resume">Weiter spielen</button></div>
+    <div class="row"><button type="button" class="btn" id="resume">Weiter spielen</button><button type="button" class="btn soft" id="aufhoeren">Spiel beenden</button></div>
   </div>
 </div>
 
@@ -554,6 +559,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 <script src="spiele/rubbel.js"></script>
 <script src="spiele/musik.js"></script>
 <script src="spiele/reise.js"></script>
+<script src="spiele/weg.js"></script>
 <script type="module" src="spiele/schnee3d.js" onerror="window.Schnee3DFailed=true;document.dispatchEvent(new Event('schnee3d:ready'))"></script>
 </body>
 </html>

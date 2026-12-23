@@ -194,7 +194,7 @@
       fertig = true;
     })();
   }
-  window.Belohnung = { zaehlen };
+  window.Belohnung = { zaehlen, zu: () => zu() };
   function funkeln(wo) {
     if (S.reduced) return;
     const f = el('div', 'rfunkel'); f.setAttribute('aria-hidden', 'true');
