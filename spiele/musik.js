@@ -14,7 +14,7 @@
   };
   const bgm = new Audio(STUECKE.start[0]);
   bgm.loop = true; bgm.volume = STUECKE.start[1]; bgm.preload = 'auto';
-  let on = true, stueck = 'start', unlocked = false;
+  let on = true, stueck = 'start', unlocked = false, still = false;
   try { on = localStorage.getItem(KEY) !== 'aus'; } catch (e) {}
   const stumm = () => { try { return localStorage.getItem('spiele:stumm') === '1'; } catch (e) { return false; } };   // Stumm-Knopf der Schneeballschlacht
   const play = document.getElementById('play'), reise = document.getElementById('reise');
@@ -37,7 +37,7 @@
   }
   function update() {
     render();
-    if (on && unlocked && hier() && !document.hidden && !(!play.hidden && stumm())) bgm.play().catch(() => {});
+    if (on && !still && unlocked && hier() && !document.hidden && !(!play.hidden && stumm())) bgm.play().catch(() => {});
     else bgm.pause();
   }
   function spiele(name) {
@@ -57,6 +57,6 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.s3d-mute')) setTimeout(update, 0); });
   const mo = new MutationObserver(update);
   [home, reise, play].forEach(n => n && mo.observe(n, { attributes: true, attributeFilter: ['hidden'] }));
-  window.Musik = { spiele, get zustand() { return { stueck, laeuft: !bgm.paused, datei: bgm.src }; } };
+  window.Musik = { spiele, still: ja => { still = ja; update(); }, get zustand() { return { stueck, laeuft: !bgm.paused, datei: bgm.src }; } };
   update();
 })();

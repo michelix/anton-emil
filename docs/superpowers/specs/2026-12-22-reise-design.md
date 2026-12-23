@@ -12,5 +12,6 @@ Wunsch von Michl (22.12.): eine übergeordnete Geschichte mit einem Ziel wie bei
 - **Finale je Spiel:** übrige Herzen fliegen als goldene Schneebälle auf den Grinch; die gebauten Iglus leuchten nacheinander auf und Flocke zieht ein; die gefundenen Sachen hüpfen in den Rucksack. Bei „weniger Bewegung“ entfallen sie.
 - **Freies Spiel:** Punkte aller Runden zusammen (`Reise.freiPunkte`, Rekord `<spiel>-punkte`), nach jeder Runde gesichert. Alte Rekorde werden angezeigt, bis es Punkte gibt. Anton gegen Emil bleibt ohne Rekord.
 - **Freischalten** (Wunsch 22.12.): die drei Spiele öffnen sich in der Spielecke erst auf der Reise, Memory nach Station 1, Iglu nach 2, Schneeball nach 3, je Kind (`Reise.frei`). Alte Rekorde öffnen nichts, und ohne gewählten Spieler ist alles zu.
+- **Film** (Wunsch 22.12.): „Das gestohlene Geschenk“ (2 Minuten, ohne Sprache, `film/`) ist die große Belohnung nach Station 9, danach über „Film ansehen“ auf der Karte. Er zeigt das Iglu und verrät damit das Geschenk, darum gibt es ihn erst, wenn das Geheimnis auf dem Gerät gelüftet ist (`geheimnis:offen`). Vorher steht dort ein Hinweis auf das Zahlenschloss.
 - **Später:** Reise-Code, um den Stand auf ein anderes Gerät mitzunehmen.
 - **Alternative:** nur Finale und Pokalregal ohne Geschichte (die Spiele stünden weiter einzeln nebeneinander).
