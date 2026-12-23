@@ -139,10 +139,13 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .abenteuer::before{content:"";position:absolute;inset:-30px;background:linear-gradient(#071a44aa,#071a44aa),var(--bild) 50%/cover;filter:blur(12px)}
 .abenteuer>*{position:relative}
 .abkopf{width:min(100%,820px);display:flex;align-items:center;gap:14px;min-height:48px;padding-right:62px}
-.abkopf button{flex:none;display:grid;place-items:center;width:48px;height:48px;border:2px solid #ffffff55;border-radius:50%;background:#071428cc;color:var(--snow);cursor:pointer}.abkopf svg{width:24px;height:24px}
+/* Derselbe Zurück-Knopf wie in Kalender und Spielecke */
+.zurueck{display:inline-flex;align-items:center;gap:10px;width:max-content;flex:none;min-height:60px;padding:5px 20px 5px 6px;border:4px solid #3a2412;border-radius:34px;background:#ffd25a;color:#3a2412;font:800 21px/1.1 "Baloo 2",system-ui,sans-serif;box-shadow:0 5px 0 #a87d22;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.zurueck:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d22}.zurueck:focus-visible{outline:4px solid var(--snow);outline-offset:3px}
+.zpfeil{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#c8202a;color:#fff}.zpfeil svg{width:28px;height:28px}
 .abkopf h2{font-size:clamp(24px,4.4vw,38px);font-weight:800;outline:none;text-shadow:0 2px 0 #071a44}
 /* Unter dem Bild bleibt Platz für den langen Text, damit beim Schaffen nichts springt */
-.szene{--platz:258px;display:block;width:auto;max-width:100%;aspect-ratio:600/520;height:min(calc((100vw - 28px)*.8667),calc(100vh - 86px - var(--platz)),760px);height:min(calc((100vw - 28px)*.8667),calc(100svh - 86px - var(--platz)),760px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Baloo 2"}
+.szene{--platz:258px;--kopf:100px;display:block;width:auto;max-width:100%;aspect-ratio:600/520;height:min(calc((100vw - 28px)*.8667),calc(100vh - var(--kopf) - var(--platz)),760px);height:min(calc((100vw - 28px)*.8667),calc(100svh - var(--kopf) - var(--platz)),760px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Baloo 2"}
 .ding{cursor:pointer;outline:none}.ding:focus-visible{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 5px #fff)}
 .geschafft .szene{pointer-events:none}
 .abtext{align-self:start;width:min(100%,640px);padding:14px 20px 16px;border-radius:24px;background:var(--snow);color:#13243d;font-size:clamp(20px,2.7vh,25px);line-height:1.3;font-weight:700;box-shadow:0 12px 30px #0007}
@@ -151,8 +154,9 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .abbalken{height:14px;margin-top:10px;border-radius:99px;background:#cfe0f3;overflow:hidden}.abbalken i{display:block;height:100%;border-radius:99px;background:#2fae74;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s cubic-bezier(.23,1,.32,1)}.geschafft .abbalken{display:none}
 .abknopf{display:none;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}.geschafft .abknopf{display:flex}.abknopf .gold:focus-visible{outline-color:#0f2747}
 @media(orientation:landscape) and (min-height:481px){.szene{--platz:206px}}
-@media(max-width:359px){.berg h2{font-size:29px}.abtext{font-size:18px;padding:12px 16px}.abknopf .gold{min-height:52px;font-size:20px}.szene{--platz:240px}}
-@media(max-height:480px){.abenteuer{grid-template:auto minmax(0,1fr)/minmax(0,1.25fr) minmax(0,1fr);gap:8px 14px;padding:10px 14px}.abkopf{grid-column:1/-1;width:100%}.szene{height:calc(100vh - 86px);height:calc(100svh - 86px)}.abtext{align-self:center;font-size:18px;padding:12px 16px}.abknopf .gold{min-height:50px;font-size:19px}}
+@media(max-width:600px) and (orientation:portrait){.abkopf{flex-wrap:wrap;gap:12px;padding:0}.abkopf h2{width:100%;text-align:center}.szene{--kopf:142px}}
+@media(max-width:359px){.berg h2{font-size:29px}.abkopf h2{font-size:21px}.abtext{font-size:18px;padding:12px 16px}.abknopf .gold{min-height:52px;font-size:20px}.szene{--platz:240px}}
+@media(max-height:480px){.abenteuer{grid-template:auto minmax(0,1fr)/minmax(0,1.25fr) minmax(0,1fr);gap:8px 14px;padding:10px 14px}.abkopf{grid-column:1/-1;width:100%}.abkopf .zurueck{min-height:48px;padding-block:1px;border-width:3px;box-shadow:0 3px 0 #a87d22}.abkopf .zpfeil{width:34px;height:34px}.szene{height:calc(100vh - 86px);height:calc(100svh - 86px)}.abtext{align-self:center;font-size:18px;padding:12px 16px}.abknopf .gold{min-height:50px;font-size:19px}}
 </style>
 <section class="kapitel berg" id="berg" aria-labelledby="bergTitel">
   <h2 id="bergTitel">Was erlebt ihr in eurer <span style="white-space:nowrap">Iglu-Nacht?</span></h2>
@@ -162,7 +166,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
   <button class="gold" id="bergWeiter" type="button">Wann geht’s los?</button>
 </section>
 <div class="abenteuer" id="abenteuer" role="dialog" aria-modal="true" aria-labelledby="abTitel" hidden>
-  <div class="abkopf"><button id="abZu" type="button" aria-label="Zurück zum Berg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h2 id="abTitel" tabindex="-1"></h2></div>
+  <div class="abkopf"><button class="zurueck" id="abZu" type="button"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span>Zum Berg</span></button><h2 id="abTitel" tabindex="-1"></h2></div>
   <svg class="szene" viewBox="0 0 600 520"></svg>
   <div class="abtext"><span class="abzeit" id="abZeit"></span><p id="abText" aria-live="polite"></p><div class="abbalken" aria-hidden="true"><i id="abStand"></i></div>
     <div class="abknopf"><button class="gold" id="abWeiter" type="button">Nächstes Abenteuer</button></div></div>
