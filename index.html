@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b1a33">
 <title>Das geheime Zahlenschloss</title>
 <meta name="claude:search" content="Ein weihnachtliches Rätsel-Abenteuer für Kinder: Grüne Fußspuren verraten, dass jemand ein Geschenk eingesperrt hat. Ein kleiner Eisbär namens Flocke bewacht ein leuchtendes Geschenk im verschneiten Winterwald, das mit einem Zahlenschloss aus zehn Ziffern verschlossen ist. Mit Spieluhr-Musik, Schneefall und Sprechblasen. Ist der Code richtig, springt das Schloss auf und die Kinder öffnen das Geschenk selbst.">
+<link rel="preload" as="image" href="img/start/bergwald.webp">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -36,27 +37,31 @@ button{font:inherit}
 </div>
 
 <style>
-.start{position:fixed;inset:0;overflow:auto;z-index:30;background:radial-gradient(ellipse at 50% 40%,#173866,#050d1c 75%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity 1s}
+/* Startbildschirm: gemalter Bergwald mit der grünen Spur (img/start/). Hier darf nirgends ein Iglu zu sehen sein */
+.start{position:fixed;inset:0;overflow:hidden;z-index:30;background:#0b2a66 url(img/start/bergwald.webp) 50% 100%/cover;text-align:center;transition:opacity 1s}
+.start::before{content:"";position:absolute;inset:0;background:linear-gradient(#071a44e6,#071a4499 38%,#071a4400 62%)}
 .start.gone{opacity:0;pointer-events:none}
-.start h1{font-size:clamp(40px,9vw,64px);font-weight:800;line-height:1.05;margin:0 0 8px;color:var(--gold);text-shadow:0 0 30px #ffc86155}
-.start p{margin:0 auto 26px;max-width:22em;color:var(--ice);font-size:20px}
-.start .peek{width:150px;margin:0 auto 14px;display:block;border-radius:26px;border:4px solid var(--gold);box-shadow:0 10px 30px #0008;animation:peek 3s ease-in-out infinite}
-@keyframes peek{0%,100%{transform:translateY(8px)}50%{transform:translateY(-4px)}}
+.psst{position:absolute;inset:9% 0 auto;padding:0 24px}
+.start h1{margin:0;font-size:clamp(64px,13vw,120px);font-weight:800;line-height:.95;color:var(--gold);text-shadow:0 4px 0 #071a44}
+.start p{margin:10px auto 0;max-width:23em;font-size:clamp(20px,min(3.4vw,3.2vh),28px);font-weight:700;line-height:1.3;text-shadow:0 2px 8px #071a44;text-wrap:balance}
+.zeigt{position:absolute;left:max(3%,calc(50% - 470px));bottom:3%;height:min(46vh,420px);width:auto;filter:drop-shadow(0 14px 14px #0006)}
+.los{position:absolute;inset:auto 0 9%;display:grid;justify-items:center;padding:0 24px}
 .big{min-height:64px;padding:0 34px;border:0;border-radius:999px;background:var(--gold);color:#3b2000;font-size:24px;font-weight:800;cursor:pointer;box-shadow:0 8px 0 #b9852a,0 14px 30px #0008;animation:pulse 1.8s ease-in-out infinite}
 .big:active{transform:translateY(4px);box-shadow:0 4px 0 #b9852a}
 .big:focus-visible,.ctrl button:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
 @keyframes pulse{50%{transform:scale(1.05)}}
-/* Handy quer: alles samt Knopf ohne Scrollen sichtbar */
-@media(max-height:480px){.start{padding:10px 24px}.start .peek{width:84px;border-radius:18px;margin-bottom:6px}.start h1{font-size:36px;margin-bottom:2px}.start p{max-width:36em;font-size:18px;line-height:1.35;margin-bottom:14px}.start .big{min-height:56px}}
+.start .big{min-height:70px;font-size:26px}
+@media(max-width:700px),(max-width:1100px) and (orientation:portrait){.start{background-position:62% 100%}.psst{top:7%}.zeigt{left:4%;bottom:124px;height:min(37vh,calc(100vh - 430px))}.los{bottom:32px}.start .big{width:100%;max-width:420px}}
+/* Handy quer: alles samt Knopf ohne Scrollen sichtbar, Flocke steht links neben dem Text */
+@media(max-height:480px){.psst{top:14px;padding:0 24px 0 27%}.start h1{font-size:52px}.start p{font-size:19px;margin-top:4px}.zeigt{left:4%;bottom:10px;height:min(62vh,230px)}.los{bottom:22px;padding-left:27%}.start .big{width:auto;min-height:58px}}
 </style>
 <div class="start" id="start">
-  <div>
-    <img class="peek" id="bearPeek" src="img/flocke.jpg" alt="">
-    <h1>Psst…</h1>
-    <p>Anton und Emil, der Grinch war hier! Er hat euer Weihnachtsgeheimnis eingesperrt. Macht den Ton an und tippt, wenn ihr bereit seid.</p>
-    <svg viewBox="-40 -40 80 80" width="70" height="70" style="position:absolute;right:12%;top:18%;transform:rotate(18deg)" id="startHand" aria-hidden="true"></svg>
-    <button class="big" id="go">Wir sind bereit!</button>
+  <div class="psst">
+    <h1>Psst …</h1>
+    <p>Anton und Emil, der Grinch war hier! Er hat euer Weihnachtsgeheimnis eingesperrt. Folgt seiner Spur!</p>
   </div>
+  <img class="zeigt" src="img/start/flocke-zeigt.webp" width="514" height="700" alt="Eisbär Flocke zeigt auf grüne Fußspuren im Schnee">
+  <div class="los"><button class="big" id="go">Wir sind bereit!</button></div>
 </div>
 
 <style>
@@ -207,7 +212,6 @@ button{font:inherit}
 
 <script>
 {
-document.getElementById('startHand').innerHTML = ART.hand(0,0,1,0);
 document.getElementById('pfoten').innerHTML = ART.hand(262,1115,1.6,-25)+ART.hand(335,1055,1.4,15)+ART.hand(925,1070,1.4,-15)+ART.hand(1000,1125,1.6,25)+ART.hand(470,900,1.2,-20,.8);
 const taunt = document.getElementById('taunt'); let tt = null;
 function grinch(t, ms=2600){ taunt.textContent = t; taunt.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>taunt.classList.remove('on'), ms); }

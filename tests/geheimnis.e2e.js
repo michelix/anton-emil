@@ -16,6 +16,12 @@ async function lauf(b, name, opt) {
   check(await offen() === '1' && !(await p.locator('#eis').isVisible()), `${name}: nach dem Wischen ist alles frei und gemerkt`);
   await p.mouse.wheel(0, 500); await p.waitForTimeout(400); check(opt.isMobile || await p.evaluate(() => scrollY > 100), `${name}: Seite lässt sich wieder scrollen`);
   await p.reload(); check(!(await p.locator('#start').isVisible()) && await titel() === 1, `${name}: zweites Mal ohne Startbildschirm`); await p.waitForTimeout(1500); await shot('4-wieder');
+  const frei = () => p.locator('.panel.frei').count(), bilder = () => p.evaluate(() => [...document.querySelectorAll('.panel img')].every(i => i.complete && i.naturalWidth));
+  await p.locator('.wait').scrollIntoViewIfNeeded(); check(await p.locator('.panel').count() === 5 && !(await frei()) && await p.locator('.panel.dran .schnee b').innerText() === '1', `${name}: Ablauf liegt unter Schnee, Bild 1 ist dran`);
+  await p.locator('.schnee').first().dispatchEvent('click'); await p.waitForTimeout(1100); check(await frei() === 1 && !(await p.locator('.schnee').first().isVisible()) && await p.locator('.panel.dran .schnee b').innerText() === '2', `${name}: Antippen legt Bild 1 frei, dann ist Bild 2 dran`);
+  for (const q of await p.locator('.panel').all()) { await q.scrollIntoViewIfNeeded(); await p.waitForTimeout(150); }
+  await p.locator('.wait').screenshot({ path: `${SHOTS}/geheimnis-${name}-5-schnee.png` }); await p.locator('#allbtn').dispatchEvent('click'); await p.waitForTimeout(2200); check(await frei() === 5 && await bilder(), `${name}: Alle aufdecken zeigt alle fünf Bilder`);
+  await p.locator('.wait').screenshot({ path: `${SHOTS}/geheimnis-${name}-6-ablauf.png` }); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: nichts ragt seitlich heraus`); await p.reload();
   await p.click('#btnSound'); check(await p.locator('#btnSound').getAttribute('aria-pressed') === 'true', `${name}: erster Tipp startet die Musik`);
   await p.click('#btnSound'); check(await p.locator('#btnSound').getAttribute('aria-pressed') === 'false', `${name}: zweiter Tipp schaltet sie aus`);
   await p.locator('#nochmal').click(); await p.waitForSelector('#start', { state: 'visible' }); check(!(await offen()), `${name}: noch einmal lüften geht`);

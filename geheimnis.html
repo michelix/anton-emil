@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071428">
 <title>Das Geheimnis</title>
-<meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach ein Countdown bis zur Reise, vier Karten zum Aufdecken und Links zur Karte und zur Unterkunft.">
+<meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach ein Countdown bis zur Reise, fünf Comicbilder zum Freitippen und Links zur Karte und zur Unterkunft.">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -44,7 +44,7 @@ try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classL
 @keyframes spin{50%{transform:rotate(-14deg) scale(1.06)}}
 .big{min-height:64px;padding:0 34px;border:0;border-radius:999px;background:var(--gold);color:#3b2000;font-size:24px;font-weight:800;cursor:pointer;box-shadow:0 8px 0 #b9852a,0 14px 30px #0008;animation:pulse 1.8s ease-in-out infinite}
 .big:active{transform:translateY(4px);box-shadow:0 4px 0 #b9852a}
-.big:focus-visible,.ctrl button:focus-visible,a:focus-visible,.card:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
+.big:focus-visible,.ctrl button:focus-visible,a:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
 @keyframes pulse{50%{transform:scale(1.05)}}
 @media(max-height:480px){.start{padding:10px 24px}.key{width:80px;margin-bottom:4px}.start h1{font-size:40px}.start p{margin-bottom:16px}.start .big{min-height:56px}}
 </style>
@@ -56,7 +56,7 @@ try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classL
   <div>
     <svg class="key" viewBox="0 0 120 120" aria-hidden="true"><circle cx="40" cy="40" r="26" fill="none" stroke="#ffc861" stroke-width="12"/><path d="M58 58 L104 104 M84 84 L96 72 M94 94 L106 82" stroke="#ffc861" stroke-width="12" stroke-linecap="round"/></svg>
     <h1 id="startTitle">Ein Geheimnis wartet …</h1>
-    <p>Macht den Ton an und haltet euch fest!</p>
+    <p>Haltet euch gut fest!</p>
     <button class="big" id="go">Geheimnis lüften!</button>
   </div>
 </div>
@@ -139,34 +139,27 @@ try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classL
 .wait h2{font-size:clamp(32px,6vw,46px);text-align:center}
 .wait .lead{text-align:center;color:var(--ice);margin:6px 0 10px}
 .allbtn{display:block;margin:0 auto 26px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
-.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:26px 14px;list-style:none;margin:0;padding:0}
-
-.cards li{flex:0 1 178px;min-width:min(100%,170px)}
-.card{position:relative;width:100%;height:262px;perspective:900px;cursor:pointer;border:0;background:none;padding:0;color:inherit;text-align:center}
-.face{position:absolute;inset:0;border-radius:26px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .8s cubic-bezier(.3,1.4,.5,1);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
-.front{background:radial-gradient(circle at 35% 30%,#ffffff,#dce9f8 60%,#b9cfe9);color:#0f2747;box-shadow:0 10px 0 #7d9cc4}
-.front .no{width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font-size:26px;font-weight:800;display:grid;place-items:center;margin-bottom:8px;box-shadow:0 4px 0 #8f1424}
-.front .kick{font-size:15px;font-weight:800;letter-spacing:.02em;color:#2c5486}
-.front b{font-size:56px;line-height:1;color:#0f2747}
-.back{background:var(--snow);color:#0f2747;transform:rotateY(180deg);box-shadow:0 10px 0 #b7cbe4}
-.back svg{width:86px;height:64px;flex:none}
-.back .kick{font-size:13px;font-weight:800;color:#2c8a9a;margin-top:4px}
-.back h3{font-size:21px;margin:0 0 4px}
-.back p{margin:0;font-size:15px;line-height:1.3}
-.card.flip .front{transform:rotateY(-180deg)}
-.card.flip .back{transform:rotateY(0)}
-.opt{position:absolute;top:10px;right:10px;background:#ffc861;color:#3b2000;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px}
-.card.flip .opt{opacity:0}
-/* Handy: zwei Karten nebeneinander statt langer Schlange */
-@media(max-width:480px){.cards{gap:24px 12px}.cards li{flex:0 0 calc(50% - 6px);min-width:0}.card{height:274px}.face{padding:10px}}
-@media(max-width:359px){.cards li{flex-basis:100%}.card{height:230px}}
+/* Comicseite: fünf Bilder (img/ablauf/) liegen unter Schnee, beim Antippen rutscht er ab */
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:26px;list-style:none;margin:0;padding:5px}
+.panel{position:relative;grid-column:span 2;display:flex;flex-direction:column;overflow:hidden;border:4px solid #14223a;outline:5px solid #fdf3dc;border-radius:10px;background:#fdf3dc;color:#14223a}
+.panel.breit{grid-column:span 4}.panel.ganz{grid-column:1/-1}
+.panel img{display:block;width:100%;height:310px;object-fit:cover;border-bottom:4px solid #14223a}.panel.ganz img{height:380px}
+.zeit{position:absolute;left:0;top:0;padding:3px 16px;background:#ffd66b;border:solid #14223a;border-width:0 4px 4px 0;border-radius:0 0 10px 0;font-size:19px;font-weight:800}
+.text{padding:12px 18px 16px}.text h3{font-size:28px;font-weight:800;line-height:1.1;outline:none}.text p{margin:4px 0 0;line-height:1.35;max-width:36em}
+.schnee{position:absolute;inset:-34px -4px -4px;z-index:1;display:grid;place-content:center;justify-items:center;width:calc(100% + 8px);padding:34px 0 0;border:0;color:#0f2747;cursor:pointer;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 40% 25%,#fff,#dceafa 60%,#a9c6ea);transition:transform .9s cubic-bezier(.5,0,.75,.4),visibility 0s .9s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V16Q40 2 90 12T190 9T290 13T400 8V30z'/%3E%3C/svg%3E") 0 0/100% 30px no-repeat,linear-gradient(#000,#000) 0 29px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V16Q40 2 90 12T190 9T290 13T400 8V30z'/%3E%3C/svg%3E") 0 0/100% 30px no-repeat,linear-gradient(#000,#000) 0 29px/100% 100% no-repeat}
+.schnee b{display:grid;place-items:center;width:84px;height:84px;border:4px solid #14223a;border-radius:50%;background:var(--red);color:#fff;font-size:48px;line-height:1;font-weight:800}
+.schnee span{margin-top:8px;font-size:26px;line-height:1.2;font-weight:800}
+.schnee:focus-visible b{outline:5px solid #0f2747;outline-offset:4px}
+.frei .schnee{transform:translateY(105%);visibility:hidden}
+.dran .schnee b{animation:pulse 1.8s ease-in-out infinite}
+@media(max-width:760px){.strip{gap:22px}.panel,.panel.breit{grid-column:1/-1}.panel img,.panel.ganz img{height:auto;aspect-ratio:10/7}}
 </style>
 <section class="wait">
   <div class="sec">
-    <h2>So läuft eure Iglu-Nacht ab</h2>
-    <p class="lead">Fünf Schneebälle, fünf Überraschungen. Tippt sie der Reihe nach an!</p>
+    <h2>So läuft eure <span style="white-space:nowrap">Iglu-Nacht</span> ab</h2>
+    <p class="lead">Fünf Bilder liegen noch unter dem Schnee. Tippt sie der Reihe nach frei!</p>
     <button class="allbtn" id="allbtn" type="button">Alle aufdecken</button>
-    <ol class="cards" id="cards"></ol>
+    <ol class="strip" id="strip"></ol>
   </div>
 </section>
 
@@ -239,38 +232,25 @@ try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classL
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 try{ if(sessionStorage.getItem('tuer')==='offen') document.getElementById('startTitle').textContent = 'Das Geschenk ist offen!'; }catch(_){}
 
-/* ---------- Eisbär mit Weihnachtsmütze ---------- */
-
-
-
 /* ---------- Ablauf der Iglu-Nacht ---------- */
-const st = 'stroke="#0f2747" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"';
-const ICON = {
-  gondel:`<svg viewBox="0 0 96 72"><path d="M4 8 L92 22" ${st}/><path d="M48 15 V26" ${st}/><rect x="28" y="26" width="40" height="36" rx="8" fill="#d7263d"/><rect x="33" y="32" width="13" height="12" rx="3" fill="#cfe4fb"/><rect x="50" y="32" width="13" height="12" rx="3" fill="#cfe4fb"/></svg>`,
-  trunk:`<svg viewBox="0 0 96 72"><path d="M28 30 H62 V54 Q62 64 52 64 H38 Q28 64 28 54Z" fill="#ffc861" stroke="#0f2747" stroke-width="3"/><path d="M62 36 Q74 36 74 45 Q74 54 62 54" ${st}/><path d="M38 22 q-5 -6 0 -12 M46 22 q-5 -6 0 -12 M54 22 q-5 -6 0 -12" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
-  sonne:`<svg viewBox="0 0 96 72"><circle cx="48" cy="40" r="12" fill="#ffb347"/><path d="M48 14 V20 M28 22 L32 26 M68 22 L64 26 M20 40 H26 M70 40 H76" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M6 66 L30 38 L44 52 L60 30 L90 66Z" fill="#2c5486"/><path d="M60 30 L68 40 L62 39 L58 44 L54 38Z" fill="#fff"/></svg>`,
-  fondue:`<svg viewBox="0 0 96 72"><path d="M22 34 H74 Q74 58 48 58 Q22 58 22 34Z" fill="#d7263d" stroke="#0f2747" stroke-width="3"/><path d="M24 34 Q48 28 72 34" fill="#ffd66b" stroke="#e0a92e" stroke-width="2"/><path d="M36 66 H60 M42 58 V66 M54 58 V66" ${st}/><path d="M60 30 L80 6" ${st}/><rect x="74" y="2" width="9" height="9" rx="2" fill="#f2d49b" stroke="#0f2747" stroke-width="2"/></svg>`,
-  sauna:`<svg viewBox="0 0 96 72"><path d="M14 60 V38 A34 22 0 0 1 82 38 V60Z" fill="#b8763a" stroke="#6e3e15" stroke-width="3"/><path d="M14 46 H82 M14 54 H82" stroke="#6e3e15" stroke-width="2"/><rect x="40" y="40" width="16" height="20" fill="#6e3e15"/><path d="M34 14 q-5 -6 0 -12 M48 12 q-5 -6 0 -12 M62 14 q-5 -6 0 -12" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="84" cy="10" r="2" fill="#ffc861"/><circle cx="12" cy="16" r="2" fill="#ffc861"/></svg>`,
-  eisbar:`<svg viewBox="0 0 96 72"><rect x="14" y="44" width="68" height="22" rx="3" fill="#d6ecff" stroke="#8fb0d6" stroke-width="3"/><path d="M30 44 V66 M48 44 V66 M66 44 V66" stroke="#8fb0d6" stroke-width="2"/><path d="M38 10 H58 L52 26 H44Z" fill="#cfe4fb" stroke="#0f2747" stroke-width="3" stroke-linejoin="round"/><path d="M48 26 V40 M40 40 H56" ${st}/><path d="M64 8 l3 3 M68 18 l4 0" stroke="#36c3ff" stroke-width="3" stroke-linecap="round"/></svg>`,
-  rodeln:`<svg viewBox="0 0 96 72"><path d="M10 58 Q50 66 86 46" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-dasharray="4 5"/><rect x="26" y="34" width="44" height="10" rx="3" fill="#d7263d"/><path d="M28 44 V52 M66 44 V50 M20 54 Q44 58 76 50 Q84 48 82 42" ${st}/><path d="M40 16 l2 6 l6 0 l-5 4 l2 6 l-5 -4 l-5 4 l2 -6 l-5 -4 l6 0Z" fill="#ffc861"/><circle cx="66" cy="18" r="2.5" fill="#ffc861"/></svg>`,
-  escape:`<svg viewBox="0 0 96 72"><rect x="30" y="32" width="36" height="30" rx="5" fill="#ffc861" stroke="#0f2747" stroke-width="3"/><path d="M38 32 V22 A10 10 0 0 1 58 22 V32" ${st}/><circle cx="48" cy="44" r="4" fill="#0f2747"/><path d="M48 46 V54" ${st}/><path d="M74 14 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#36c3ff"/></svg>`,
-  nacht:`<svg viewBox="0 0 96 72"><path d="M14 64 A34 34 0 0 1 82 64Z" fill="#fff" stroke="#8fb0d6" stroke-width="3"/><path d="M20 52 H76 M30 40 H66 M48 31 V40 M34 52 V64 M62 52 V64 M40 40 V52 M56 40 V52" stroke="#8fb0d6" stroke-width="2"/><path d="M40 64 V56 A8 8 0 0 1 56 56 V64Z" fill="#ffb347"/><path d="M78 6 A10 10 0 1 0 88 18 A8 8 0 1 1 78 6Z" fill="#ffc861"/></svg>`,
-  mehr:`<svg viewBox="0 0 96 72"><path d="M48 6 l6 14 15 2 -11 10 3 15 -13 -7 -13 7 3 -15 -11 -10 15 -2Z" fill="#ffc861" stroke="#e0a92e" stroke-width="2"/><path d="M18 46 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#36c3ff"/><path d="M78 44 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#d7263d"/></svg>`,
-  morgen:`<svg viewBox="0 0 96 72"><path d="M58 22 A12 12 0 0 1 82 22" fill="#ffb347"/><path d="M70 2 V6 M56 8 L59 11 M84 8 L81 11" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M52 22 H88" ${st}/><path d="M14 36 H48 V56 Q48 66 38 66 H24 Q14 66 14 56Z" fill="#cfe4fb" stroke="#0f2747" stroke-width="3"/><path d="M48 42 Q58 42 58 50 Q58 58 48 58" ${st}/><path d="M24 28 q-4 -5 0 -10 M32 28 q-4 -5 0 -10 M40 28 q-4 -5 0 -10" stroke="#8fb0d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
-};
-/* Ablauf laut Iglu-Lodge: [Symbol, Zeit/Moment, Titel, Text, optional] */
-const CARDS = [
-  ['gondel','16:00 Uhr','Treffpunkt','Mit der Gondel fahrt ihr hinauf zur Station Höfatsblick. Im Wintergarten wartet euer Guide.'],
-  ['fondue','Abendessen','Käsefondue','Gemeinsam am Tisch im Iglu-Restaurant Brot in geschmolzenen Käse tunken. Mmmh!'],
-  ['sauna','Aufwärmen','Fass-Sauna','Schwitzen in einer Sauna, die aussieht wie ein großes Holzfass. Mit Blick auf die Sterne!'],
-  ['nacht','Nachtruhe','Schlafen im Iglu','Warm eingepackt im dicken Schlafsack schlaft ihr im Iglu. Gute Nacht!'],
-  ['mehr','Und noch','… und vieles mehr!','Lasst euch überraschen, was oben am Berg sonst noch alles auf euch wartet!'],
+/* Ablauf laut Iglu-Lodge: [Bild, Breite, Zeit/Moment, Titel, Text, Bildbeschreibung] */
+const ABLAUF = [
+  ['gondel','breit','16:00 Uhr','Treffpunkt','Mit der Gondel fahrt ihr hinauf zur Station Höfatsblick. Im Wintergarten wartet euer Guide.','Anton und Emil winken aus einer roten Gondel vor verschneiten Bergen'],
+  ['fondue','','Abendessen','Käsefondue','Gemeinsam am Tisch im Iglu-Restaurant Brot in geschmolzenen Käse tunken. Mmmh!','Flocke jubelt hinter einem Topf mit Käsefondue'],
+  ['sauna','','Aufwärmen','Fass-Sauna','Schwitzen in einer Sauna, die aussieht wie ein großes Holzfass. Mit Blick auf die Sterne!','Flocke zeigt auf eine Sauna in einem Holzfass unter Sternen'],
+  ['schlafen','breit','Nachtruhe','Schlafen im Iglu','Warm eingepackt im dicken Schlafsack schlaft ihr im Iglu. Gute Nacht!','Anton, Flocke und Emil liegen lachend in bunten Schlafsäcken im Iglu, daneben leuchtet eine Laterne'],
+  ['mehr','ganz','Und noch','… und vieles mehr!','Lasst euch überraschen, was oben am Berg sonst noch alles auf euch wartet!','Anton, Flocke und Emil jubeln unter grünen Nordlichtern'],
 ];
-document.getElementById('cards').innerHTML = CARDS.map(([k,kick,t,p,opt],i)=>`
-  <li><button class="card" type="button" aria-label="Station ${i+1} aufdecken">
-    <div class="face front">${opt?'<span class="opt">Extra</span>':''}<span class="no">${i+1}</span><b>?</b><span class="kick">${kick}</span></div>
-    <div class="face back">${ICON[k]}<span class="kick">${kick}</span><h3>${t}</h3><p>${p}</p></div>
-  </button></li>`).join('');
+const strip = document.getElementById('strip');
+strip.innerHTML = ABLAUF.map(([bild,breite,zeit,titel,text,alt],i)=>`
+  <li class="panel ${breite}">
+    <div class="drunter" inert><img src="img/ablauf/${bild}.webp" loading="lazy" alt="${alt}"><span class="zeit">${zeit}</span>
+    <div class="text"><h3 tabindex="-1">${titel}</h3><p>${text}</p></div></div>
+    <button class="schnee" type="button" aria-label="Bild ${i+1} freitippen: ${zeit}"><b>${i+1}</b><span>${zeit}</span></button>
+  </li>`).join('');
+function dran(){ strip.querySelectorAll('.dran').forEach(p=>p.classList.remove('dran')); strip.querySelector('.panel:not(.frei)')?.classList.add('dran'); }
+function freitippen(p){ p.classList.add('frei'); p.querySelector('.drunter').inert = false; dran(); }
+dran();
 
 /* ---------- Countdown ---------- */
 const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -445,13 +425,14 @@ if(document.documentElement.classList.contains('offen')){
   // Browser erlauben Musik erst nach dem ersten Tippen
   document.addEventListener('click', e=>{ startMusic(); if(e.target.closest('#btnSound')) e.stopPropagation(); }, {capture:true, once:true});
 }
-document.getElementById('cards').addEventListener('click',e=>{
-  const c = e.target.closest('.card'); if(!c) return;
-  c.classList.toggle('flip');
-  if(ac && c.classList.contains('flip')){ const t = ac.currentTime; [84,88,91].forEach((m,i)=>tone(m, t+i*.08, 1, .14)); }
+strip.addEventListener('click',e=>{
+  const s = e.target.closest('.schnee'); if(!s) return;
+  const p = s.closest('.panel'); if(p.classList.contains('frei')) return;
+  freitippen(p); p.querySelector('h3').focus({preventScroll:true});
+  if(ac){ const t = ac.currentTime; [84,88,91].forEach((m,i)=>tone(m, t+i*.08, 1, .14)); }
 });
 document.getElementById('allbtn').addEventListener('click',()=>{
-  document.querySelectorAll('.card').forEach((c,i)=>setTimeout(()=>c.classList.add('flip'), still ? 0 : i*160));
+  strip.querySelectorAll('.panel:not(.frei)').forEach((p,i)=>setTimeout(()=>freitippen(p), still ? 0 : i*160));
   if(ac){ const t = ac.currentTime; [84,86,88,91,96].forEach((m,i)=>tone(m, t+i*.1, 1, .12)); }
 });
 }
