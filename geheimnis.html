@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071428">
 <title>Das Geheimnis</title>
-<meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach ein Countdown bis zur Reise, fünf Comicbilder zum Freitippen und Links zur Karte und zur Unterkunft.">
+<meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach fünf Abenteuer zum Mitmachen auf einem Berg und der Weg zu Kalender und Spielen.">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format("woff2")}
@@ -26,7 +26,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 <body>
 
 <style>
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
 .ctrl{position:fixed;top:12px;right:12px;z-index:20;display:flex;gap:8px}
 .ctrl button{width:48px;height:48px;border-radius:50%;border:2px solid #ffffff55;background:#071428cc;color:var(--snow);cursor:pointer;display:grid;place-items:center}
 .ctrl button[aria-pressed=false]{opacity:.55}
@@ -87,8 +87,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .bubble.anch::after{left:auto;right:46px}
 @media(max-width:700px) and (orientation:portrait){.bubble.anch{left:5vw;right:5vw!important;max-width:none;bottom:auto!important;top:calc(9% + 150px);text-align:center}.bubble.anch::after{display:none}}
 .bubble::after{content:"";position:absolute;left:40px;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:var(--snow)}
-.down{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:4;color:#13243d;font-weight:800;text-decoration:none;background:#f4f8ffdd;min-height:48px;display:flex;align-items:center;white-space:nowrap;padding:0 20px;border-radius:999px;opacity:0;transition:opacity .6s 1.5s}
-.show .down{opacity:1}
+.down{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:4;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .6s 1.5s}.down:active{transform:translateX(-50%) scale(.97)}
+.show .down{opacity:1;visibility:visible}
 @media(max-width:480px) and (orientation:portrait){.bubble{max-width:78vw;font-size:17px}}
 @media(max-width:359px){.title h1{font-size:33px}}
 /* Handy quer: Überschrift oben, Sprechblase links daneben, alles auf einem Bildschirm */
@@ -106,165 +106,167 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
   <canvas class="eis" id="eis" aria-hidden="true" hidden></canvas>
   <img id="santa" class="flocke" src="img/flocke-frei.webp" alt="Der kleine Eisbär Flocke mit Weihnachtsmütze">
   <svg class="drift" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 Q150 12 320 30 T640 26 T960 30 T1200 22 V60 H0Z" fill="#f3f8ff"/></svg>
-  <a class="down" href="#mehr">Weiter nach unten</a>
+  <button class="down gold" id="down" type="button">Auf ins Abenteuer!</button>
 </header>
 
 <style>
-.sec{padding:56px 16px;max-width:1040px;margin:0 auto}
-.when{background:var(--snow);color:#0f2747}
-.when .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;align-items:center}
-.when h2{font-size:clamp(32px,6vw,48px)}
-.when p{font-size:20px;margin:10px 0 0}
-.count{background:var(--night);color:var(--snow);border-radius:28px;padding:26px;text-align:center;box-shadow:0 14px 0 #0b1e38}
-.count b{display:block;font-size:clamp(84px,18vw,130px);line-height:1;color:var(--gold)}
-.count span{font-size:24px;font-weight:700}
-.kal a{display:inline-flex;align-items:center;min-height:60px;padding:0 28px;border-radius:18px;background:var(--gold);color:#3b2000;font-weight:800;font-size:22px;text-decoration:none;box-shadow:0 6px 0 #b9852a}
-.kal a:active{transform:translateY(3px);box-shadow:0 3px 0 #b9852a}
-.kal a:focus-visible{outline-color:#0f2747}
-.date{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:800;padding:6px 18px;border-radius:999px;font-size:20px}
+/* 1. Der Berg: fünf Abenteuer zum Antippen (abenteuer.js) */
+.kapitel{position:relative;overflow:hidden;background-size:cover;color:var(--snow)}
+.kapitel h2{font-size:clamp(34px,6vw,58px);font-weight:800;text-align:center;text-shadow:0 3px 0 #071a44,0 0 18px #071a44}
+.gold{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:0 28px;border:0;border-radius:999px;background:var(--gold);color:#3b2000;font-weight:800;font-size:22px;text-decoration:none;text-align:center;line-height:1.15;cursor:pointer;box-shadow:0 6px 0 #b9852a;transition:transform .15s cubic-bezier(.23,1,.32,1)}
+.gold:active{transform:scale(.97)}.gold:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
+.berg{min-height:100vh;min-height:100svh;padding:26px 16px 24px;display:flex;flex-direction:column;align-items:center;background-image:linear-gradient(#071a4466,#071a4400 30%),url(img/abenteuer/gipfel.webp);background-position:50% 70%}
+.berg h2{padding:0 52px}
+.sterne{margin-top:6px;font-size:40px;line-height:1;letter-spacing:6px;text-shadow:0 2px 6px #071a44}.sterne i{font-style:normal;color:#ffffff66;transition:color .4s}.sterne i.an{color:#ffd66b}
+.wege{position:relative;flex:1;width:min(100%,1100px);min-height:380px;margin:0;padding:0;list-style:none}
+.ort{position:absolute;left:var(--x);top:var(--y);translate:-50% -50%}
+.ort button{display:grid;justify-items:center;gap:4px;padding:4px;border:0;background:none;color:var(--snow);font-size:21px;font-weight:800;line-height:1.1;cursor:pointer;-webkit-tap-highlight-color:transparent;text-shadow:0 2px 0 #071a44,0 0 8px #071a44,0 0 8px #071a44;transition:transform .15s cubic-bezier(.23,1,.32,1)}
+.ort button:active{transform:scale(.96)}
+.ort i{position:relative;display:block;width:var(--g);height:var(--g);border:6px solid #f4f8ff;border-radius:50%;background-size:cover;background-color:#0f2747;box-shadow:0 8px 22px #071a4499}
+.ort button:focus-visible{outline:none}.ort button:focus-visible i{outline:5px solid #0f2747;outline-offset:3px}
+.ort .dran i{border-color:var(--gold);animation:pulse 1.8s ease-in-out infinite}
+.ort .war i{border-color:var(--gold)}.ort .war i::after{content:"★";position:absolute;right:-12px;top:-14px;font-size:46px;line-height:1;font-style:normal;color:#ffd66b;text-shadow:0 0 4px #14223a,0 2px 3px #14223a}
+.wege{--g:clamp(110px,14vw,168px)}.o1{--x:10%;--y:70%}.o2{--x:30%;--y:38%}.o3{--x:50%;--y:70%}.o4{--x:70%;--y:38%}.o5{--x:90%;--y:70%}
+.bergsagt{display:flex;align-items:center;gap:10px;max-width:620px;padding:8px 20px 8px 8px;border-radius:99px;background:var(--snow);color:#13243d;font-size:20px;line-height:1.2;font-weight:700;box-shadow:0 8px 24px #071a4488}.bergsagt img{flex:none;width:58px;height:58px;object-fit:contain}
+#bergWeiter{display:none;margin-top:14px}.alle #bergWeiter{display:inline-flex}
+@media(orientation:portrait){.wege{--g:clamp(100px,28vw,190px);min-height:440px}.o1{--x:24%;--y:15%}.o2{--x:76%;--y:27%}.o3{--x:24%;--y:50%}.o4{--x:76%;--y:62%}.o5{--x:24%;--y:85%}.berg{background-position:62% 50%}}
+@media(max-height:480px){.berg{padding:12px 72px 12px 16px}.kapitel h2{font-size:30px}.sterne{font-size:28px;margin:0}.wege{--g:84px;min-height:210px}.ort button{font-size:17px}.bergsagt{font-size:17px;padding-block:4px}.bergsagt img{width:40px;height:40px}.berg .gold{min-height:48px;margin-top:8px}}
+/* Fenster mit einem Abenteuer */
+.drin,.drin body{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.drin #fx{display:none}}
+.abenteuer{position:fixed;inset:0;z-index:15;display:grid;grid-template:auto auto 1fr/minmax(0,1fr);justify-items:center;gap:12px;padding:14px 14px max(16px,env(safe-area-inset-bottom));background:#071a44;overflow:hidden;overflow:clip}
+.abenteuer[hidden]{display:none}
+.abenteuer::before{content:"";position:absolute;inset:-30px;background:linear-gradient(#071a44aa,#071a44aa),var(--bild) 50%/cover;filter:blur(12px)}
+.abenteuer>*{position:relative}
+.abkopf{width:min(100%,820px);display:flex;align-items:center;gap:14px;min-height:48px;padding-right:62px}
+.abkopf button{flex:none;display:grid;place-items:center;width:48px;height:48px;border:2px solid #ffffff55;border-radius:50%;background:#071428cc;color:var(--snow);cursor:pointer}.abkopf svg{width:24px;height:24px}
+.abkopf h2{font-size:clamp(24px,4.4vw,38px);font-weight:800;outline:none;text-shadow:0 2px 0 #071a44}
+/* Unter dem Bild bleibt Platz für den langen Text, damit beim Schaffen nichts springt */
+.szene{--platz:258px;display:block;width:auto;max-width:100%;aspect-ratio:600/520;height:min(calc((100vw - 28px)*.8667),calc(100vh - 86px - var(--platz)),760px);height:min(calc((100vw - 28px)*.8667),calc(100svh - 86px - var(--platz)),760px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Baloo 2"}
+.ding{cursor:pointer;outline:none}.ding:focus-visible{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 5px #fff)}
+.geschafft .szene{pointer-events:none}
+.abtext{align-self:start;width:min(100%,640px);padding:14px 20px 16px;border-radius:24px;background:var(--snow);color:#13243d;font-size:clamp(20px,2.7vh,25px);line-height:1.3;font-weight:700;box-shadow:0 12px 30px #0007}
+.abtext p{margin:0;text-wrap:pretty}
+.abzeit{display:none;margin:0 0 6px;padding:1px 14px;border-radius:99px;background:var(--red);color:#fff;font-size:18px;font-weight:800}.geschafft .abzeit{display:inline-block}
+.abbalken{height:14px;margin-top:10px;border-radius:99px;background:#cfe0f3;overflow:hidden}.abbalken i{display:block;height:100%;border-radius:99px;background:#2fae74;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s cubic-bezier(.23,1,.32,1)}.geschafft .abbalken{display:none}
+.abknopf{display:none;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}.geschafft .abknopf{display:flex}.abknopf .gold:focus-visible{outline-color:#0f2747}
+@media(orientation:landscape) and (min-height:481px){.szene{--platz:206px}}
+@media(max-width:359px){.berg h2{font-size:29px}.abtext{font-size:18px;padding:12px 16px}.abknopf .gold{min-height:52px;font-size:20px}.szene{--platz:240px}}
+@media(max-height:480px){.abenteuer{grid-template:auto minmax(0,1fr)/minmax(0,1.25fr) minmax(0,1fr);gap:8px 14px;padding:10px 14px}.abkopf{grid-column:1/-1;width:100%}.szene{height:calc(100vh - 86px);height:calc(100svh - 86px)}.abtext{align-self:center;font-size:18px;padding:12px 16px}.abknopf .gold{min-height:50px;font-size:19px}}
 </style>
-<section class="when" id="mehr">
-  <div class="sec">
-    <div>
-      <h2>Wann geht’s los?</h2>
-      <p>Im Februar fahrt ihr in die Allgäuer Berge nach Oberstdorf. Mit der Gondel geht es hinauf auf das Nebelhorn, fast 2.000 Meter hoch. Dort oben schlaft ihr eine ganze Nacht in einem echten Iglu aus Schnee und Eis!</p>
-      <span class="date">14. bis 15. Februar 2027</span>
-      <p class="kal"><a href="kalender.html">Zum Iglu-Kalender</a></p>
-    </div>
-    <div class="count"><b id="days">–</b><span id="daysLabel">Tage noch</span></div>
-  </div>
+<section class="kapitel berg" id="berg" aria-labelledby="bergTitel">
+  <h2 id="bergTitel">Was erlebt ihr in eurer <span style="white-space:nowrap">Iglu-Nacht?</span></h2>
+  <div class="sterne" id="sterne" role="img"></div>
+  <ol class="wege" id="wege"></ol>
+  <div class="bergsagt"><img src="img/abenteuer/kopf-fl.webp" alt="Flocke"><span id="bergSagt" role="status" aria-live="polite"></span></div>
+  <button class="gold" id="bergWeiter" type="button">Wann geht’s los?</button>
 </section>
+<div class="abenteuer" id="abenteuer" role="dialog" aria-modal="true" aria-labelledby="abTitel" hidden>
+  <div class="abkopf"><button id="abZu" type="button" aria-label="Zurück zum Berg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h2 id="abTitel" tabindex="-1"></h2></div>
+  <svg class="szene" viewBox="0 0 600 520"></svg>
+  <div class="abtext"><span class="abzeit" id="abZeit"></span><p id="abText" aria-live="polite"></p><div class="abbalken" aria-hidden="true"><i id="abStand"></i></div>
+    <div class="abknopf"><button class="gold" id="abWeiter" type="button">Nächstes Abenteuer</button></div></div>
+</div>
 
 <style>
-.wait{background:linear-gradient(#0f2747,#123360)}
-.wait h2{font-size:clamp(32px,6vw,46px);text-align:center}
-.wait .lead{text-align:center;color:var(--ice);margin:6px 0 10px}
-.allbtn{display:block;margin:0 auto 26px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
-/* Comicseite: fünf Bilder (img/ablauf/) liegen unter Schnee, beim Antippen rutscht er ab */
-.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:26px;list-style:none;margin:0;padding:5px}
-.panel{position:relative;grid-column:span 2;display:flex;flex-direction:column;overflow:hidden;border:4px solid #14223a;outline:5px solid #fdf3dc;border-radius:10px;background:#fdf3dc;color:#14223a}
-.panel.breit{grid-column:span 4}.panel.ganz{grid-column:1/-1}
-.panel img{display:block;width:100%;height:310px;object-fit:cover;border-bottom:4px solid #14223a}.panel.ganz img{height:380px}
-.zeit{position:absolute;left:0;top:0;padding:3px 16px;background:#ffd66b;border:solid #14223a;border-width:0 4px 4px 0;border-radius:0 0 10px 0;font-size:19px;font-weight:800}
-.text{padding:12px 18px 16px}.text h3{font-size:28px;font-weight:800;line-height:1.1;outline:none}.text p{margin:4px 0 0;line-height:1.35;max-width:36em}
-.schnee{position:absolute;inset:-34px -4px -4px;z-index:1;display:grid;place-content:center;justify-items:center;width:calc(100% + 8px);padding:34px 0 0;border:0;color:#0f2747;cursor:pointer;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 40% 25%,#fff,#dceafa 60%,#a9c6ea);transition:transform .9s cubic-bezier(.5,0,.75,.4),visibility 0s .9s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V16Q40 2 90 12T190 9T290 13T400 8V30z'/%3E%3C/svg%3E") 0 0/100% 30px no-repeat,linear-gradient(#000,#000) 0 29px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V16Q40 2 90 12T190 9T290 13T400 8V30z'/%3E%3C/svg%3E") 0 0/100% 30px no-repeat,linear-gradient(#000,#000) 0 29px/100% 100% no-repeat}
-.schnee b{display:grid;place-items:center;width:84px;height:84px;border:4px solid #14223a;border-radius:50%;background:var(--red);color:#fff;font-size:48px;line-height:1;font-weight:800}
-.schnee span{margin-top:8px;font-size:26px;line-height:1.2;font-weight:800}
-.schnee small{visibility:hidden;font-size:18px;font-weight:700;color:#2c5486}.dran .schnee small{visibility:visible}
-.schnee:focus-visible b{outline:5px solid #0f2747;outline-offset:4px}
-.frei .schnee{transform:translateY(105%);visibility:hidden}
-.dran .schnee b{animation:pulse 1.8s ease-in-out infinite}
-@media(max-width:760px){.strip{gap:22px}.panel,.panel.breit{grid-column:1/-1}.panel img,.panel.ganz img{height:auto;aspect-ratio:10/7}}
-</style>
-<section class="wait">
-  <div class="sec">
-    <h2>So läuft eure <span style="white-space:nowrap">Iglu-Nacht</span> ab</h2>
-    <p class="lead">Fünf Bilder liegen noch unter dem Schnee. Tippt sie der Reihe nach frei!</p>
-    <button class="allbtn" id="allbtn" type="button">Alle aufdecken</button>
-    <ol class="strip" id="strip"></ol>
-  </div>
-</section>
-
-<style>
-.pack{background:var(--snow);color:#0f2747}
-.pack .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px;align-items:center}
-.pack h2{font-size:clamp(30px,6vw,44px)}
-.pack p{font-size:20px}
-.note{background:#fff7e0;border:4px dashed #e0a92e;border-radius:24px;padding:22px;font-size:20px;font-weight:700;transform:rotate(-1.5deg)}
-.btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
-.btns a{flex:1 1 220px;min-height:60px;display:flex;align-items:center;justify-content:center;border-radius:18px;text-decoration:none;font-weight:800;font-size:21px;background:#0f2747;color:var(--snow);box-shadow:0 6px 0 #061325}
-.btns a.main{background:var(--gold);color:#3b2000;box-shadow:0 6px 0 #b9852a}
-.end{text-align:center;padding:40px 16px 70px;background:#0f2747}
-.end p{font-size:clamp(26px,5vw,38px);font-weight:800;color:var(--gold);margin:0}
-.end small{color:var(--ice);font-size:17px}
-</style>
-<section class="pack">
-  <div class="sec">
-    <div>
-      <h2>Und was müsst ihr einpacken?</h2>
-      <p>Das wisst ihr schon längst! Schaut nochmal auf euer Kreuzworträtsel: Alle Wörter darin sind eure Packliste.</p>
-      <div class="note">Stiefel, Skihose, Schianzug, Mütze, Handschuhe, zwei Paar Socken, warme Unterwäsche und ein Handtuch für die Sauna. Alles kommt in einen Rucksack, keinen Koffer! Schlafsack und Fell gibt es dort.</div>
-    </div>
-    <div>
-      <img class="pic" src="img/iglu.jpg" loading="lazy" alt="Gemaltes Iglu im Schnee, drinnen leuchtet eine Laterne">
-      <h2>Schaut es euch an</h2>
-      <div class="btns">
-        <a class="main" href="https://iglu-lodge.de/" target="_blank" rel="noopener">Zur Iglu-Lodge</a>
-        <a href="https://www.google.com/maps?q=47.414,10.347" target="_blank" rel="noopener">Auf der Karte</a>
-      </div>
-    </div>
-  </div>
-</section>
-<style>
-.story{background:linear-gradient(#fdf1dc,#f7e3c4);color:#13243d}
-.story .sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:center}
-.story h2{font-size:clamp(30px,6vw,44px)}
-.story p{font-size:20px}
-.fam{margin:0;text-align:center}.fam img{width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #7a4f1a55}
-.fam a{display:inline-block;margin-top:4px;padding:12px 8px;font-weight:800;color:#a8232b}
-.pic{width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #0f274744;margin-bottom:18px}
+/* 2. Wie lange noch, und der Kalender */
+.when{padding:56px 16px 60px;background-image:linear-gradient(#071a4488,#071a4400 60%),url(img/abenteuer/nachtberg.webp);background-position:50% 90%}
+.when h2 b{color:var(--gold);font-size:1.45em;line-height:.9}
+.reihe{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:20px 40px;align-items:center;max-width:980px;margin:30px auto 0}
+.fragt{display:grid;justify-items:center;gap:20px;padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fragt span{position:relative;display:grid;align-items:center;min-height:6.2em;padding:16px 20px;border-radius:24px;background:var(--snow);color:#13243d;font-size:21px;line-height:1.3;font-weight:700;text-align:left;box-shadow:0 10px 26px #071a4488}
+.fragt span::after{content:"";position:absolute;left:50%;bottom:-13px;border:14px solid transparent;border-bottom:0;border-top-color:var(--snow)}
+.fragt img{height:clamp(190px,30vh,290px);width:auto;transition:transform .2s cubic-bezier(.23,1,.32,1)}.fragt:active img{transform:scale(.97)}
+.fragt:focus-visible{outline:none}.fragt:focus-visible span{outline:4px solid var(--gold);outline-offset:4px}
+.bauen{display:grid;justify-items:center;gap:22px;text-align:center;color:var(--snow);text-decoration:none}
+.bauen img{width:100%;height:auto;border:6px solid var(--gold);border-radius:26px;box-shadow:0 14px 34px #071a4499}
+.bauen:focus-visible{border-radius:26px}
+/* 3. Der Grinch und die Spiele */
+.trau{padding:56px 16px 64px;background-image:linear-gradient(#071a4477,#071a4400 50%),url(img/start/bergwald.webp);background-position:50% 60%}
+.grinch{position:relative;display:block;width:100%;padding:0;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:#13243d;cursor:pointer;box-shadow:0 14px 34px #071a4499;-webkit-tap-highlight-color:transparent}
+.grinch img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 20%}.grinch img+img{position:absolute;inset:0;height:100%;visibility:hidden}.hatschi img+img{visibility:visible}
+.grinch span{position:absolute;left:12px;right:12px;bottom:12px;padding:8px 14px;border-radius:99px;background:var(--snow);color:#13243d;font-size:20px;font-weight:800}
+.hatschi{animation:wackeln .12s linear 6}@keyframes wackeln{25%{transform:translateX(-5px) rotate(-1deg)}75%{transform:translateX(5px) rotate(1deg)}}
+.gn{padding:18px 24px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(28px,4.4vw,38px)/1.15 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(1.5deg);box-shadow:0 10px 26px #071a4477}
+.los{display:grid;justify-items:center;gap:26px}.los p{margin:0;max-width:26em;padding:12px 22px;border-radius:22px;background:var(--snow);color:#13243d;text-align:center;font-size:21px;line-height:1.3;font-weight:700;text-wrap:balance;box-shadow:0 10px 26px #071a4477}
+.los .gold{min-height:68px;font-size:25px}
+@media(orientation:portrait){.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:5.2em}.trau .grinch{max-width:420px;margin:0 auto}}
+/* 4. Schluss, und ganz unten das Trockene für die Eltern */
+.story{padding:52px 16px;background:linear-gradient(#fdf1dc,#f7e3c4);color:#13243d}
+.story .reihe{margin-top:0}.story h2{font-size:clamp(30px,5vw,44px)}.story p{font-size:21px;margin:14px 0 0}
+.fam{margin:0}.fam img{display:block;width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #7a4f1a55}
+.story .gold{margin-top:20px}.story .gold:focus-visible{outline-color:#13243d}
 .gross{width:min(96vw,900px);max-width:none;max-height:94vh;padding:0;border:5px solid #d4a640;border-radius:20px;background:#fdf1dc;overflow:auto}.gross::backdrop{background:#071428d9}
 .gross img{display:block;width:100%;height:auto}.gross form{position:sticky;bottom:0;padding:12px;text-align:center;background:#fdf1dc}.gross .big{animation:none;min-height:56px}
-.gn{position:relative;display:inline-block;margin-top:8px;padding:12px 20px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(24px,5vw,32px)/1.1 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(-3deg)}
-.play{margin:34px 0 0}
-.play a{display:inline-flex;align-items:center;gap:12px;min-height:64px;padding:6px 26px 6px 8px;border-radius:999px;background:#c8202a;color:#fff;text-decoration:none;font-weight:800;font-size:22px;box-shadow:0 6px 0 #8f1219}
-.play a:active{transform:translateY(3px);box-shadow:0 3px 0 #8f1219}
-.play a:focus-visible{outline:4px solid #1f5a2c;outline-offset:4px}
-.play img{width:50px;height:50px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:3px solid #d4a640;background:#fff}
+.end{text-align:center;padding:44px 16px 40px;background:#0f2747}
+.end>p{font-size:clamp(26px,5vw,38px);line-height:1.2;font-weight:800;color:var(--gold);margin:0 0 18px}
+.allbtn{min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
+.eltern{max-width:680px;margin:34px auto 0;text-align:left;color:#d5e5f7;font-size:17px;border-top:1px solid #35537c}
+.eltern summary{min-height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ice);font-weight:700}
+.eltern dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:8px 0 0}.eltern dt{font-weight:800}.eltern dd{margin:0}.eltern a{color:var(--gold);display:inline-block;padding:6px 0;margin-right:22px;font-weight:700}
 </style>
-<section class="story">
-  <div class="sec">
-    <figure class="fam"><img id="family" src="img/familie.jpg" loading="lazy" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"><figcaption><a href="img/comic.jpg" id="comicAuf">Die ganze Geschichte als Comic ansehen</a></figcaption></figure>
-    <dialog class="gross" id="comic" aria-label="Die Geschichte als Comic"><img src="img/comic.jpg" width="1055" height="1491" loading="lazy" alt="Comic: Der Grinch und das gestohlene Geheimnis"><form method="dialog"><button class="big">Schließen</button></form></dialog>
-    <div>
-      <h2>Das Ende der Geschichte</h2>
-      <p>Das Christkind hat dem Grinch das Geheimnis wieder abgeluchst, und ihr zwei habt sein Zahlenschloss geknackt. Jetzt gehört das Abenteuer endlich euch!</p>
-      <p>Und weil das Christkind euer Geheimnis unter den Christbaum von <b>Tante Bärbel und Onkel Michl</b> gelegt hat, dürfen die beiden mit euch ins Iglu. Irgendwer muss ja aufpassen, dass Flocke nicht das ganze Käsefondue aufisst!</p>
-      <p>Und der Grinch? Der sitzt jetzt schmollend auf seinem Berg und hat euch noch einen Zettel dagelassen:</p>
-      <div class="gn">Grrr … na gut. Viel Spaß im Iglu! Aber vergesst eure Handschuhe nicht, da oben ist es SAUKALT! – <span style="font-family:'Baloo 2',sans-serif;font-weight:800">G.</span></div>
-      <p class="play"><a href="spiele.html"><img src="img/flocke.jpg" alt="">Zu Flockes Spielecke</a></p>
+<section class="kapitel when" id="wann">
+  <h2 id="tage">Noch <b id="days">–</b>-mal schlafen!</h2>
+  <div class="reihe">
+    <button class="fragt" id="fragt" type="button" aria-label="Flocke antippen, er erzählt noch mehr"><span id="flockeSagt" role="status" aria-live="polite"></span><img src="img/abenteuer/fl-zeig.webp" width="381" height="520" alt="Flocke zeigt auf das Iglu"></button>
+    <a class="bauen" href="kalender.html"><img src="img/iglu.jpg" loading="lazy" width="1264" height="843" alt="Gemaltes Iglu im Schnee, drinnen leuchtet eine Laterne"><span class="gold">Flocke beim Bauen helfen</span></a>
+  </div>
+</section>
+<section class="kapitel trau">
+  <h2>Traut ihr euch?</h2>
+  <div class="reihe">
+    <button class="grinch" id="grinch" type="button"><img src="img/grinch.jpg" loading="lazy" alt="Der Grinch grinst"><img src="img/reise/niesen.jpg" loading="lazy" alt=""><span id="grinchSagt" aria-live="polite">Kitzelt den Grinch!</span></button>
+    <div class="los">
+      <div class="gn">Grrr! Das Geheimnis habt ihr mir abgeluchst. Aber in den Spielen schlagt ihr mich NIE! – <span style="font-family:'Baloo 2',sans-serif;font-weight:800">G.</span></div>
+      <p>Zeigt es ihm! Flocke spielt mit euch, bis es ins Iglu geht.</p>
+      <a class="gold" href="spiele.html">Auf zu den Spielen!</a>
     </div>
   </div>
+</section>
+<section class="story">
+  <div class="reihe">
+    <figure class="fam"><img id="family" src="img/familie.jpg" loading="lazy" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"></figure>
+    <div>
+      <h2>Und wer kommt mit?</h2>
+      <p><b>Tante Bärbel und Onkel Michl!</b> Das Christkind hat euer Geheimnis unter ihren Christbaum gelegt. Und irgendwer muss ja aufpassen, dass Flocke nicht das ganze Käsefondue aufisst!</p>
+      <a class="gold" href="img/comic.jpg" id="comicAuf">Die Geschichte als Comic</a>
+    </div>
+  </div>
+  <dialog class="gross" id="comic" aria-label="Die Geschichte als Comic"><img src="img/comic.jpg" width="1055" height="1491" loading="lazy" alt="Comic: Der Grinch und das gestohlene Geheimnis"><form method="dialog"><button class="big">Schließen</button></form></dialog>
 </section>
 <footer class="end">
   <p>Frohe Weihnachten, Anton und Emil!</p>
-  <small>Von eurem Christkind. Tante Bärbel, Onkel Michl und Flocke freuen sich schon auf das Abenteuer mit euch.</small>
-  <p><button class="allbtn" id="nochmal" type="button">Das Geheimnis noch einmal lüften</button></p>
+  <button class="allbtn" id="nochmal" type="button">Das Geheimnis noch einmal lüften</button>
+  <details class="eltern">
+    <summary>Für die Großen: Termin, Packliste und Karte</summary>
+    <dl>
+      <dt>Wann</dt><dd>14. bis 15. Februar 2027, Treffpunkt 16:00 Uhr</dd>
+      <dt>Wo</dt><dd>Nebelhorn bei Oberstdorf im Allgäu, Station Höfatsblick, fast 2.000 Meter hoch</dd>
+      <dt>Einpacken</dt><dd>Stiefel, Skihose, Schianzug, Mütze, Handschuhe, zwei Paar Socken, warme Unterwäsche und ein Handtuch für die Sauna. Alles in einen Rucksack, keinen Koffer. Schlafsack und Fell gibt es dort.</dd>
+      <dt>Links</dt><dd><a href="https://iglu-lodge.de/" target="_blank" rel="noopener">Iglu-Lodge</a><a href="https://www.google.com/maps?q=47.414,10.347" target="_blank" rel="noopener">Auf der Karte</a></dd>
+    </dl>
+  </details>
 </footer>
 
+<script src="abenteuer.js"></script>
 <script>
 {
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 try{ if(sessionStorage.getItem('tuer')==='offen') document.getElementById('startTitle').textContent = 'Das Geschenk ist offen!'; }catch(_){}
 
-/* ---------- Ablauf der Iglu-Nacht ---------- */
-/* Ablauf laut Iglu-Lodge: [Bild, Breite, Zeit/Moment, Titel, Text, Bildbeschreibung] */
-const ABLAUF = [
-  ['gondel','breit','16:00 Uhr','Treffpunkt','Mit der Gondel fahrt ihr hinauf zur Station Höfatsblick. Im Wintergarten wartet euer Guide.','Anton und Emil winken aus einer roten Gondel vor verschneiten Bergen'],
-  ['fondue','','Abendessen','Käsefondue','Gemeinsam am Tisch im Iglu-Restaurant Brot in geschmolzenen Käse tunken. Mmmh!','Flocke jubelt hinter einem Topf mit Käsefondue'],
-  ['sauna','','Aufwärmen','Fass-Sauna','Schwitzen in einer Sauna, die aussieht wie ein großes Holzfass. Mit Blick auf die Sterne!','Flocke zeigt auf eine Sauna in einem Holzfass unter Sternen'],
-  ['schlafen','breit','Nachtruhe','Schlafen im Iglu','Warm eingepackt im dicken Schlafsack schlaft ihr im Iglu. Gute Nacht!','Anton, Flocke und Emil liegen lachend in bunten Schlafsäcken im Iglu, daneben leuchtet eine Laterne'],
-  ['mehr','ganz','Und noch','… und vieles mehr!','Lasst euch überraschen, was oben am Berg sonst noch alles auf euch wartet!','Anton, Flocke und Emil jubeln unter grünen Nordlichtern'],
-];
-const strip = document.getElementById('strip');
-strip.innerHTML = ABLAUF.map(([bild,breite,zeit,titel,text,alt],i)=>`
-  <li class="panel ${breite}">
-    <div class="drunter" inert><img src="img/ablauf/${bild}.webp" loading="lazy" alt="${alt}"><span class="zeit">${zeit}</span>
-    <div class="text"><h3 tabindex="-1">${titel}</h3><p>${text}</p></div></div>
-    <button class="schnee" type="button" aria-label="Bild ${i+1} freitippen: ${zeit}"><b>${i+1}</b><span>${zeit}</span><small>Antippen!</small></button>
-  </li>`).join('');
-function dran(){ strip.querySelectorAll('.dran').forEach(p=>p.classList.remove('dran')); strip.querySelector('.panel:not(.frei)')?.classList.add('dran'); }
-function freitippen(p){ p.classList.add('frei'); p.querySelector('.drunter').inert = false; dran(); }
-dran();
-
-/* ---------- Countdown ---------- */
+/* ---------- Wie lange noch ---------- */
 const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 const days = Math.round((new Date(2027,1,14) - today) / 864e5);
-const dEl = document.getElementById('days'), lEl = document.getElementById('daysLabel');
-if(days > 1){ dEl.textContent = days; lEl.textContent = 'Tage noch!'; }
-else if(days === 1){ dEl.textContent = 1; lEl.textContent = 'Tag noch – morgen geht’s los!'; }
-else if(days === 0){ dEl.textContent = 'Heute!'; lEl.textContent = 'Heute geht’s los!'; }
-else { dEl.textContent = '★'; lEl.textContent = 'Was für ein Abenteuer!'; }
+if(days > 0) document.getElementById('days').textContent = days;
+else document.getElementById('tage').textContent = days === 0 ? 'Heute geht’s los!' : 'Was für ein Abenteuer!';
+/* Flocke antippen: Er erzählt der Reihe nach */
+const FLOCKE = [
+  days > 0 ? 'Euer Iglu ist nämlich noch nicht fertig! Ich lege jeden Tag einen Stein darauf. Helft ihr mir?' : 'Euer Iglu ist fertig! Kommt, schaut es euch an!',
+  'Ein Iglu wird ganz aus Schnee gebaut. Drinnen ist es viel wärmer als draußen!',
+  'Schlafsack und Fell liegen schon für euch bereit. Die müsst ihr nicht tragen!',
+  'Was ihr einpacken müsst? Schaut in euer Kreuzworträtsel. Da steht alles drin!'
+];
+const flockeSagt = document.getElementById('flockeSagt'); let satz = 0; flockeSagt.textContent = FLOCKE[0];
 
 /* ---------- Nordlicht ---------- */
 const DPR = Math.min(2, devicePixelRatio||1);   // spart Akku auf Handys mit 3-fach-Auflösung
@@ -293,15 +295,15 @@ function fxSize(){ fx.width = innerWidth*DPR; fx.height = innerHeight*DPR; }
 fxSize(); addEventListener('resize', fxSize);
 const snow = Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.7,s:Math.random()*.0011+.0005,w:Math.random()*6}));
 let conf = [];
-function burst(){
+function burst(x = .5, y = .35){
   const cols = ['#ffc861','#d7263d','#3ddc97','#ffffff','#36c3ff'];
-  for(let i=0;i<160;i++) conf.push({x:.5,y:.35,vx:(Math.random()-.5)*.02,vy:-Math.random()*.02-.004,c:cols[i%5],r:Math.random()*5+3,a:Math.random()*6,life:1});
+  for(let i=0;i<160;i++) conf.push({x,y,vx:(Math.random()-.5)*.02,vy:-Math.random()*.02-.004,c:cols[i%5],r:Math.random()*5+3,a:Math.random()*6,life:1});
 }
 function frame(t){
   if(auOn<1 && document.body.classList.contains('reveal')) auOn = Math.min(1, auOn+.008);
   if(scrollY < au.clientHeight) drawAurora(t);   // nur zeichnen, solange man es sieht
   fc.clearRect(0,0,fx.width,fx.height); fc.fillStyle='#ffffffcc';
-  for(const f of snow){ f.y+=f.s; f.x+=Math.sin(t/1400+f.w)*.0004; if(f.y>1.02){f.y=-.02;f.x=Math.random();} fc.beginPath(); fc.arc(f.x*fx.width,f.y*fx.height,f.r*DPR,0,7); fc.fill(); }
+  if(!document.documentElement.classList.contains('drin')) for(const f of snow){ f.y+=f.s; f.x+=Math.sin(t/1400+f.w)*.0004; if(f.y>1.02){f.y=-.02;f.x=Math.random();} fc.beginPath(); fc.arc(f.x*fx.width,f.y*fx.height,f.r*DPR,0,7); fc.fill(); }
   conf = conf.filter(p=>p.life>0);
   for(const p of conf){
     p.vy += .00035; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2; p.life -= .005;
@@ -429,16 +431,19 @@ if(document.documentElement.classList.contains('offen')){
   document.addEventListener('click', e=>{ startMusic(); if(e.target.closest('#btnSound')) e.stopPropagation(); }, {capture:true, once:true});
 }
 document.getElementById('comicAuf').addEventListener('click', e=>{ const d = document.getElementById('comic'); if(d.showModal){ e.preventDefault(); d.showModal(); } });
-strip.addEventListener('click',e=>{
-  const s = e.target.closest('.schnee'); if(!s) return;
-  const p = s.closest('.panel'); if(p.classList.contains('frei')) return;
-  freitippen(p); p.querySelector('h3').focus({preventScroll:true});
-  if(ac){ const t = ac.currentTime; [84,88,91].forEach((m,i)=>tone(m, t+i*.08, 1, .14)); }
+const hin = id => document.getElementById(id).scrollIntoView({behavior: still ? 'auto' : 'smooth'});
+document.getElementById('down').addEventListener('click', ()=>hin('berg'));
+document.getElementById('bergWeiter').addEventListener('click', ()=>hin('wann'));
+const klang = noten => { if(ac && music){ const t = ac.currentTime; noten.forEach((m,i)=>tone(m, t+i*.08, 1, .14)); } };
+document.getElementById('fragt').addEventListener('click', ()=>{ satz = (satz+1) % FLOCKE.length; flockeSagt.textContent = FLOCKE[satz]; klang([76,81]); });
+const grinch = document.getElementById('grinch'), grinchSagt = document.getElementById('grinchSagt'); let niest = 0;
+grinch.addEventListener('click', ()=>{
+  clearTimeout(niest); grinch.classList.add('hatschi'); grinchSagt.textContent = 'HA-HA-HATSCHI!'; klang([60,55,48]);
+  niest = setTimeout(()=>{ grinch.classList.remove('hatschi'); grinchSagt.textContent = 'Kitzelt ihn noch einmal!'; }, 2600);
 });
-document.getElementById('allbtn').addEventListener('click',()=>{
-  strip.querySelectorAll('.panel:not(.frei)').forEach((p,i)=>setTimeout(()=>freitippen(p), still ? 0 : i*160));
-  if(ac){ const t = ac.currentTime; [84,86,88,91,96].forEach((m,i)=>tone(m, t+i*.1, 1, .12)); }
-});
+// Wer von der Startseite kommt, fängt am Berg ohne Sterne an
+if(!document.documentElement.classList.contains('offen')) try{ sessionStorage.removeItem('abenteuer'); }catch(_){}
+abenteuer({ klang, feier: (x,y)=>{ if(!still) burst(x,y); }, still, sage: t => { document.getElementById('bergSagt').textContent = t; } });
 }
 </script>
 </body>

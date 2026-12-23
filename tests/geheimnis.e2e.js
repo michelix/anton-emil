@@ -19,17 +19,54 @@ async function lauf(b, name, opt) {
   await p.locator('#comicAuf').evaluate(a => a.click()); check(await p.locator('#comic img').isVisible(), `${name}: Comic öffnet sich auf der Seite`); await p.locator('#comic button').click(); check(!(await p.locator('#comic').isVisible()), `${name}: und geht wieder zu`);
   await p.goto(BASE); await p.goto(BASE + 'geheimnis.html'); check(await p.locator('#start').isVisible() && !(await titel()), `${name}: von der Startseite aus ist wieder alles zu`);
   await p.goto(BASE + 'kalender.html'); await p.locator('a[href="geheimnis.html#offen"]').evaluate(a => a.click()); await p.waitForSelector('.hero.show'); check(!(await p.locator('#start').isVisible()), `${name}: zurück vom Kalender ist die Seite frei`); await p.waitForTimeout(1500); await shot('4-wieder');
-  const frei = () => p.locator('.panel.frei').count(), bilder = () => p.evaluate(() => [...document.querySelectorAll('.panel img')].every(i => i.complete && i.naturalWidth));
-  await p.locator('.wait').scrollIntoViewIfNeeded(); check(await p.locator('.panel').count() === 5 && !(await frei()) && await p.locator('.panel.dran .schnee b').innerText() === '1', `${name}: Ablauf liegt unter Schnee, Bild 1 ist dran`);
-  await p.locator('.schnee').first().dispatchEvent('click'); await p.locator('.schnee').first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {}); check(await frei() === 1 && !(await p.locator('.schnee').first().isVisible()) && await p.locator('.panel.dran .schnee b').innerText() === '2', `${name}: Antippen legt Bild 1 frei, dann ist Bild 2 dran`);
-  for (const q of await p.locator('.panel').all()) { await q.scrollIntoViewIfNeeded(); await p.waitForTimeout(150); }
-  await p.locator('.wait').screenshot({ path: `${SHOTS}/geheimnis-${name}-5-schnee.png` }); await p.locator('#allbtn').dispatchEvent('click'); await p.waitForTimeout(2200); check(await frei() === 5 && await bilder(), `${name}: Alle aufdecken zeigt alle fünf Bilder`);
-  await p.locator('.wait').screenshot({ path: `${SHOTS}/geheimnis-${name}-6-ablauf.png` }); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: nichts ragt seitlich heraus`); await p.reload();
+  await abenteuer(p, name, shot); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: nichts ragt seitlich heraus`); await p.reload();
   await p.click('#btnSound'); check(await p.locator('#btnSound').getAttribute('aria-pressed') === 'true', `${name}: erster Tipp startet die Musik`);
   await p.click('#btnSound'); check(await p.locator('#btnSound').getAttribute('aria-pressed') === 'false', `${name}: zweiter Tipp schaltet sie aus`);
   await p.locator('#nochmal').click(); await p.waitForSelector('#start', { state: 'visible' }); check(!(await titel()) && await offen() === '1', `${name}: noch einmal lüften geht, der Film bleibt frei`);
-  await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(17000); check(await p.locator('#eis').isVisible() && !(await titel()) && /Wischt überall/.test(await p.locator('.bubble').innerText()), `${name}: ohne Wischen bleibt es zu, Flocke erinnert`);
+  check(await p.locator('.sterne .an').count() === 0, `${name}: und der Berg beginnt von vorn`); await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(17000); check(await p.locator('#eis').isVisible() && !(await titel()) && /Wischt überall/.test(await p.locator('.bubble').innerText()), `${name}: ohne Wischen bleibt es zu, Flocke erinnert`);
   check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
+}
+/* Die fünf Abenteuer: erst alle ziehen und tippen, wie es die Kinder tun */
+async function abenteuer(p, name, shot) {
+  await p.locator('#down').click(); await p.waitForTimeout(1200); await shot('5-berg');
+  check(await p.locator('.ort').count() === 5 && await p.locator('.sterne .an').count() === 0, `${name}: fünf Abenteuer am Berg, noch kein Stern`);
+  check(await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#berg') < y('.when') && y('.when') < y('.trau') && y('.trau') < y('.eltern'); }) && !(await p.locator('.eltern dl').isVisible()), `${name}: erst Abenteuer, dann Tage, dann Spiele, die Daten für die Eltern zugeklappt`);
+  const pt = (x, y) => p.evaluate(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(document.querySelector('svg.szene').getScreenCTM()); return [q.x, q.y]; }, [x, y]);
+  const zieh = async (a, b) => { await p.mouse.move(...await pt(...a)); await p.mouse.down(); await p.mouse.move(...await pt(...b), { steps: 14 }); await p.mouse.up(); }, tipp = async (x, y) => p.mouse.click(...await pt(x, y));
+  const TUN = {
+    gondel: () => zieh([110, 330], [470, 200]),
+    fondue: async () => { await zieh([70, 424], [300, 320]); await p.waitForTimeout(1100); for (const x of [138, 460, 528]) { await tipp(x, 424); await p.waitForTimeout(1100); } },
+    sauna: async () => { for (let i = 0; i < 7; i++) await tipp(360, 300); },
+    schlafen: async () => { for (let i = 0; i < 4; i++) await tipp(80, 300); },
+    nordlicht: async () => { for (const y of [180, 120, 220, 150]) await zieh([10, y], [590, y - 40]); }
+  };
+  const passt = () => p.evaluate(() => [...document.querySelectorAll('#abenteuer .abtext, #abZu, .geschafft #abWeiter')].every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }) && (r => r.width >= 190 && r.height >= 190)(document.querySelector('svg.szene').getBoundingClientRect()));
+  await p.locator('.ort button').first().dispatchEvent('click'); let n = 0;
+  for (const [id, tun] of Object.entries(TUN)) {
+    await p.waitForTimeout(500); let ok = await passt(); await shot(`6-${id}-a`); check(!(await p.locator('.geschafft').count()), `${name}: ${id} wartet aufs Mitmachen`);
+    await tun(); await p.waitForSelector('.geschafft', { timeout: 6000 }); await p.waitForTimeout(1300); ok = ok && await passt(); await shot(`6-${id}-b`); n++;
+    check(ok && await p.locator('.sterne .an').count() === n, `${name}: ${id} klappt, passt auf den Bildschirm und gibt einen Stern`);
+    if (n === 1) { await p.goBack(); check(!(await p.locator('#abenteuer').isVisible()) && await p.locator('.hero.show').count() === 1, `${name}: Zurück-Taste führt zum Berg`); await p.waitForTimeout(300); await shot('7-berg-1'); await p.locator('.ort button').nth(1).dispatchEvent('click'); }
+    else await p.locator('#abWeiter').click();
+  }
+  await p.locator('#abenteuer').waitFor({ state: 'hidden' }); await p.waitForTimeout(900); await shot('7-berg-alle'); check(await p.locator('#bergWeiter').isVisible(), `${name}: alle fünf Sterne, weiter zu den Tagen`);
+  await p.locator('#bergWeiter').click(); await p.waitForTimeout(1300); await shot('8-tage'); const erst = await p.locator('#flockeSagt').innerText(); await p.locator('#fragt').click(); check(await p.locator('#flockeSagt').innerText() !== erst, `${name}: Flocke erzählt mehr`);
+  await p.locator('.trau').scrollIntoViewIfNeeded(); await p.locator('#grinch').click(); check(/HATSCHI/.test(await p.locator('#grinchSagt').innerText()), `${name}: Grinch niest`);
+  await p.locator('.eltern summary').click(); check(await p.locator('.eltern a').count() === 2 && await p.locator('.eltern dl').isVisible(), `${name}: Daten für die Eltern klappen auf`);
+  await p.locator('.fam').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/geheimnis-${name}-9-ganz.png`, fullPage: true });
+}
+/* Mit Tastatur, ohne Bewegung, auf kleinen und queren Handys und dem Tablet */
+async function tasten(b, name, W, H) {
+  const ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }), p = await ctx.newPage(); p.setDefaultTimeout(15000); let ok = true;
+  await p.goto(BASE + 'geheimnis.html#offen'); await p.waitForSelector('.hero.show'); await p.locator('#berg').scrollIntoViewIfNeeded(); await p.evaluate(() => document.getElementById('berg').scrollIntoView()); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/geheimnis-${name}-5-berg.png` });
+  check(await p.evaluate(() => { const r = [...document.querySelectorAll('.ort button')].map(e => e.getBoundingClientRect()); return r.every((a, i) => a.left >= 0 && a.right <= innerWidth && r.every((b, k) => k <= i || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)); }), `${name}: Abenteuer überlappen nicht`);
+  await p.locator('.ort button').first().dispatchEvent('click');
+  for (let s = 0; s < 5; s++) {
+    for (let i = 0; i < 12 && !(await p.locator('.geschafft').count()); i++) { const d = p.locator('.ding:not(.weg)').first(); if (await d.count()) { await d.focus(); await p.keyboard.press('Enter'); } await p.waitForTimeout(60); }
+    await p.waitForSelector('.geschafft', { timeout: 5000 }); ok = ok && await p.evaluate(() => { const a = document.querySelector('.abtext').getBoundingClientRect(), z = document.querySelector('svg.szene').getBoundingClientRect(); return a.bottom <= innerHeight + 1 && a.right <= innerWidth + 1 && z.height > 150; });
+    if (s === 3) await p.screenshot({ path: `${SHOTS}/geheimnis-${name}-6-schlafen.png` }); await p.locator('#abWeiter').click(); await p.waitForTimeout(80);
+  }
+  await p.locator('#bergWeiter').waitFor(); check(ok, `${name}: alle Abenteuer gehen mit Enter und passen hin`); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: nichts ragt heraus`); await ctx.close();
 }
 /* Wie am echten Handy: Finger statt Maus, „Bewegung reduzieren“ an, Adressleiste fährt mittendrin ein */
 async function finger(b, name, reducedMotion) {
@@ -42,7 +79,9 @@ async function finger(b, name, reducedMotion) {
   const vor = await frei(); check(vor === 0, `${name}: anfangs ganz zugefroren`); await zug(H * .2); await p.waitForTimeout(100); const nach = await frei(); check(nach > vor + .04, `${name}: Finger wischt Eis weg (${vor.toFixed(2)} auf ${nach.toFixed(2)})`);
   await p.setViewportSize({ width: W, height: H + 56 }); await p.waitForTimeout(200); check(await frei() > nach - .02, `${name}: Adressleiste friert nichts wieder zu`);
   for (let r = 0; r < 15 && !(await p.locator('#eis.weg').count()); r++) await zug(H * (.03 + r * .072));
-  await p.waitForSelector('.hero.show'); check(await p.evaluate(() => localStorage.getItem('geheimnis:offen')) === '1', `${name}: danach offen und gemerkt`); await ctx.close();
+  await p.waitForSelector('.hero.show'); check(await p.evaluate(() => localStorage.getItem('geheimnis:offen')) === '1', `${name}: danach offen und gemerkt`);
+  await p.locator('#berg').evaluate(e => e.scrollIntoView()); await p.locator('.ort button').first().dispatchEvent('click'); await p.waitForTimeout(400); const q = await p.evaluate(() => [[110, 330], [480, 200]].map(([x, y]) => { const r = new DOMPoint(x, y).matrixTransform(document.querySelector('svg.szene').getScreenCTM()); return [r.x, r.y]; }));
+  await tipp('touchStart', ...q[0]); for (let i = 1; i <= 12; i++) { await tipp('touchMove', q[0][0] + (q[1][0] - q[0][0]) * i / 12, q[0][1] + (q[1][1] - q[0][1]) * i / 12); await p.waitForTimeout(20); } await tipp('touchEnd'); await p.waitForSelector('.geschafft', { timeout: 5000 }).catch(() => {}); check(await p.locator('.geschafft').count() === 1, `${name}: Finger zieht die Gondel hinauf`); await ctx.close();
 }
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' }); let b;
@@ -50,7 +89,7 @@ async function finger(b, name, reducedMotion) {
     for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE)).ok) break; } catch (_) {} await new Promise(r => setTimeout(r, 100)); }
     b = await chromium.launch();
     const r = await Promise.allSettled([lauf(b, 'computer', { viewport: { width: 1280, height: 800 } }), lauf(b, 'handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })]);
-    r.push(...await Promise.allSettled([finger(b, 'finger', 'no-preference'), finger(b, 'finger, wenig Bewegung', 'reduce')]));
+    r.push(...await Promise.allSettled([finger(b, 'finger', 'no-preference'), finger(b, 'finger, wenig Bewegung', 'reduce'), tasten(b, 'klein', 320, 568), tasten(b, 'quer', 844, 390), tasten(b, 'tablet', 820, 1180)]));
     r.forEach(x => { if (x.status === 'rejected') { console.error(String(x.reason)); fehler++; } });
   } catch (e) { console.error(e); fehler++; } finally { if (b) await b.close(); srv.kill(); }
   console.log(fehler ? `${fehler} Fehler` : 'alles ok'); process.exit(fehler ? 1 : 0);
