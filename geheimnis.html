@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
 <meta name="theme-color" content="#071428">
 <title>Das Geheimnis</title>
 <meta name="claude:search" content="Die Auflösung eines Weihnachtsrätsels für Kinder: Unter Nordlichtern baut sich Stein für Stein ein Iglu auf, ein kleiner Eisbär mit Weihnachtsmütze winkt, Jingle Bells spielt als Spieluhr. Danach fünf Abenteuer zum Mitmachen auf einem Berg und der Weg zu Kalender und Spielen.">
@@ -89,6 +91,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .bubble::after{content:"";position:absolute;left:40px;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:var(--snow)}
 .down{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:4;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .6s 1.5s}.down:active{transform:translateX(-50%) scale(.97)}
 .show .down{opacity:1;visibility:visible}
+/* Tablet hochkant: Flocke steht links, sonst verdeckt er Emil */
+@media(min-width:701px) and (max-width:1100px) and (orientation:portrait){.flocke{right:auto;left:2%;height:24vh}.bubble.anch{left:22vw;right:22vw!important;max-width:none;bottom:auto!important;top:calc(13% + 190px);text-align:center}.bubble.anch::after{display:none}}
 @media(max-width:480px) and (orientation:portrait){.bubble{max-width:78vw;font-size:17px}}
 @media(max-width:359px){.title h1{font-size:33px}}
 /* Handy quer: Überschrift oben, Sprechblase links daneben, alles auf einem Bildschirm */
@@ -121,6 +125,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .wege{position:relative;flex:1;width:min(100%,1100px);min-height:380px;margin:0;padding:0;list-style:none}
 .ort{position:absolute;left:var(--x);top:var(--y);translate:-50% -50%}
 .ort button{display:grid;justify-items:center;gap:4px;padding:4px;border:0;background:none;color:var(--snow);font-size:21px;font-weight:800;line-height:1.1;cursor:pointer;-webkit-tap-highlight-color:transparent;text-shadow:0 2px 0 #071a44,0 0 8px #071a44,0 0 8px #071a44;transition:transform .15s cubic-bezier(.23,1,.32,1)}
+.ort span{padding:1px 12px 3px;border-radius:99px;background:#071a44c4}
 .ort button:active{transform:scale(.96)}
 .ort i{position:relative;display:block;width:var(--g);height:var(--g);border:6px solid #f4f8ff;border-radius:50%;background-size:cover;background-color:#0f2747;box-shadow:0 8px 22px #071a4499}
 .ort button:focus-visible{outline:none}.ort button:focus-visible i{outline:5px solid #0f2747;outline-offset:3px}
@@ -207,7 +212,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .allbtn{min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
 .eltern{max-width:680px;margin:34px auto 0;text-align:left;color:#d5e5f7;font-size:17px;border-top:1px solid #35537c}
 .eltern summary{min-height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ice);font-weight:700}
-.eltern dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:8px 0 0}.eltern dt{font-weight:800}.eltern dd{margin:0}.eltern a{color:var(--gold);display:inline-block;padding:6px 0;margin-right:22px;font-weight:700}
+.eltern dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:8px 0 0}.eltern dt{font-weight:800}.eltern dd{margin:0}.eltern a{color:var(--gold);display:inline-block;padding:10px 0;margin-right:22px;font-weight:700}
 </style>
 <section class="kapitel when" id="wann">
   <h2 id="tage">Noch <b id="days">–</b>-mal schlafen!</h2>

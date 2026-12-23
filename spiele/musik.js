@@ -24,7 +24,7 @@
   btn.type = 'button'; btn.className = 'musik-btn';
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="x" d="M3 3l18 18"/></svg>';
   const css = document.createElement('style');
-  css.textContent = '.musik-btn{position:fixed;right:14px;bottom:14px;z-index:20;width:52px;height:52px;flex:none;border-radius:50%;border:4px solid var(--gold,#c9a227);background:var(--paper,#fff8e7);color:var(--green,#1f5a2c);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 0 #0003}.bar .musik-btn{position:static;width:48px;height:48px;box-shadow:none}.musik-btn svg{width:26px;height:26px}.musik-btn .x{display:none}.musik-btn.off{color:var(--red,#c8202a)}.musik-btn.off .x{display:inline}.musik-btn[hidden]{display:none}';
+  css.textContent = '.musik-btn{position:fixed;right:14px;top:18px;z-index:20;width:52px;height:52px;flex:none;border-radius:50%;border:4px solid var(--gold,#c9a227);background:var(--paper,#fff8e7);color:var(--green,#1f5a2c);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 0 #0003}.bar .musik-btn{position:static;width:48px;height:48px;box-shadow:none}.musik-btn svg{width:26px;height:26px}.musik-btn .x{display:none}.musik-btn.off{color:var(--red,#c8202a)}.musik-btn.off .x{display:inline}.musik-btn[hidden]{display:none}';
   document.head.appendChild(css); document.body.appendChild(btn);
 
   const hier = () => !home.hidden || (reise && !reise.hidden) || !play.hidden;   // wo überhaupt Musik läuft
