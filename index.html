@@ -105,20 +105,21 @@ button{font:inherit}
 .funke{left:50%;top:54%;width:calc(var(--s) * var(--g));aspect-ratio:1;background:var(--f);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 92%,50% 71%,21% 92%,32% 57%,2% 35%,39% 35%);opacity:0;pointer-events:none}
 .offen .funke{animation:funke 2.2s var(--d) cubic-bezier(.15,.7,.4,1) both}
 @keyframes funke{0%{opacity:0;transform:none}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(calc(var(--s) * var(--x)),calc(var(--s) * var(--y))) rotate(var(--r))}}
-.bear{position:absolute;bottom:6%;left:max(2%,calc(50% - var(--dw) - 190px));width:var(--bw)}
-.bear{border-radius:26px;border:4px solid var(--gold);box-shadow:0 12px 30px #0008;animation:bob 3.2s ease-in-out infinite}
+.bear{position:absolute;bottom:5%;left:max(2%,calc(50% - var(--dw) - 200px));width:var(--bw);padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 12px 12px #0007);-webkit-tap-highlight-color:transparent;animation:bob 3.2s ease-in-out infinite}
+.bear img{display:block;width:100%;height:auto}
+.bear:focus-visible{outline:4px solid var(--snow);outline-offset:4px;border-radius:20px}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
 .note{left:50%;top:90%;transform:translate(-50%,-50%) rotate(-4deg);width:34%;background:#fffbe9;border:3px solid #56a82e;border-radius:6px;padding:6px 10px;font:max(18px,calc(var(--s) * .024))/1.05 "Gochi Hand",cursive;color:#2b6a12;text-align:center;box-shadow:0 6px 14px #0006;z-index:2}
 .taunt::before{content:"";display:block;width:110px;height:85px;margin:0 auto 8px;border-radius:12px;border:3px solid #56a82e;background:url(img/grinch.jpg) center/cover}
 .taunt{position:fixed;left:50%;top:18%;transform:translate(-50%,0) rotate(-4deg) scale(.4);opacity:0;z-index:25;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 30px 10px 26px;padding:12px 22px;font:clamp(26px,6vw,40px)/1.05 "Gochi Hand",cursive;color:#2b6a12;box-shadow:0 12px 30px #0008;transition:.35s cubic-bezier(.3,1.6,.5,1);pointer-events:none;text-align:center;max-width:90vw}
 .taunt.on{opacity:1;transform:translate(-50%,0) rotate(-4deg) scale(1)}
-.bubble{position:absolute;left:max(2%,calc(50% - var(--dw) - 290px));bottom:calc(6% + var(--bw) * 1.08);z-index:3;width:min(92%,330px);background:var(--snow);color:#13243d;border-radius:22px;padding:14px 18px;font-size:19px;line-height:1.35;font-weight:700;box-shadow:0 10px 30px #0007;opacity:0;transform:translateY(8px);transition:.4s}
+.bubble{position:absolute;left:max(2%,calc(50% - var(--dw) - 290px));bottom:calc(5% + var(--bw) * 1.42);z-index:3;width:min(92%,330px);background:var(--snow);color:#13243d;border-radius:22px;padding:14px 18px;font-size:19px;line-height:1.35;font-weight:700;box-shadow:0 10px 30px #0007;opacity:0;transform:translateY(8px);transition:.4s}
 .bubble.on{opacity:1;transform:none}
 .bubble::after{content:"";position:absolute;left:150px;bottom:-14px;border:14px solid transparent;border-bottom:0;border-top-color:var(--snow)}
 /* Handy und Tablet hoch: Flocke und Sprechblase stehen über dem Geschenk, nichts verdeckt sich */
-@media(max-width:1100px) and (orientation:portrait){.scene{--s:min(var(--h),186vw);--bw:clamp(76px,21vw,150px)}.pic{top:calc(var(--h) - var(--s))}.wald{-webkit-mask:linear-gradient(#0000,#000 14%);mask:linear-gradient(#0000,#000 14%)}.bear{left:4%;top:44px;bottom:auto;border-radius:20px}.bubble{left:calc(4% + var(--bw) + 18px);right:4%;width:auto;max-width:360px;top:68px;bottom:auto;font-size:clamp(15px,4.3vw,20px);line-height:1.28;padding:10px 14px}.bubble::after{left:-13px;top:20px;bottom:auto;border:12px solid transparent;border-left:0;border-right-color:var(--snow)}}
+@media(max-width:1100px) and (orientation:portrait){.scene{--s:min(var(--h),186vw);--bw:clamp(76px,21vw,150px)}.pic{top:calc(var(--h) - var(--s))}.wald{-webkit-mask:linear-gradient(#0000,#000 14%);mask:linear-gradient(#0000,#000 14%)}.bear{left:4%;top:44px;bottom:auto;filter:none}.bear img{border-radius:20px;border:4px solid var(--gold);box-shadow:0 12px 30px #0008}.bubble{left:calc(4% + var(--bw) + 18px);right:4%;width:auto;max-width:360px;top:68px;bottom:auto;font-size:clamp(15px,4.3vw,20px);line-height:1.28;padding:10px 14px}.bubble::after{left:-13px;top:20px;bottom:auto;border:12px solid transparent;border-left:0;border-right-color:var(--snow)}}
 /* Handy quer */
-@media(max-height:480px){.scene{--bw:38vh}.note{font-size:15px;padding:3px 5px}.bear,.bubble{left:max(2%,calc(50% - var(--dw) / 2 - 340px))}.bubble::after{left:46px}.bubble{width:min(290px,34vw);font-size:16px;padding:10px 14px}}
+@media(max-height:480px){.scene{--bw:30vh}.note{font-size:15px;padding:3px 5px}.bear,.bubble{left:max(2%,calc(50% - var(--dw) / 2 - 340px))}.bubble::after{left:46px}.bubble{width:min(290px,34vw);font-size:16px;padding:10px 14px}}
 @media(max-width:359px){.note{font-size:15px;padding:5px 4px}}
 </style>
 <header class="scene">
@@ -135,10 +136,37 @@ button{font:inherit}
         </div>
       <button class="tipp" id="tipp" type="button" aria-label="Zahlenschloss heranholen"></button>
     </div>
-    <img class="bear" id="bear" src="img/flocke.jpg" alt="Eisbär Flocke winkt">
+    <button class="bear" id="bear" type="button" aria-label="Flocke die Geschichte noch einmal erzählen lassen"><picture><source media="(orientation:landscape)" srcset="img/start/flocke-zeigt.webp"><img src="img/flocke.jpg" alt=""></picture></button>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
   </div>
 </header>
+
+<style>
+/* Flockes Geschichte: liegt über allem und bleibt stehen, bis man weitertippt */
+.erzaehlt{position:fixed;inset:0;z-index:18;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center;width:100%;padding:72px 16px max(20px,env(safe-area-inset-bottom));background:#071a44d9;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .25s cubic-bezier(.23,1,.32,1),visibility 0s .25s}
+.erzaehlt.da{opacity:1;visibility:visible;transition-delay:0s}
+.erzaehlt img{align-self:end;max-width:100%;max-height:min(100%,460px);object-fit:contain;min-height:0;margin-bottom:-14px;filter:drop-shadow(0 12px 14px #0007)}
+.erzaehlt img.comic{align-self:center;margin:0 0 18px;border:5px solid var(--gold);border-radius:18px;background:var(--gold);filter:none;box-shadow:0 16px 40px #0009}
+.blatt{position:relative;z-index:1;width:min(100%,640px);padding:20px 22px 18px;border-radius:26px;background:var(--snow);color:#13243d;box-shadow:0 18px 40px #0008}
+.blatt p{display:grid;align-items:center;min-height:4.05em;margin:0;font-size:clamp(21px,3vh,30px);line-height:1.35;font-weight:700;text-wrap:pretty}
+.blatt .fuss{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.punkte{display:flex;flex:none;gap:8px}.punkte i{flex:none;width:12px;height:12px;border-radius:50%;background:#b9cfe9}.punkte i.an{background:#d7263d}
+.blatt button{min-height:56px;border:0;border-radius:99px;font-weight:800;cursor:pointer;transition:transform .15s cubic-bezier(.23,1,.32,1)}
+.blatt button:active{transform:scale(.97)}.blatt button:focus-visible{outline:4px solid #0f2747;outline-offset:3px}
+.weiter{flex:none;white-space:nowrap;padding:0 26px;background:var(--gold);color:#3b2000;font-size:22px;box-shadow:0 5px 0 #b9852a}
+.davor{padding:0 14px;background:none;color:#2c5486;font-size:18px}.davor[hidden]{display:block;visibility:hidden}
+@media(max-width:440px){.blatt{padding:18px 16px 16px}.blatt .fuss{gap:6px}.punkte{gap:5px}.punkte i{width:9px;height:9px}.weiter{padding:0 18px;font-size:20px}.davor{padding:0 4px;font-size:17px}}
+/* Quer: Bild links, Text rechts */
+@media(orientation:landscape){.erzaehlt{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,44px);padding:24px max(5vw,calc(50vw - 520px))}.erzaehlt img,.erzaehlt img.comic{align-self:center;justify-self:end;margin:0;max-height:min(100%,520px)}}
+@media(max-height:480px){.erzaehlt{padding:12px 72px 12px 5vw}.blatt{padding:14px 18px}.blatt p{font-size:20px;line-height:1.3}.blatt .fuss{margin-top:8px}.blatt button{min-height:48px}}
+</style>
+<div class="erzaehlt" id="erzaehlt" role="dialog" aria-modal="true" aria-label="Flocke erzählt" inert>
+  <img id="szeneBild" src="img/start/flocke-jubelt.webp" alt="">
+  <div class="blatt">
+    <p id="szeneText" aria-live="polite"></p>
+    <div class="fuss"><button class="davor" id="davor" type="button" hidden>Zurück</button><span class="punkte" id="punkte" aria-hidden="true"></span><button class="weiter" id="weiter" type="button">Weiter</button></div>
+  </div>
+</div>
 
 <style>
 /* Das große Schloss liegt über der Szene, klein und unsichtbar auf dem gemalten Schloss, bis man es antippt.
@@ -220,7 +248,7 @@ button{font:inherit}
 {
 document.getElementById('pfoten').innerHTML = ART.hand(262,1115,1.6,-25)+ART.hand(335,1055,1.4,15)+ART.hand(925,1070,1.4,-15)+ART.hand(1000,1125,1.6,25)+ART.hand(470,900,1.2,-20,.8);
 const taunt = document.getElementById('taunt'); let tt = null;
-function grinch(t, ms=2600){ taunt.textContent = t; taunt.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>taunt.classList.remove('on'), ms); }
+function grinch(t, ms=4000){ taunt.textContent = t; taunt.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>taunt.classList.remove('on'), ms); }
 const TAUNTS = ['Hähä! Falsch!','Ätsch! Das war nix!','Mein Schloss knackt ihr NIE!','Hihi! Nochmal zählen!'];
 
 /* ---------- Schneefall ---------- */
@@ -272,30 +300,44 @@ function chime(seq, gap=.09, vol=.2){ if(!ac) return; const t = ac.currentTime; 
 
 /* ---------- Sprechblase ---------- */
 const bubble = document.getElementById('bubble'), lupe = document.getElementById('lupe'), tip = document.getElementById('tip'), TIP = tip.textContent;
-let typing = null;
+/* Der ganze Satz steht sofort da und bleibt, bis etwas Neues passiert: Die Kinder lesen in ihrem Tempo */
 function say(text){
   if(lupe.classList.contains('da')) tip.textContent = text;   // am großen Schloss steht Flockes Antwort auf der Platte
-  bubble.classList.add('on'); bubble.textContent = '';
-  clearInterval(typing); let i = 0;
-  typing = setInterval(()=>{ bubble.textContent = text.slice(0, ++i); if(i>=text.length) clearInterval(typing); }, still ? 0 : 28);
+  bubble.classList.add('on'); bubble.textContent = text;
 }
 
 /* ---------- Knöpfe ---------- */
 const bSound = document.getElementById('btnSound');
 bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .55 : 0; if(music){ if(ac) bgm.play().catch(()=>{}); } else bgm.pause(); });
 
-const intro = [
-  'Hallo Anton, hallo Emil! Ich bin Flocke, ein kleiner Eisbär.',
-  'Der Grinch hat euer Weihnachtsgeheimnis in dieses Geschenk eingesperrt. Seht ihr seine grünen Fußspuren?',
-  'Das Christkind hat mir alles erzählt: Den Code hat er in euer Kreuzworträtsel verwandelt!',
-  'Löst das Rätsel. Jedes Wort verrät eine Ziffer. Tippt dann auf das Schloss!'
+/* ---------- Flockes Geschichte: [Bild, Comicbild?, Bildbeschreibung, Text] ---------- */
+const GESCHICHTE = [
+  ['img/start/flocke-jubelt.webp', false, 'Eisbär Flocke jubelt', 'Hallo Anton, hallo Emil! Ich bin Flocke, ein kleiner Eisbär.'],
+  ['img/start/grinch-klaut.webp', true, 'Der Grinch schleicht mit dem goldenen Geschenk davon', 'Der Grinch hat euer Weihnachtsgeheimnis in ein Geschenk eingesperrt. Seine grünen Fußspuren haben ihn verraten!'],
+  ['img/christkind.jpg', true, 'Das Christkind neben dem goldenen Geschenk', 'Das Christkind hat mir alles erzählt: Der Grinch hat den Code in euer Kreuzworträtsel verwandelt!'],
+  ['img/start/flocke-zeigt.webp', false, 'Flocke zeigt den Weg', 'Löst zuerst das Kreuzworträtsel. Jedes Wort verrät eine Ziffer. Dann tippt ihr auf das Schloss!']
 ];
-let iv = null;
+const erz = document.getElementById('erzaehlt'), szBild = document.getElementById('szeneBild'), szText = document.getElementById('szeneText'), weiter = document.getElementById('weiter'), davor = document.getElementById('davor'), punkte = document.getElementById('punkte');
+punkte.innerHTML = GESCHICHTE.map(()=>'<i></i>').join('');
+let seite = 0, seit = 0;
+function blatt(n){
+  seite = n; seit = performance.now(); const [bild, comic, alt, text] = GESCHICHTE[n];
+  szBild.src = bild; szBild.alt = alt; szBild.classList.toggle('comic', comic); szText.textContent = text;
+  davor.hidden = !n; weiter.textContent = n === GESCHICHTE.length-1 ? 'Los geht’s!' : 'Weiter';
+  [...punkte.children].forEach((p,i)=>p.classList.toggle('an', i===n));
+}
+function erzaehlen(){ GESCHICHTE.forEach(g=>{ new Image().src = g[0]; }); blatt(0); erz.classList.add('da'); erz.inert = false; stage.inert = true; weiter.focus({preventScroll:true}); }
+function weiterlesen(){
+  if(performance.now()-seit < 350) return;   // doppelt getippt überspringt nichts
+  if(seite < GESCHICHTE.length-1){ blatt(seite+1); chime([79,84], .07, .1); return; }
+  erz.classList.remove('da'); erz.inert = true; stage.inert = false; tipp.focus({preventScroll:true}); chime([74,78,81], .08, .14);
+  say('Tippt auf das Schloss! Wollt ihr alles noch einmal lesen, tippt auf mich.');
+}
+erz.addEventListener('click', e=>{ if(e.target === davor) return blatt(seite-1); weiterlesen(); });
+document.getElementById('bear').addEventListener('click', ()=>{ if(!opened) erzaehlen(); });
 document.getElementById('go').addEventListener('click',()=>{
   startMusic(); chime([74,78,81,86]);
-  document.getElementById('start').classList.add('gone');
-  let k = 0; say(intro[0]);
-  iv = setInterval(()=>{ if(++k<intro.length) say(intro[k]); else clearInterval(iv); }, 5200);
+  document.getElementById('start').classList.add('gone'); document.getElementById('start').inert = true; erzaehlen();
 });
 
 /* ---------- Zahlenschloss ---------- */
@@ -316,7 +358,7 @@ function einpassen(){
   gift.style.setProperty('--nah', `translate(${-x}px,${-y}px) scale(${nah})`);
 }
 function heran(){
-  clearInterval(iv); clearInterval(typing); einpassen(); tip.textContent = TIP;
+  einpassen(); tip.textContent = TIP;
   void panel.offsetWidth; stage.classList.add('nah'); lupe.classList.add('da'); lupe.inert = false; ins[aktiv].focus({preventScroll:true}); chime([72,79], .08, .15);
 }
 function zurueck(){ stage.classList.remove('nah'); lupe.classList.remove('da'); lupe.inert = true; }
@@ -362,12 +404,12 @@ gift.insertAdjacentHTML('beforeend', Array.from({length:34},()=>{
 function wackeln(){ gift.classList.remove('wackeln'); void gift.offsetWidth; gift.classList.add('wackeln'); }
 async function aufschliessen(){
   oeffnen.classList.remove('voll'); chime([72,76,79,84], .11, .22); say('Klick! Der Code stimmt!');
-  await warte(1300); zurueck(); say('Schaut auf das Schloss!');
+  await warte(2200); zurueck(); say('Schaut auf das Schloss!');
   await warte(1000); gift.classList.remove('zu'); wackeln(); chime([48,50,48,50], .1, .15);
   await warte(500); gift.classList.add('auf'); chime([91,96], .06, .25);
   await warte(700); gift.classList.add('ab');
-  await warte(650); chime([43], 0, .3); grinch('NEEEIN! Wie habt ihr das geschafft?!', 2000);
-  await warte(2100); gift.classList.remove('wackeln'); gift.classList.add('bereit'); tipp.setAttribute('aria-label', 'Geschenk öffnen'); tipp.focus({preventScroll:true});
+  await warte(650); chime([43], 0, .3); grinch('NEEEIN! Wie habt ihr das geschafft?!');
+  await warte(4000); gift.classList.remove('wackeln'); gift.classList.add('bereit'); tipp.setAttribute('aria-label', 'Geschenk öffnen'); tipp.focus({preventScroll:true});
   say('Jetzt seid ihr dran: Tippt auf die goldene Schleife!');
   erinnern = setInterval(()=>say('Traut euch! Tippt auf die leuchtende Schleife!'), 9000);
 }
@@ -378,7 +420,7 @@ tipp.addEventListener('click',()=>{
   chime([60,67,72,76,79,84,88,91,96], .1, .22); storm = 4;
   say('Oooh! Schaut mal, wie es leuchtet!');
   try{ sessionStorage.setItem('tuer','offen'); }catch(_){}
-  setTimeout(()=>{ location.href = 'geheimnis.html'; }, 3400);
+  setTimeout(()=>{ location.href = 'geheimnis.html'; }, 3800);
 });
 document.getElementById('form').addEventListener('submit',e=>{
   e.preventDefault(); if(opened) return;
@@ -389,7 +431,7 @@ document.getElementById('form').addEventListener('submit',e=>{
   rows.forEach((r,i)=>{ r.classList.remove('bad','good'); void r.offsetWidth; r.classList.add(ok[i]?'good':'bad'); });
   if(ok[0] && ok[1]){
     opened = true; ins.forEach(i=>i.disabled = true);
-    clearInterval(iv); aufschliessen();
+    aufschliessen();
   } else if(ok[0] || ok[1]){
     chime([67,64],.2,.16);
     grinch(TAUNTS[Math.random()*TAUNTS.length|0]);
