@@ -74,6 +74,7 @@
       map.append(b);
     });
     figur = el('img', 'rich'); figur.src = FACE[S.player]; figur.alt = S.NAMES[S.player]; stelle(jetzt); map.append(figur);
+    $('#rfilmLos').hidden = fertig < 9 || !filmFrei();
     $('#rname').textContent = `${S.NAMES[S.player]}s Reise`;
     $('#rgesch').textContent = `${fertig} von 9`; $('#rstern').textContent = `${R.alleSterne(stand)} von 27`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
   }
@@ -229,12 +230,54 @@
       funkeln(box); S.chime([67, 72, 76, 79, 84], .08, .15);
     });
   }
+  /* ---------- Film als große Belohnung ----------
+     Er zeigt das Iglu, also das eigentliche Geschenk: erst frei, wenn das Geheimnis auf diesem Gerät gelüftet ist */
+  const filmFrei = () => { try { return localStorage.getItem('geheimnis:offen') === '1'; } catch (_) { return false; } };
+  const film = $('#rfilm'), video = $('#rvideo'), filmEnde = $('#rfilmEnde');
+  let filmZu = null;
+  function abspielen() {
+    $('#rfilmFehler').hidden = true; filmEnde.hidden = true;
+    const p = video.play(); if (p) p.catch(() => {});      // startet er nicht von selbst, bleibt der Startknopf des Videos
+  }
+  function filmZeigen(danach) {
+    filmZu = danach; film.hidden = false; document.documentElement.classList.add('kino');
+    if (window.Musik) Musik.still(true);
+    if (!video.getAttribute('src')) video.src = 'film/das-gestohlene-geschenk.mp4'; else video.currentTime = 0;
+    abspielen(); video.focus({ preventScroll: true });
+  }
+  function filmSchliessen() {
+    if (film.hidden) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    video.pause(); film.hidden = true; document.documentElement.classList.remove('kino');
+    if (window.Musik) Musik.still(false);
+    const f = filmZu; filmZu = null; if (f) f();
+  }
+  video.addEventListener('ended', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen();
+    filmEnde.hidden = false; $('#rfilmWeiter').focus();
+  });
+  video.addEventListener('play', () => { filmEnde.hidden = true; });
+  video.addEventListener('error', () => { $('#rfilmFehler').hidden = false; });
+  $('#rfilmX').addEventListener('click', filmSchliessen);
+  $('#rfilmWeiter').addEventListener('click', filmSchliessen);
+  $('#rfilmNochmal').addEventListener('click', () => { video.currentTime = 0; abspielen(); video.focus({ preventScroll: true }); });
+  function filmKarte() {                           // großes Vorschaubild mit Startknopf, oder der Hinweis aufs Zahlenschloss
+    if (!filmFrei()) {
+      const p = el('p', 'rfilmzu', 'Hier wartet noch eine große Überraschung! Knackt zuerst das Zahlenschloss und wischt das Eis frei. '), a = el('a', '', 'Zum Zahlenschloss');
+      a.href = 'index.html'; p.append(a); return p;
+    }
+    const b = el('button', 'rfilmkarte'); b.type = 'button'; b.setAttribute('aria-label', 'Film ab! Das gestohlene Geschenk');
+    b.append(bild('film/vorschau.jpg'), el('span', '', 'Film ab!'));
+    b.addEventListener('click', () => filmZeigen(() => b.focus({ preventScroll: true })));
+    return b;
+  }
   function sieg() {
     const h = el('h2', '', `${S.NAMES[S.player]}, du hast den Grinch gefangen!`); h.id = 'rdlgH';
     const gaben = el('div', 'rgaben'); gaben.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) { const g = bild('img/geschenk.jpg'); g.style.animationDelay = i * .12 + 's'; gaben.append(g); }
     const n = R.alleSterne(stand);
-    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, gaben, el('p', 'big', `${n} von 27 Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
-      el('p', 'rfast', n < 27 ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
+    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, el('p', 'rfast', filmFrei() ? 'Und hier ist deine große Belohnung!' : 'Das hast du toll gemacht!'), filmKarte(), gaben, el('p', 'big', `${n} von 27 Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
+      el('p', '', n < 27 ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
       reihe(button('Zur Karte', false, () => { zu(); musik('karte'); })));
     funkeln(box);
   }
@@ -262,7 +305,8 @@
   $('#reiseLos').addEventListener('click', oeffnen);
   $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; S.renderHome(); musik('start'); $('#reiseLos').focus(); });
   $('#rnochmal').addEventListener('click', async () => { for (const n of [0, 3, 6, 9]) if (stand.szenen.includes(n)) await szenen(n); });
+  $('#rfilmLos').addEventListener('click', () => filmZeigen(() => $('#rfilmLos').focus()));
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden) karte(); }, 150); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !film.hidden) { filmSchliessen(); return; } if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
 })();
