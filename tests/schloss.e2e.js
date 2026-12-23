@@ -10,7 +10,9 @@ async function lauf(b, name, W, H, handy, reducedMotion) {
   const shot = n => p.screenshot({ path: `${SHOTS}/schloss-${name}-${n}.png` }), hat = k => p.evaluate(k => document.getElementById('gift').classList.contains(k), k);
   const tip = async s => { const q = await p.locator(s).boundingBox(), x = q.x + q.width / 2, y = q.y + q.height * .17; handy ? await p.touchscreen.tap(x, y) : await p.mouse.click(x, y); };
   const taste = z => p.locator('#tasten button', { hasText: z }).evaluate(e => e.click()), absenden = () => p.locator('.open-btn').evaluate(e => e.click());
-  await p.goto(BASE); await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(1100);
+  await p.goto(BASE); await p.waitForTimeout(500); await shot('0-start');
+  check(await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), k = r('#go'), t = r('.psst p'), f = r('.zeigt'), ueber = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return k.top >= 0 && k.bottom <= innerHeight && k.right <= innerWidth && f.height > 60 && !ueber(k, t) && !ueber(k, f) && !ueber(f, t); }), `${name}: Start passt auf den Bildschirm, nichts verdeckt sich`);
+  await p.locator('#go').dispatchEvent('click'); await p.waitForTimeout(1100);
   await tip('#tipp'); check(!(await hat('offen')) && /^Z/.test(await p.waitForFunction(() => document.getElementById('bubble').textContent).then(h => h.jsonValue())), `${name}: ohne Code bleibt das Geschenk zu`);
   await p.waitForTimeout(2600); await shot('1-zu');
   for (const z of '0000000000') await taste(z); await absenden(); check(!(await hat('auf')) && await p.locator('.row.bad').count() === 2, `${name}: falscher Code`);
