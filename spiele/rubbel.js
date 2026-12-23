@@ -213,14 +213,18 @@
     box.append(b); karte.append(box); karte.hidden = false; b.focus({ preventScroll: true });
   }
   const ANSAGE = l => { const p = R.plan(l); return p.boss ? ['Achtung, Jagd!', 'Der Grinch flitzt unter dem Eis herum. Kitzel ihn dreimal durch schnelles Rubbeln!'] : l === 2 ? ['Vorsicht, Grinch!', 'Grüne Pfoten führen zu ihm. Wacht er auf, kitzel ihn schnell, sonst friert er alles zu!'] : ['Weiter geht\'s!', `${p.geschenke} Geschenke, ${p.grinche === 1 ? 'ein Grinch' : p.grinche + ' Grinche'} und kälterer Wind!`]; };
+  function funken() {
+    for (let i = 0; i < 6; i++) S.spaeter(() => spritz(W * (.15 + Math.random() * .7), H * (.2 + Math.random() * .5), 30, BUNT, 800, 'stern'), i * 160);
+    S.spaeter(() => S.chime([72, 76, 79, 84, 88, 91], .08, .16), 250);
+  }
   function geschafft() {
     laeuft = false; kratzTon(0); finger.clear(); hand = null;
+    if (sp.station) { S.spaeter(() => sp.station.fertig(true, { warm: st.warm, punkte: st.punkte, nochmal: !sp.kakao }), 1900); funken(); return; }
     const b = R.bonus(st), s = R.sterne(st), v = R.rang(sp.runden).name;
     sp.punkte += st.punkte + b.runde + b.warm; st.punkte = 0; sp.runde += b.runde; sp.warm += b.warm; sp.runden++;
     S.rubbelSichern(sp.punkte); rekordJagd();
     const boss = st.plan.boss, rang = R.rang(sp.runden), l = st.level;
-    for (let i = 0; i < 6; i++) S.spaeter(() => spritz(W * (.15 + Math.random() * .7), H * (.2 + Math.random() * .5), 30, BUNT, 800, 'stern'), i * 160);
-    S.spaeter(() => S.chime([72, 76, 79, 84, 88, 91], .08, .16), 250);
+    funken();
     S.spaeter(() => {
       const [t1, t2] = ANSAGE(l + 1), zeilen = [`+${b.runde} für die Runde, +${b.warm} für warme Hände`];
       if (rang.name !== v) zeilen.push(`Neuer Rang: ${rang.name}!`);
@@ -235,7 +239,7 @@
       S.spaeter(() => zeigeKarte('img/flocke.jpg', 'Kalte Hände!', ['Flocke bringt dir einen heißen Kakao. Den gibt es nur einmal!'], 'Weiterrubbeln!', () => { R.kakao(st); hudAlt = ''; laeuft = true; S.chime([72, 79, 84], .08, .15); }), 700);
       return;
     }
-    S.spaeter(ende, 900);
+    S.spaeter(sp.station ? () => sp.station.fertig(false, {}) : ende, 900);
   }
   function ende() {
     sp.punkte += st.punkte; st.punkte = 0; laeuft = false;
@@ -250,9 +254,9 @@
 
   /* ---------- Ablauf ---------- */
   function runde(l) {
-    feldWahl(); st = R.neu(l, W, H); teile = []; texte = []; flieger = []; zuFrieren.length = 0; finger.clear(); hand = null; zuletztY = H; eisWeg = 0; wackel = 0; glitzer = .8; hudAlt = '';
+    feldWahl(); st = R.neu(l, W, H); if (sp.station) st.plan.bild = sp.station.bild; teile = []; texte = []; flieger = []; zuFrieren.length = 0; finger.clear(); hand = null; zuletztY = H; eisWeg = 0; wackel = 0; glitzer = .8; hudAlt = '';
     lade(st.plan.bild); lade(R.plan(l + 1).bild); maleEis();
-    $('#stat').innerHTML = '<small>Runde</small>' + l;
+    $('#stat').innerHTML = sp.station ? '' : '<small>Runde</small>' + l;
     laeuft = true; hud(); groesse();
     banner(st.plan.boss ? 'Fang den Grinch!' : `Finde ${st.plan.geschenke} Geschenke!`, st.plan.boss ? 'rot' : '');
   }
@@ -298,7 +302,8 @@
 
   window.RubbelSpiel = {
     // jagd = Rekorde zum Überholen: { wert, text, wer? }
-    start(jagd) { ['rot', 'blau', 'gruen', 'gold', 'grinch'].forEach(lade); sp = { punkte: 0, runden: 0, geschenke: 0, stern: 0, grinch: 0, runde: 0, warm: 0, kakao: true, jagd }; karte.hidden = true; rauschen(); runde(1); return schritt; },
+    // station = Station der Reise: { runde, bild, fertig(geschafft, ergebnis) }, sonst freies Spiel
+    start(jagd, station) { ['rot', 'blau', 'gruen', 'gold', 'grinch'].forEach(lade); sp = { punkte: 0, runden: 0, geschenke: 0, stern: 0, grinch: 0, runde: 0, warm: 0, kakao: true, jagd, station }; karte.hidden = true; rauschen(); runde(station ? station.runde : 1); return schritt; },
     stop() { laeuft = false; finger.clear(); clearTimeout(bannerUhr); q('banner').classList.remove('an'); karte.hidden = true; if (laut) laut.g.gain.setTargetAtTime(0, S.ac.currentTime, .02); },
     _test: { get st() { return st; }, get sp() { return sp; }, get laeuft() { return laeuft; }, runde, melde, get feld() { return [W, H]; } }   // nur für tests/rubbel.e2e.js
   };

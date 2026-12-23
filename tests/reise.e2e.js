@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const path = require('path');
 const PORT = 8900 + Math.floor(Math.random() * 90), URL = `http://127.0.0.1:${PORT}/spiele.html`, SHOTS = process.env.SHOTS || '/tmp';
 let fehler = 0; const check = (ok, n) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}`); if (!ok) fehler++; };
-// Geheimnis gelüftet: Station 9 noch einmal als neu gewonnen, dann den Film ansehen
+// Geheimnis gelüftet: Station 12 noch einmal als neu gewonnen, dann den Film ansehen
 async function film(page, name, shot, quer) {
   await page.evaluate(() => localStorage.setItem('geheimnis:offen', '1')); await page.reload(); await page.click('#reiseLos');
   await page.click('#rfilmLos'); const v = () => page.evaluate(() => { const x = document.querySelector('#rvideo'); return { t: x.currentTime, d: x.duration, p: x.paused, w: x.videoWidth, f: x.error && x.error.message }; });
@@ -13,9 +13,9 @@ async function film(page, name, shot, quer) {
   await page.click('#rfilmWeiter'); check(await page.locator('#rfilm').isHidden() && (await v()).p, `${name}: Film geschlossen`);
   await page.waitForFunction(() => Musik.zustand.laeuft, null, { timeout: 4000 }); check(true, `${name}: Musik läuft wieder`);
   await page.click('#rfilmLos'); await page.keyboard.press('Escape'); check(await page.locator('#rfilm').isHidden(), `${name}: Escape schließt den Film`);
-  await page.evaluate(() => { const k = 'spiele:reise:anton', d = JSON.parse(localStorage.getItem(k)); d.st9 = d.st[9]; delete d.st[9]; localStorage.setItem(k, JSON.stringify(d)); });
-  await page.reload(); await page.click('#reiseLos'); check(await page.locator('#rfilmLos').isHidden(), `${name}: Film erst nach Station 9`);
-  await page.locator('[data-nr="9"]').click(); await page.locator('#rbox .btn', { hasText: 'Los' }).click();
+  await page.evaluate(() => { const k = 'spiele:reise:anton', d = JSON.parse(localStorage.getItem(k)); delete d.st[12]; localStorage.setItem(k, JSON.stringify(d)); });
+  await page.reload(); await page.click('#reiseLos'); check(await page.locator('#rfilmLos').isHidden(), `${name}: Film erst nach Station 12`);
+  await page.locator('[data-nr="12"]').click(); await page.locator('#rbox .btn', { hasText: 'Los' }).click();
   await page.waitForFunction(() => window.Schnee3D && Schnee3D._state && Schnee3D._state.phase === 'winkel', null, { timeout: 30000 });
   await page.evaluate(() => { Schnee3D._hearts(3, 0); Schnee3D._tap(50); Schnee3D._tap(.1); });
   await page.waitForSelector('#rbox .rgesch', { timeout: 40000 }); await page.waitForTimeout(150);
@@ -33,10 +33,10 @@ async function lauf(browser, name, opt) {
   const quer = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   await page.goto(URL); await page.click('#reiseLos');
   check(await page.locator('#reise').isHidden(), `${name}: ohne Spieler keine Reise`);
-  check(await page.locator('.tile.zu').count() === 3, `${name}: ohne Spieler sind die Spiele zu`);
+  check(await page.locator('.tile.zu').count() === 4, `${name}: ohne Spieler sind die Spiele zu`);
   await page.evaluate(() => localStorage.setItem('spiele:memory-level:anton', 3));   // ein alter Rekord öffnet nichts
   await page.click('[data-player=anton]'); await shot('start');
-  check(await page.locator('.tile.zu').count() === 3, `${name}: alle Spiele noch verschlossen`);
+  check(await page.locator('.tile.zu').count() === 4, `${name}: alle Spiele noch verschlossen`);
   await page.click('[data-game=iglu]');
   check(/Station 2/.test(await page.locator('#bubble').innerText()) && await page.locator('#play').isHidden(), `${name}: Flocke zeigt den Weg zur Reise`);
   await page.click('#reiseLos');
@@ -44,16 +44,16 @@ async function lauf(browser, name, opt) {
   for (let i = 0; i < 3; i++) await klick('Weiter');
   check(await page.locator('.rort:not([disabled])').count() === 1, `${name}: nur Station 1 offen`);
   check(await quer(), `${name}: kein Querscrollen auf der Karte`); await page.waitForTimeout(300); await shot('karte');
-  for (let nr = 1; nr <= 9; nr++) {
+  for (let nr = 1; nr <= 12; nr++) {
     await page.locator(`[data-nr="${nr}"]`).click(); if (nr === 1) await shot('station');
     await klick('Los');
-    const spiel = ['memory', 'iglu', 'schneeball'][(nr - 1) % 3];
+    const spiel = ['memory', 'iglu', 'rubbel', 'schneeball'][(nr - 1) % 4];
     if (spiel === 'memory') {                      // Paare anhand der Bilder finden
       const srcs = await page.$$eval('.card img', a => a.map(i => i.getAttribute('src'))), seen = {};
       if (nr === 1) { await page.waitForTimeout(400); await shot('memory'); }
       const zu = () => page.waitForFunction(() => document.querySelector('.card') && !document.querySelector('.card.open:not(.done)'), null, { timeout: 15000 });
       await zu();
-      if (nr === 4) {                              // absichtlich verlieren: danach hilft Flocke mit zwei Paaren
+      if (nr === 5) {                              // absichtlich verlieren: danach hilft Flocke mit zwei Paaren
         for (let i = 0; i < 9 && !/Fast geschafft/.test(await page.locator('#rbox').innerText()); i++) {
           await page.evaluate(() => { const c = [...document.querySelectorAll('.card')], q = x => x.querySelector('img').getAttribute('src'), j = c.findIndex(x => q(x) !== q(c[0])); c[0].click(); c[j].click(); }); await page.waitForTimeout(1200);
         }
@@ -65,10 +65,19 @@ async function lauf(browser, name, opt) {
       await page.waitForFunction(() => IgluTest.state.phase === 'spiel', null, { timeout: 8000 });
       if (nr === 2) await shot('iglu');
       await page.evaluate(() => { const g = IgluTest.state.g; g.rings = g.goal - 1; g.grid[9] = Array(7).fill('eis'); IgluTest.land(); });
+    } else if (spiel === 'rubbel') {
+      await page.waitForFunction(() => RubbelSpiel._test.laeuft); await page.waitForTimeout(500); await shot('eis' + nr);
+      check(await page.evaluate(() => RubbelSpiel._test.st.plan.bild) === { 3: 'stube', 7: 'wald', 11: 'gipfel' }[nr], `${name}: Eis-Station ${nr} mit eigenem Bild`);
+      const kalt = () => page.evaluate(() => { RubbelSpiel._test.st.warm = .001; });
+      if (nr === 3) {                              // auskühlen, Kakao, auskühlen: nur diese Station noch mal
+        await kalt(); await page.click('.rb-karte .btn'); await kalt();
+        await page.waitForFunction(() => /Fast geschafft/.test(document.querySelector('#rbox').innerText)); await klick('Nochmal'); await page.waitForFunction(() => RubbelSpiel._test.laeuft && RubbelSpiel._test.st.warm > 60);
+      }
+      await page.evaluate(() => { const T = RubbelSpiel._test; T.st.dinge.forEach(d => { d.weg = true; }); T.st.fertig = true; T.melde([{ typ: 'fertig' }]); });
     } else {
       await page.waitForFunction(() => window.Schnee3D && Schnee3D._state && Schnee3D._state.phase === 'winkel', null, { timeout: 30000 });
-      if (nr === 3) await shot('duell');
-      if (nr === 3) {                              // einmal verlieren: nur diese Station noch mal
+      if (nr === 4) await shot('duell');
+      if (nr === 4) {                              // einmal verlieren: nur diese Station noch mal
         await page.evaluate(() => { Schnee3D._hearts(0, 3); Schnee3D._tap(50); Schnee3D._tap(.1); });
         await page.waitForFunction(() => /Fast geschafft/.test(document.querySelector('#rbox').innerText), null, { timeout: 30000 }); await shot('verloren');
         await klick('Nochmal'); await page.waitForFunction(() => Schnee3D._state && Schnee3D._state.phase === 'winkel' && Schnee3D._state.links === 3, null, { timeout: 30000 });
@@ -78,31 +87,31 @@ async function lauf(browser, name, opt) {
     await page.waitForSelector('#rbox.rende', { timeout: 30000 });
     if (nr === 1) { await page.waitForTimeout(1200); await shot('zaehlt'); }
     await page.waitForSelector('#rbox .rgesch', { timeout: 15000 }); await page.waitForTimeout(150);
-    if (nr === 1 || nr === 3) await shot('ende' + nr);
+    if (nr === 1 || nr === 4) await shot('ende' + nr);
     const m = await page.evaluate(() => Musik.zustand);
     check(m.laeuft && m.stueck === spiel, `${name}: Station ${nr} geschafft, Musik ${m.stueck}`);
     await klick('Weiter');
-    if (nr <= 3) { check(/freigeschaltet/.test(await page.locator('#rbox').innerText()), `${name}: Spiel ${nr} freigeschaltet`); if (nr === 1) { await page.waitForTimeout(300); await shot('frei'); } await klick('Weiter'); }
-    if (nr % 3 === 0) { if (nr === 9) await shot('niesen'); const n = nr === 9 ? 3 : 2; for (let i = 0; i < n; i++) await klick('Weiter'); }
-    if (nr < 9) await page.waitForSelector(`.rort.jetzt[data-nr="${nr + 1}"]`, { timeout: 8000 });
-    if (nr === 4) await shot('karte5');
+    if (nr <= 4) { check(/freigeschaltet/.test(await page.locator('#rbox').innerText()), `${name}: Spiel ${nr} freigeschaltet`); if (nr === 1) { await page.waitForTimeout(300); await shot('frei'); } await klick('Weiter'); }
+    if (nr % 4 === 0) { if (nr === 12) await shot('niesen'); const n = nr === 12 ? 3 : 2; for (let i = 0; i < n; i++) await klick('Weiter'); }
+    if (nr < 12) await page.waitForSelector(`.rort.jetzt[data-nr="${nr + 1}"]`, { timeout: 8000 });
+    if (nr === 5) await shot('karte6');
   }
   await page.waitForTimeout(700); await shot('sieg');
   check(/gefangen/.test(await page.locator('#rbox').innerText()), `${name}: Grinch gefangen`);
   check(await page.locator('.rfilmkarte').count() === 0 && /Zahlenschloss/.test(await page.locator('#rbox').innerText()), `${name}: Film verrät das Geheimnis nicht vorab`);
   await klick('Zur Karte'); check(await page.locator('#rfilmLos').isHidden(), `${name}: kein Filmknopf vor dem Geheimnis`);
-  check(await page.locator('#rgesch').innerText() === '9 von 9', `${name}: 9 Geschenke`); await shot('fertig');
+  check(await page.locator('#rgesch').innerText() === '12 von 12', `${name}: 12 Geschenke`); await shot('fertig');
   await page.evaluate(() => { const k = 'spiele:reise:anton', d = JSON.parse(localStorage.getItem(k)); d.st[1].p = 900; localStorage.setItem(k, JSON.stringify(d)); });
   await page.reload(); await page.click('#reiseLos');
   await film(page, name, shot, quer);
-  check(await page.locator('.rort.da').count() === 9, `${name}: Spielstand bleibt nach dem Neuladen`);
+  check(await page.locator('.rort.da').count() === 12, `${name}: Spielstand bleibt nach dem Neuladen`);
   await page.locator('[data-nr="1"]').click(); await klick('Los');
   await page.waitForFunction(() => document.querySelector('.card') && !document.querySelector('.card.open:not(.done)'), null, { timeout: 15000 });
   await page.evaluate(() => { const c = [...document.querySelectorAll('.card')], s = {}; c.forEach((x, i) => { const k = x.querySelector('img').getAttribute('src'); if (k in s) { c[s[k]].click(); x.click(); } else s[k] = i; }); });
   await page.waitForSelector('#rbox .rneu', { timeout: 20000 }).catch(async e => { await shot('fehler'); throw e; }); await page.waitForTimeout(350); await shot('rekord'); check(true, `${name}: Rekord geschlagen`);
   await klick('Weiter'); await page.click('#rzurueck'); await page.click('[data-player=emil]');
   check(/beginnt/.test(await page.locator('#reiseStand').innerText()), `${name}: Emil hat seine eigene Reise`);
-  check(await page.locator('.tile.zu').count() === 3, `${name}: bei Emil sind die Spiele noch zu`);
+  check(await page.locator('.tile.zu').count() === 4, `${name}: bei Emil sind die Spiele noch zu`);
   await page.click('[data-player=anton]'); check(await page.locator('.tile.zu').count() === 0, `${name}: bei Anton sind alle offen`);
   await page.click('[data-game=memory]'); await page.click('#go');
   check(/Level/.test(await page.locator('#stat').innerText()) && (await page.evaluate(() => Musik.zustand.stueck)) === 'memory', `${name}: freies Spiel mit eigener Musik`);

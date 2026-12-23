@@ -66,8 +66,7 @@
     bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
   }
   // Nur die Reise öffnet die Spiele, alte Rekorde nicht. Ohne gewählten Spieler ist alles zu
-  const OFFEN = ['rubbel'];   // schließt an das Eisfenster an und ist gleich spielbar
-  const gesperrt = g => !OFFEN.includes(g) && (!player || !Reise.frei(Reise.laden(store, player), g));
+  const gesperrt = g => !player || !Reise.frei(Reise.laden(store, player), g);
   function renderHome() {
     document.dispatchEvent(new Event('spielecke:start'));   // die Reise-Kachel zieht nach
     document.querySelectorAll('[data-player]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.player === player)));
@@ -832,7 +831,7 @@
     const b = bruder(), jagd = [];
     if (b) jagd.push({ wer: b.wer, wert: b.wert, text: `Du hast ${b.wer} überholt!` });
     if (rubbelAlt) jagd.push({ wert: rubbelAlt, text: 'Neuer Rekord!' });
-    loop(RubbelSpiel.start(jagd));
+    loop(RubbelSpiel.start(quest ? [] : jagd, quest && { runde: quest.runde, bild: quest.bild, fertig: questEnd }));
   }
 
   // Schnittstelle für die Reise (spiele/reise.js) und Eis-Detektive (spiele/rubbel.js)
