@@ -201,7 +201,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .fam{margin:0}.fam img{display:block;width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #7a4f1a55}
 .story .gold{margin-top:20px}.story .gold:focus-visible{outline-color:#13243d}
 .gross{width:min(96vw,900px);max-width:none;max-height:94vh;padding:0;border:5px solid #d4a640;border-radius:20px;background:#fdf1dc;overflow:auto}.gross::backdrop{background:#071428d9}
-.gross img{display:block;width:100%;height:auto}.gross form{position:sticky;bottom:0;padding:12px;text-align:center;background:#fdf1dc}.gross .big{animation:none;min-height:56px}
+.gross img{display:block;width:100%;height:auto}.gross .zurueck{position:sticky;top:10px;z-index:1;margin:10px}
 .end{text-align:center;padding:44px 16px 40px;background:#0f2747}
 .end>p{font-size:clamp(26px,5vw,38px);line-height:1.2;font-weight:800;color:var(--gold);margin:0 0 18px}
 .allbtn{min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ice);background:none;color:var(--snow);font-weight:700;font-size:18px;cursor:pointer}
@@ -236,7 +236,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
       <a class="gold" href="img/comic.jpg" id="comicAuf">Die Geschichte als Comic</a>
     </div>
   </div>
-  <dialog class="gross" id="comic" aria-label="Die Geschichte als Comic"><img src="img/comic.jpg" width="1055" height="1491" loading="lazy" alt="Comic: Der Grinch und das gestohlene Geheimnis"><form method="dialog"><button class="big">Schließen</button></form></dialog>
+  <dialog class="gross" id="comic" aria-label="Die Geschichte als Comic"><button class="zurueck" id="comicZu" type="button"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span>Zurück</span></button><img src="img/comic.jpg" width="1055" height="1491" loading="lazy" alt="Comic: Der Grinch und das gestohlene Geheimnis"></dialog>
 </section>
 <footer class="end">
   <p>Frohe Weihnachten, Anton und Emil!</p>
@@ -434,7 +434,13 @@ if(document.documentElement.classList.contains('offen')){
   // Browser erlauben Musik erst nach dem ersten Tippen
   document.addEventListener('click', e=>{ startMusic(); if(e.target.closest('#btnSound')) e.stopPropagation(); }, {capture:true, once:true});
 }
-document.getElementById('comicAuf').addEventListener('click', e=>{ const d = document.getElementById('comic'); if(d.showModal){ e.preventDefault(); d.showModal(); } });
+// Der offene Comic ist ein Eintrag im Verlauf: Die Zurück-Taste am Handy schließt ihn, statt die Seite zu verlassen
+const comic = document.getElementById('comic');
+document.getElementById('comicAuf').addEventListener('click', e=>{ if(comic.showModal){ e.preventDefault(); if(comic.open) return; comic.showModal(); comic.scrollTop = 0; history.pushState({comic:1}, ''); } });
+document.getElementById('comicZu').addEventListener('click', ()=>comic.close());
+comic.addEventListener('close', ()=>{ if(history.state && history.state.comic) history.back(); });
+addEventListener('popstate', e=>{ if(comic.open) comic.close(); else if(e.state && e.state.comic) history.back(); });
+if(history.state && history.state.comic) history.back();   // mit offenem Comic neu geladen
 const hin = id => document.getElementById(id).scrollIntoView({behavior: still ? 'auto' : 'smooth'});
 document.getElementById('down').addEventListener('click', ()=>hin('berg'));
 document.getElementById('bergWeiter').addEventListener('click', ()=>hin('wann'));

@@ -235,7 +235,7 @@
   }
   $('#go').addEventListener('click', () => { versus = false; start(); });
   $('#goVersus').addEventListener('click', () => { versus = true; start(); });
-  $('#back').addEventListener('click', home);
+  $('#back').addEventListener('click', () => { Belohnung.zu(); home(); });   // geht auch, während ein Fenster offen ist
   $('#aufhoeren').addEventListener('click', home);
   $('#again').addEventListener('click', () => { stop(); start(); });
   $('#toHome').addEventListener('click', home);

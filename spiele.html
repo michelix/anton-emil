@@ -45,6 +45,12 @@ h1,h2,h3{line-height:1.05;margin:0}
 @media (hover:hover){.zurueck:hover{background:#ffe08a}.zurueck:hover .zpfeil svg{transform:translateX(-3px)}}
 #home>.zurueck{position:sticky;top:10px;z-index:15;margin-bottom:12px}
 #reise .bar{position:sticky;top:0;z-index:15;margin:-8px -8px 8px;padding:8px 8px 12px;background:linear-gradient(var(--cream) 82%,transparent)}
+#play .bar{position:sticky;top:0;z-index:15}
+/* Ist ein Fenster offen (Pause, Geschichte, Punkte), bleibt der Zurück-Knopf davor und antippbar */
+:root:has(.over:not([hidden])) :is(#reise,#play) .bar{z-index:31;background:none;pointer-events:none}
+:root:has(.over:not([hidden])) .bar>:not(.zurueck){visibility:hidden}
+.bar .zurueck{pointer-events:auto}
+@media (orientation:portrait) and (max-width:520px){.over{padding-top:76px}}
 
 /* ---------- Spielerwahl ---------- */
 .players{display:flex;gap:14px;margin:0 0 22px}
