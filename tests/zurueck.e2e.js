@@ -27,12 +27,47 @@ async function lauf(b, name, viewport) {
   await p.goto(BASE + 'kalender.html'); check(await gut('.zurueck'), `${name}: Knopf im Kalender`); await p.evaluate(() => scrollTo(0, 500)); check(await gut('.zurueck'), `${name}: Kalender: bleibt stehen`);
   check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await p.close();
 }
+/* Echte Fingertipps am Handy: offene Fenster, Doppeltipps, Neuladen, Comic und Abenteuer */
+async function finger(b) {
+  const c = await b.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), n = 'finger', errs = []; let p;
+  const neu = async (szenen = [0, 4]) => {
+    if (p) await p.close(); p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(String(e)));
+    await p.goto(BASE + 'kalender.html'); await p.goto(BASE + 'geheimnis.html#offen');
+    await p.evaluate(s => localStorage.setItem('spiele:reise:anton', s), JSON.stringify({ ...JSON.parse(STAND), szenen }));
+    await p.goto(BASE + 'spiele.html', { referer: BASE + 'geheimnis.html' }); await p.tap('[data-player=anton]');
+  };
+  const wo = () => p.evaluate(() => location.pathname.split('/').pop() + ':' + ['home', 'reise', 'play', 'rdlg', 'pause', 'abenteuer'].filter(i => { const e = document.getElementById(i); return e && !e.hidden; }).join('+') + (document.querySelector('#comic[open]') ? 'comic' : ''));
+  // tippt wie ein Finger auf die Stelle, egal was darüber liegt
+  const tipp = async (sel, mal = 1) => { const r = await p.locator(sel).boundingBox(); for (let i = 0; i < mal; i++) { await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); if (mal > 1) await p.waitForTimeout(110); } await p.waitForTimeout(600); };
+  const ist = async (soll, was) => { const w = await wo(); check(w === soll, `${n}: ${was} (${w})`); };
+  const taste = async () => { await p.goBack(); await p.waitForTimeout(500); };
+  await neu([]); await p.tap('#reiseLos'); await p.waitForTimeout(300); await ist('spiele.html:reise+rdlg', 'Geschichte ist offen'); await tipp('#rzurueck'); await ist('spiele.html:home', 'Knopf geht auch bei offener Geschichte');
+  for (const g of ['iglu', 'rubbel', 'schneeball']) {
+    await neu(); await p.tap(`[data-game=${g}]`); await p.waitForTimeout(200); await p.tap('#go'); await p.waitForTimeout(g === 'schneeball' ? 3000 : 700);
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await ist('spiele.html:play+pause', `${g}: Pause`); await tipp('#back'); await ist('spiele.html:home', `${g}: Knopf geht auch in der Pause`);
+  }
+  await neu(); await p.tap('[data-game=memory]'); await p.waitForTimeout(300); await tipp('#back', 2); await ist('spiele.html:home', 'Doppeltipp im Spiel geht nur eine Ansicht zurück');
+  await p.tap('#reiseLos'); await p.waitForTimeout(300); await p.tap('[data-nr="1"]'); await p.tap('#rbox .btn'); await p.waitForTimeout(500); await tipp('#back', 2); await ist('spiele.html:reise', 'Doppeltipp in der Station führt zur Karte');
+  // Station geschafft und gleich über den Knopf zurück: Die nächste Station muss offen sein
+  await p.tap('[data-nr="5"]'); await p.tap('#rbox .btn'); await p.waitForTimeout(400); await p.evaluate(() => Spielecke.station.fertig(true, { fehler: 0, zeit: 20, paare: 6, zuege: 8, sek: 30 })); await p.waitForTimeout(300);
+  await tipp('#back'); await p.waitForTimeout(1800); check(await p.locator('.rort.jetzt').getAttribute('data-nr') === '6', `${n}: nach geschaffter Station ist die nächste offen`);
+  await neu(); await p.tap('[data-game=memory]'); await p.waitForTimeout(300); await p.reload(); await p.waitForTimeout(700); await taste(); await ist('geheimnis.html:', 'neu geladen im Spiel: Zurück-Taste wirkt sofort');
+  await neu(); await tipp('#home>.zurueck'); await ist('geheimnis.html:', 'Knopf führt zum Geheimnis'); await taste(); await ist('kalender.html:', 'danach springt die Zurück-Taste nicht wieder in die Spielecke');
+  const berg = async () => { await neu(); await p.goto(BASE + 'kalender.html'); await p.goto(BASE + 'geheimnis.html#offen'); await p.waitForTimeout(400); };
+  const los = async () => { await p.tap('#wege button >> nth=0'); await p.waitForTimeout(300); };
+  await berg(); await los(); await ist('geheimnis.html:abenteuer', 'Abenteuer offen'); await tipp('#abZu', 2); await ist('geheimnis.html:', 'Zum Berg: Doppeltipp verlässt die Seite nicht');
+  await los(); await taste(); await ist('geheimnis.html:', 'Abenteuer: Zurück-Taste'); await los(); await p.reload(); await p.waitForTimeout(600); await taste(); await ist('kalender.html:', 'Abenteuer neu geladen: Zurück-Taste wirkt sofort');
+  for (const [weg, was] of [[() => tipp('#comicZu', 2), 'Knopf'], [taste, 'Zurück-Taste']]) { await berg(); await p.locator('#comicAuf').scrollIntoViewIfNeeded(); await p.tap('#comicAuf'); await p.waitForTimeout(300); await ist('geheimnis.html:comic', 'Comic offen'); await weg(); await ist('geheimnis.html:', `Comic: ${was} schließt ihn`); await taste(); await ist('kalender.html:', `Comic: ${was}, danach zurück`); }
+  check(!errs.length, `${n}: keine Fehler ${errs.join(' | ')}`); await c.close();
+}
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' }); let b;
   try {
     for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE)).ok) break; } catch (_) {} await new Promise(r => setTimeout(r, 100)); }
     b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     const r = await Promise.allSettled([['handy', { width: 390, height: 844 }], ['klein', { width: 360, height: 640 }], ['computer', { width: 1280, height: 800 }]].map(([n, v]) => lauf(b, n, v)));
+    r.push(...await Promise.allSettled([finger(b)]));
     r.forEach(x => { if (x.status === 'rejected') { console.error(String(x.reason)); fehler++; } });
   } catch (e) { console.error(e); fehler++; } finally { if (b) await b.close(); srv.kill(); }
   console.log(fehler ? `${fehler} Fehler` : 'alles ok'); process.exit(fehler ? 1 : 0);

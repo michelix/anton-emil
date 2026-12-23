@@ -133,10 +133,14 @@
     if (st.spiel === 'schneeball' && window.Schnee3D && Schnee3D.warmUp) Schnee3D.warmUp();
     musik(st.spiel);
     sec.hidden = true; wrap.classList.remove('weit');
-    S.playStation({ nr, spiel: st.spiel, runde: st.runde, bild: st.bild, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => { zu(); zeigen(); } });
+    S.playStation({ nr, spiel: st.spiel, runde: st.runde, bild: st.bild, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => {
+      const d = danach; danach = null; if (d) zeigtBis = d.nr;      // erst an der alten Station stehen, dann loslaufen
+      zu(); zeigen(); if (d) weiter(d.nr, d.neu);
+    } });
   }
   // Memory verloren: Flocke findet beim nächsten Versuch zwei Paare mehr vorab, bis es geschafft ist
   const hilfe = {};
+  let danach = null;                               // geschaffte Station, deren Geschichte auf der Karte noch kommt, egal wie die Kinder zurückgehen
   function verloren(nr) {
     const st = R.STATIONEN[nr - 1], h = el('h2', '', 'Fast geschafft!'); h.id = 'rdlgH';
     if (st.spiel === 'memory') hilfe[nr] = (hilfe[nr] || 0) + 2;
@@ -148,11 +152,12 @@
     const spiel = R.STATIONEN[nr - 1].spiel, zeilen = R.punkte(spiel, d), s = R.sterne(spiel, d);
     delete hilfe[nr];
     const r = R.eintragen(stand, nr, s, R.summe(zeilen));
+    danach = { nr, neu: r.neu || !!(danach && danach.nr === nr && danach.neu) };
     R.sichern(S.store, S.player, stand);
     zaehlen({
       titel: `Station ${nr} geschafft!`, zeilen, alt: r.alt, sterne: s,
       erstes: () => { const g = el('p', 'rgesch'); g.append(bild('img/geschenk.jpg'), el('span', '', nr === N ? 'Der Grinch ist gefangen!' : 'Ein Geschenk zurückgeholt!')); return g; },
-      knoepfe: [['Weiter', () => zurKarte(nr, r.neu)], ['Nochmal', () => spiele(nr)]]
+      knoepfe: [['Weiter', () => S.verlassen()], ['Nochmal', () => spiele(nr)]]
     });
   }
   /* Ende mit hochzählenden Punkten, für Stationen und freie Spiele.
@@ -205,9 +210,7 @@
   }
 
   /* ---------- Ablauf ---------- */
-  async function zurKarte(nr, neu) {
-    zeigtBis = nr;                                 // erst an der alten Station stehen, dann loslaufen
-    S.verlassen();
+  async function weiter(nr, neu) {
     if (!neu) return;
     if (nr === N) musik('sieg');
     await freigeschaltet(nr);

@@ -147,10 +147,15 @@ function abenteuer({ klang, feier, still, sage }) {
     fenster.classList.add('geschafft'); klang([79, 84, 88, 91]); feier(.5, .4); $('#abWeiter').focus({ preventScroll: true });
   }
   const draussen = an => [...document.body.children].forEach(e => { if (e !== fenster && !e.matches('script,style,canvas,.ctrl')) e.inert = an; });
-  function auf(i) { fenster.hidden = false; document.documentElement.classList.add('drin'); draussen(true); history.pushState({ abenteuer: 1 }, ''); starten(i); klang([74, 81]); }
+  function auf(i) { if (weg) return; fenster.hidden = false; document.documentElement.classList.add('drin'); draussen(true); history.pushState({ abenteuer: 1 }, ''); starten(i); klang([74, 81]); }
   function zu() { if (jetzt === null) return; const b = knoepfe[jetzt]; jetzt = null; lauf++; fenster.hidden = true; document.documentElement.classList.remove('drin'); draussen(false); $('svg.szene').innerHTML = ''; berg.scrollIntoView({ block: 'start' }); (da.size === SZENEN.length ? document.getElementById('bergWeiter') : b).focus({ preventScroll: true }); if (da.size === SZENEN.length) feier(.5, .5); }
-  const raus = () => { if (jetzt !== null) history.back(); };   // auch die Zurück-Taste am Handy führt zum Berg
-  addEventListener('popstate', zu);
+  let weg = 0;
+  const raus = () => { if (jetzt === null) return; zu(); weg = setTimeout(() => { weg = 0; }, 600); history.back(); };   // sofort schließen: Ein Doppeltipp ginge sonst zwei Seiten zurück. Auch die Zurück-Taste am Handy führt zum Berg
+  addEventListener('popstate', e => {
+    if (weg) { clearTimeout(weg); weg = 0; return; }
+    if (jetzt !== null) zu(); else if (e.state && e.state.abenteuer) history.back();   // „Vorwärts“ gibt es hier nicht
+  });
+  if (history.state && history.state.abenteuer) { weg = setTimeout(() => { weg = 0; }, 600); history.back(); }   // mitten im Abenteuer neu geladen
   wege.addEventListener('click', e => { const b = e.target.closest('button'); if (b && jetzt === null) auf(+b.dataset.i); });
   $('#abZu').addEventListener('click', raus);
   $('#abWeiter').addEventListener('click', () => { const n = SZENEN.length, naechst = SZENEN.map((_, k) => (jetzt + 1 + k) % n).find(k => !da.has(SZENEN[k].id)); naechst === undefined ? raus() : starten(naechst); });
