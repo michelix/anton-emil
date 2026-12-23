@@ -155,7 +155,7 @@
   }
   /* Ende mit hochzählenden Punkten, für Stationen und freie Spiele.
      alt = bisheriger Rekord oder null; sterne fehlt im freien Spiel; der erste Knopf überspringt zuerst nur das Zählen */
-  function zaehlen({ titel, zeilen, alt, sterne: s = 0, mitSternen = true, erstes, knoepfe }) {
+  function zaehlen({ titel, zeilen, alt, sterne: s = 0, mitSternen = true, erstes, zusatz = [], knoepfe }) {
     const summe = R.summe(zeilen), h = el('h2', '', titel); h.id = 'rdlgH';
     const st = mitSternen ? sterne(0) : bild('img/flocke.jpg', 'rrund'), zahl = el('p', 'rzahl', '0'), liste = el('div', 'rliste'), info = el('div', 'rinfo');
     if (mitSternen) st.setAttribute('aria-label', `${s} von 3 Sternen`);
@@ -190,6 +190,7 @@
       if (alt === null) { info.append(erstes()); S.chime([72, 76, 79, 84, 88], .08, .15); if (s === 3) funkeln(box); }
       else if (summe > alt) { info.append(el('p', 'new rneu', `Neuer Rekord! +${summe - alt}`)); funkeln(box); S.chime([72, 79, 84, 88, 91, 96], .08, .16); }
       else info.append(el('p', 'rfast', summe === alt ? 'Genau dein Rekord!' : alt - summe <= 300 ? `Nur noch ${alt - summe + 10} Punkte bis zum neuen Rekord!` : `Dein Rekord: ${alt} Punkte`));
+      zusatz.forEach(z => info.append(el('p', '', z)));
       fertig = true;
     })();
   }

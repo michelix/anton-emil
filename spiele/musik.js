@@ -10,6 +10,7 @@
     memory: ['musik/memory-winter-chimes.mp3', .3],
     iglu: ['musik/iglu-the-builder.mp3', .3],
     schneeball: ['musik/schneeball-scheming-weasel.mp3', .35],
+    rubbel: ['musik/geheimnis-frost-waltz.mp3', .35],
     sieg: ['musik/sieg-evening-melodrama.mp3', .5]
   };
   const bgm = new Audio(STUECKE.start[0]);
