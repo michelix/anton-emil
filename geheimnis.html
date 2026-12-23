@@ -115,6 +115,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .kapitel h2{font-size:clamp(34px,6vw,58px);font-weight:800;text-align:center;text-shadow:0 3px 0 #071a44,0 0 18px #071a44}
 .gold{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:0 28px;border:0;border-radius:999px;background:var(--gold);color:#3b2000;font-weight:800;font-size:22px;text-decoration:none;text-align:center;line-height:1.15;cursor:pointer;box-shadow:0 6px 0 #b9852a;transition:transform .15s cubic-bezier(.23,1,.32,1)}
 .gold:active{transform:scale(.97)}.gold:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
+/* Jedes Kapitel füllt den Bildschirm, damit nicht schon das nächste hereinschaut */
+.when,.trau{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}.when .reihe,.trau .reihe{width:100%}
 .berg{min-height:100vh;min-height:100svh;padding:26px 16px 24px;display:flex;flex-direction:column;align-items:center;background-image:linear-gradient(#071a4466,#071a4400 30%),url(img/abenteuer/gipfel.webp);background-position:50% 70%}
 .berg h2{padding:0 52px}
 .sterne{margin-top:6px;font-size:40px;line-height:1;letter-spacing:6px;text-shadow:0 2px 6px #071a44}.sterne i{font-style:normal;color:#ffffff66;transition:color .4s}.sterne i.an{color:#ffd66b}
@@ -185,6 +187,14 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .bauen{display:grid;justify-items:center;gap:22px;text-align:center;color:var(--snow);text-decoration:none}
 .bauen img{width:100%;height:auto;border:6px solid var(--gold);border-radius:26px;box-shadow:0 14px 34px #071a4499}
 .bauen:focus-visible{border-radius:26px}
+/* So weit ist das Iglu wirklich: dieselbe Zeichnung und derselbe Stand wie im Kalender */
+.baustelle{position:relative;display:block;width:100%;aspect-ratio:3/2.15;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:url(img/abenteuer/nachtberg.webp) 50% 62%/cover;box-shadow:0 14px 34px #071a4499}
+.baustelle svg{position:absolute;left:13%;bottom:4%;width:74%;height:auto;overflow:visible}
+.baustelle b{position:absolute;left:12px;top:12px;padding:4px 16px;border-radius:99px;background:var(--snow);color:#13243d;font-size:19px;font-weight:800}
+.bauen .baustelle img{width:100%;height:100%;object-fit:cover;border:0;border-radius:0;box-shadow:none}
+.kuppel{fill:#1c4474}.stein{stroke-linejoin:round}.stein.leer{fill:#1c4474;stroke:#a9cdf2aa;stroke-width:2;stroke-dasharray:6 6}.stein.da{stroke:#8fb6dd;stroke-width:2.5}
+.stein.naechster{stroke:var(--gold);stroke-width:5;animation:winken 1.6s ease-in-out infinite}@keyframes winken{50%{fill:#8a7a3c}}
+.tuerlicht{opacity:.35}.gucker{display:none}
 /* 3. Der Grinch und die Spiele */
 .trau{padding:56px 16px 64px;background-image:linear-gradient(#071a4477,#071a4400 50%),url(img/start/bergwald.webp);background-position:50% 60%}
 .grinch{position:relative;display:block;width:100%;padding:0;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:#13243d;cursor:pointer;box-shadow:0 14px 34px #071a4499;-webkit-tap-highlight-color:transparent}
@@ -194,7 +204,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .gn{padding:18px 24px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(28px,4.4vw,38px)/1.15 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(1.5deg);box-shadow:0 10px 26px #071a4477}
 .los{display:grid;justify-items:center;gap:26px}.los p{margin:0;max-width:26em;padding:12px 22px;border-radius:22px;background:var(--snow);color:#13243d;text-align:center;font-size:21px;line-height:1.3;font-weight:700;text-wrap:balance;box-shadow:0 10px 26px #071a4477}
 .los .gold{min-height:68px;font-size:25px}
-@media(orientation:portrait){.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:5.2em}.trau .grinch{max-width:420px;margin:0 auto}}
+@media(orientation:portrait){.when{padding-block:24px}.when h2{font-size:min(8.2vw,58px);white-space:nowrap}.when .reihe{margin-top:18px;gap:14px}.fragt{gap:16px}.fragt img{height:clamp(130px,21svh,290px)}.bauen{gap:14px}.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:4.9em;padding:10px 18px}.trau .grinch{max-width:420px;margin:0 auto}}
 /* 4. Schluss, und ganz unten das Trockene für die Eltern */
 .story{padding:52px 16px;background:linear-gradient(#fdf1dc,#f7e3c4);color:#13243d}
 .story .reihe{margin-top:0}.story h2{font-size:clamp(30px,5vw,44px)}.story p{font-size:21px;margin:14px 0 0}
@@ -213,7 +223,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
   <h2 id="tage">Noch <b id="days">–</b>-mal schlafen!</h2>
   <div class="reihe">
     <button class="fragt" id="fragt" type="button" aria-label="Flocke antippen, er erzählt noch mehr"><span id="flockeSagt" role="status" aria-live="polite"></span><img src="img/abenteuer/fl-zeig.webp" width="381" height="520" alt="Flocke zeigt auf das Iglu"></button>
-    <a class="bauen" href="kalender.html"><img src="img/iglu.jpg" loading="lazy" width="1264" height="843" alt="Gemaltes Iglu im Schnee, drinnen leuchtet eine Laterne"><span class="gold">Flocke beim Bauen helfen</span></a>
+    <a class="bauen" href="kalender.html"><span class="baustelle" id="baustelle"></span><span class="gold" id="bauKnopf">Flocke beim Bauen helfen</span></a>
   </div>
 </section>
 <section class="kapitel trau">
@@ -253,6 +263,8 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 </footer>
 
 <script src="abenteuer.js"></script>
+<script src="kalender/logik.js"></script>
+<script src="kalender/bau.js"></script>
 <script>
 {
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -263,9 +275,20 @@ const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth()
 const days = Math.round((new Date(2027,1,14) - today) / 864e5);
 if(days > 0) document.getElementById('days').textContent = days;
 else document.getElementById('tage').textContent = days === 0 ? 'Heute geht’s los!' : 'Was für ein Abenteuer!';
+/* Baustelle: So viele Steine wie im Kalender dieser Kinder, am Ziel das fertige Iglu */
+function baustelle(){
+  const heute = Kalender.tagNr(new Date()), ort = document.getElementById('baustelle'); let stand = [];
+  try{ stand = Kalender.laden(localStorage, 'kalender:iglu'); }catch(_){}
+  if(heute >= Kalender.ZIEL){ ort.innerHTML = '<img src="img/iglu.jpg" alt="Das fertige Iglu im Schnee, drinnen leuchtet eine Laterne">'; document.getElementById('bauKnopf').textContent = 'Zum fertigen Iglu'; return; }
+  const n = Kalender.steine(stand);
+  ort.innerHTML = IgluBau.svg() + `<b>${n ? `Schon ${n} von ${Kalender.STEINE} Steinen` : heute < 0 ? 'Morgen kommt der erste Stein' : 'Der erste Stein fehlt noch'}</b>`;
+  ort.querySelector('svg').setAttribute('aria-label', 'Das Iglu ist noch im Bau');
+  ort.querySelectorAll('.stein').forEach((s,k)=>{ s.setAttribute('class', IgluBau.klasse(k, n, true)); if(k < n) s.style.fill = IgluBau.farbe(k); });
+}
+baustelle(); addEventListener('pageshow', e=>{ if(e.persisted) baustelle(); });   // mit der Zurück-Taste vom Kalender
 /* Flocke antippen: Er erzählt der Reihe nach */
 const FLOCKE = [
-  days > 0 ? 'Euer Iglu ist nämlich noch nicht fertig! Ich lege jeden Tag einen Stein darauf. Helft ihr mir?' : 'Euer Iglu ist fertig! Kommt, schaut es euch an!',
+  days > 0 ? 'Am 14. Februar geht es los! Bis dahin baue ich euer Iglu, jeden Tag einen Stein. Helft ihr mir?' : 'Euer Iglu ist fertig! Kommt, schaut es euch an!',
   'Ein Iglu wird ganz aus Schnee gebaut. Drinnen ist es viel wärmer als draußen!',
   'Schlafsack und Fell liegen schon für euch bereit. Die müsst ihr nicht tragen!',
   'Was ihr einpacken müsst? Schaut in euer Kreuzworträtsel. Da steht alles drin!'
