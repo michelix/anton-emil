@@ -19,8 +19,8 @@ h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="art.js"></script>
-<script>/* Schon einmal gelüftet? Dann ohne Startbildschirm, noch vor dem ersten Bild */
-try{ if(localStorage.getItem('geheimnis:offen')) document.documentElement.classList.add('offen'); }catch(_){}</script>
+<script>/* Das Eisfenster kommt jedes Mal. Nur wer aus Kalender oder Spielecke zurückkommt (#offen), sieht die Seite gleich frei */
+if(location.hash === '#offen') document.documentElement.classList.add('offen');</script>
 </head>
 <body>
 
@@ -408,18 +408,19 @@ function eisFenster(fertig){
   const uhr = setInterval(()=>{ if(ende) return clearInterval(uhr);
     if(performance.now()-zuletzt > 12000){ zuletzt = performance.now(); say(erinnern[frei.size/zellen > .3 ? 1 : 0]); } }, 1000);
 }
-const merken = v => { try{ v ? localStorage.setItem('geheimnis:offen','1') : localStorage.removeItem('geheimnis:offen'); }catch(_){} };
+/* Nur für die Spielecke (Film am Ende der Reise): Das Geheimnis wurde auf diesem Gerät schon gelüftet */
+const merken = () => { try{ localStorage.setItem('geheimnis:offen','1'); }catch(_){} };
 const allesDa = () => { document.body.classList.add('reveal'); hero.classList.add('built','lit','show'); };
 document.getElementById('go').addEventListener('click',()=>{
   startMusic();
   document.getElementById('start').classList.add('gone');
-  const jubel = ()=>{ merken(true); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 15000); };
+  const jubel = ()=>{ merken(); allesDa(); burst(); setTimeout(()=>say(lines[1]), 900); setTimeout(()=>say(lines[2]), 15000); };
   // Auch bei „Bewegung reduzieren“ (am Handy oft durch den Energiesparmodus an): Das Wischen gehört zum Lüften dazu
   eisFenster(()=>setTimeout(jubel, 1200));
   document.body.classList.add('reveal'); hero.classList.add('built');
   setTimeout(()=>say(lines[0]), 700);
 });
-document.getElementById('nochmal').addEventListener('click',()=>{ merken(false); scrollTo(0,0); location.reload(); });
+document.getElementById('nochmal').addEventListener('click',()=>{ scrollTo(0,0); history.replaceState(null, '', location.pathname); location.reload(); });
 if(document.documentElement.classList.contains('offen')){
   allesDa(); say('Schön, dass ihr wieder da seid!');
   // Browser erlauben Musik erst nach dem ersten Tippen

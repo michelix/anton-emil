@@ -29,7 +29,7 @@ async function lauf(b, name, opt) {
   await am('2027-02-20'); check(await p.locator('.szene.fertig').count() === 1 && await p.locator('.tag.da').count() === 53, `${name}: danach bleibt alles offen`);
   await p.goto(BASE + 'kalender.html?vorschau'); await p.fill('#probeRegler', '40'); await p.click('#probeFuellen'); check(await stein() === 40 && await p.evaluate(() => JSON.parse(localStorage.getItem('kalender:iglu')).length) === 53, `${name}: Vorschau lässt den echten Stand in Ruhe`);
   await p.goto(BASE + 'geheimnis.html'); check(await p.locator('a[href="kalender.html"]').count() === 1, `${name}: Knopf auf der Geheimnis-Seite`);
-  await p.evaluate(() => localStorage.setItem('geheimnis:offen', '1')); await p.reload(); await p.waitForTimeout(900); await p.locator('.when').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.locator('.when').screenshot({ path: `${SHOTS}/kalender-${name}-knopf.png` });
+  await p.goto(BASE + 'geheimnis.html#offen'); await p.reload(); await p.waitForTimeout(900); await p.locator('.when').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.locator('.when').screenshot({ path: `${SHOTS}/kalender-${name}-knopf.png` });
   check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
 }
 (async () => {
