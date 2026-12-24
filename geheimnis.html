@@ -202,14 +202,17 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .tuerlicht{opacity:.35}.gucker{display:none}
 /* 4. Der Grinch und die Spiele: erst nach allem Wichtigen, sonst springen die Kinder gleich zu den Spielen */
 .trau{padding:56px 16px 64px;background-image:linear-gradient(#071a4477,#071a4400 50%),url(img/start/bergwald.webp);background-position:50% 60%}
-.grinch{position:relative;display:block;width:100%;padding:0;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:#13243d;cursor:pointer;box-shadow:0 14px 34px #071a4499;-webkit-tap-highlight-color:transparent}
-.grinch img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 20%}.grinch img+img{position:absolute;inset:0;height:100%;visibility:hidden}.hatschi img+img{visibility:visible}
-.grinch span{position:absolute;left:12px;right:12px;bottom:12px;padding:8px 14px;border-radius:99px;background:var(--snow);color:#13243d;font-size:20px;font-weight:800}
-.hatschi{animation:wackeln .12s linear 6}@keyframes wackeln{25%{transform:translateX(-5px) rotate(-1deg)}75%{transform:translateX(5px) rotate(1deg)}}
+.trau .reihe{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);max-width:1080px}
+.grinch{position:relative;display:block;width:min(100%,88vh);margin:0 auto;padding:0;aspect-ratio:1;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:#2f6fd0 url(img/start/bergwald.webp) 62% 40%/auto 125%;color:inherit;cursor:none;box-shadow:0 14px 34px #071a4499;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.grinch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.grinch:focus-visible{outline:5px solid var(--snow);outline-offset:4px}
+.grinch b{position:absolute;left:16px;right:16px;bottom:9.2%;color:#13243d;font-size:clamp(17px,2.1vw,22px);line-height:1;font-weight:800;white-space:nowrap}
+.grinch u{position:absolute;left:15%;right:15%;bottom:3.2%;height:4.4%;border:3px solid #13243d;border-radius:99px;background:#13243d;overflow:hidden}.grinch i{display:block;height:100%;border-radius:99px;background:var(--gold);transform:scaleX(0);transform-origin:0 50%}.voll i{background:#ff5a3c}
+.gworte text{font-family:"Baloo 2",sans-serif;font-weight:800;text-anchor:middle;paint-order:stroke;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}.gkappe{transform-box:fill-box;transform-origin:50% 100%}.gfeder{transition:opacity .2s}.gspray{fill:#fff;stroke:#9cc3ea;stroke-width:3}
+.gschnee{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}.gschnee svg{position:absolute;left:0;top:0;height:auto;will-change:transform}
 .gn{padding:18px 24px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(28px,4.4vw,38px)/1.15 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(1.5deg);box-shadow:0 10px 26px #071a4477}
 .los{display:grid;justify-items:center;gap:26px}.los p{margin:0;max-width:26em;padding:12px 22px;border-radius:22px;background:var(--snow);color:#13243d;text-align:center;font-size:21px;line-height:1.3;font-weight:700;text-wrap:balance;box-shadow:0 10px 26px #071a4477}
 .los .gold{min-height:68px;font-size:25px}
-@media(orientation:portrait){.when{padding-block:24px}.when h2{font-size:min(8.2vw,58px);white-space:nowrap}.when .reihe{margin-top:18px;gap:14px}.fragt{gap:16px}.fragt img{height:clamp(130px,21svh,290px)}.bauen{gap:14px}.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:4.9em;padding:10px 18px}.trau .grinch{max-width:420px;margin:0 auto}}
+@media(orientation:portrait){.when{padding-block:24px}.when h2{font-size:min(8.2vw,58px);white-space:nowrap}.when .reihe{margin-top:18px;gap:14px}.fragt{gap:16px}.fragt img{height:clamp(130px,21svh,290px)}.bauen{gap:14px}.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:4.9em;padding:10px 18px}.trau .reihe{grid-template-columns:minmax(0,1fr);max-width:560px}}
 /* 3. Wer kommt mit? Und ganz unten das Trockene für die Eltern */
 .story{padding:52px 16px;background:linear-gradient(#fdf1dc,#f7e3c4);color:#13243d}
 .story .reihe{margin-top:0}.story h2{font-size:clamp(30px,5vw,44px)}.story p{font-size:21px;margin:14px 0 0}
@@ -245,7 +248,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 <section class="kapitel trau">
   <h2>Traut ihr euch?</h2>
   <div class="reihe">
-    <button class="grinch" id="grinch" type="button"><img src="img/grinch.jpg" loading="lazy" alt="Der Grinch grinst"><img src="img/reise/niesen.jpg" loading="lazy" alt=""><span id="grinchSagt" aria-live="polite">Kitzelt den Grinch!</span></button>
+    <button class="grinch" id="grinch" type="button" aria-label="Den Grinch kitzeln"><b id="grinchSagt" role="status" aria-live="polite">Kitzelt den Grinch!</b><u aria-hidden="true"><i></i></u></button>
     <div class="los">
       <div class="gn">Grrr! Das Geheimnis habt ihr mir abgeluchst. Aber in den Spielen schlagt ihr mich NIE! – <span style="font-family:'Baloo 2',sans-serif;font-weight:800">G.</span></div>
       <p>Zeigt es ihm! Flocke spielt mit euch, bis es ins Iglu geht.</p>
@@ -269,6 +272,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 
 <script src="musik/spieler.js"></script>
 <script src="abenteuer.js"></script>
+<script src="kitzeln.js"></script>
 <script src="kalender/logik.js"></script>
 <script src="kalender/bau.js"></script>
 <script>
@@ -475,11 +479,12 @@ document.getElementById('down').addEventListener('click', ()=>hin('berg'));
 document.getElementById('bergWeiter').addEventListener('click', ()=>hin('wann'));
 const klang = noten => { if(ac && music){ const t = ac.currentTime; noten.forEach((m,i)=>tone(m, t+i*.08, 1, .14)); } };
 document.getElementById('fragt').addEventListener('click', ()=>{ satz = (satz+1) % FLOCKE.length; flockeSagt.textContent = FLOCKE[satz]; klang([76,81]); });
-const grinch = document.getElementById('grinch'), grinchSagt = document.getElementById('grinchSagt'); let niest = 0;
-grinch.addEventListener('click', ()=>{
-  clearTimeout(niest); grinch.classList.add('hatschi'); grinchSagt.textContent = 'HA-HA-HATSCHI!'; klang([60,55,48]);
-  niest = setTimeout(()=>{ grinch.classList.remove('hatschi'); grinchSagt.textContent = 'Kitzelt ihn noch einmal!'; }, 2600);
-});
+/* Grinch kitzeln: Die Geräusche laufen über denselben Regler wie die Töne, der Musik-Knopf schaltet sie mit aus */
+const ohr = {}, hole = n => ohr[n] || (ohr[n] = fetch(`sounds/kitzeln/${n}.mp3`).then(r=>r.arrayBuffer()).then(b=>new Promise((ja,nein)=>ac.decodeAudioData(b, ja, nein))));
+const geraeusch = n => { if(!music || !audio()) return; if(ac.state !== 'running') ac.resume(); const t0 = performance.now();
+  hole(n).then(b=>{ if(performance.now()-t0 > 400) return; const q = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.7; q.buffer = b; q.connect(g); g.connect(master); q.start(); }, ()=>{ delete ohr[n]; }); };
+document.getElementById('grinch').addEventListener('pointerdown', ()=>{ if(audio()) ['kichern-1','kichern-2','kichern-3','einatmen','hatschi','nachspiel'].forEach(n=>hole(n).catch(()=>{ delete ohr[n]; })); }, {once:true});
+kitzeln({ knopf: document.getElementById('grinch'), text: document.getElementById('grinchSagt'), abschnitt: document.querySelector('.trau'), bild: 'img/grinch-leer.webp', still, ton: geraeusch, leise: k => bgm.leise(k) });
 // Wer von der Startseite kommt, fängt am Berg ohne Sterne an
 if(!document.documentElement.classList.contains('offen')) try{ sessionStorage.removeItem('abenteuer'); }catch(_){}
 /* Im Abenteuer-Fenster tritt die Musik hinter die Geräusche zurück */
