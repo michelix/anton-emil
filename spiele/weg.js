@@ -6,7 +6,7 @@
   /* Kinder tippen gern doppelt: Der zweite Tipp träfe schon den Knopf der nächsten Ansicht und spränge zu weit */
   let zuletzt = -1e4;
   addEventListener('click', e => {
-    if (!e.isTrusted || !e.target.closest('.zurueck')) return;
+    if (!(e.isTrusted || e.vomFinger) || !e.target.closest('.zurueck')) return;
     if (e.timeStamp - zuletzt < 500) { e.preventDefault(); e.stopPropagation(); return; }
     zuletzt = e.timeStamp;
   }, true);
