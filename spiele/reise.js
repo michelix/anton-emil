@@ -151,7 +151,8 @@
     musik(st.spiel);
     sec.hidden = true; wrap.classList.remove('weit');
     S.playStation({ nr, spiel: st.spiel, runde: st.runde, bild: st.bild, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => {
-      const d = danach; if (d) zeigtBis = d.nr;      // erst an der alten Station stehen, dann loslaufen
+      const d = danach;
+      zeigtBis = d && d.neu ? d.nr : R.naechste(stand);      // neu geschafft: erst an der alten Station stehen, dann loslaufen. Sonst (alte Station noch mal gespielt) gleich zur nächsten offenen
       zu(); zeigen(); danach = null; if (d) weiter(d.nr, d.neu);
     } });
   }
@@ -236,21 +237,20 @@
     if (sec.hidden) return;
     // Geschenk fliegt vom Grinch zurück zum Iglu, dann rennen die beiden los. Erst rollen, dann laufen, sonst sieht man den Weg nicht
     geht = true; jagd.weg(); hin(nr + 1, true);
-    const ziel = plan;
-    await gabeHeim(nr); if (sec.hidden) { geht = false; return; }
-    await gerollt(); if (sec.hidden) { geht = false; return; }
-    if (plan === ziel) {
-      const g = map.querySelectorAll('.spur')[nr]; if (g) g.classList.add('da');
-      const links = plan.orte[nr][0] < plan.orte[nr - 1][0];
+    const m = plan, bis = R.naechste(stand);       // bis liegt weiter weg, wenn die Stationen dahinter schon früher geschafft waren
+    await gabeHeim(nr);
+    for (let n = nr + 1; n <= bis && !sec.hidden && plan === m; n++) {
+      hin(n, true); await gerollt(); if (sec.hidden) break;
+      const g = map.querySelectorAll('.spur')[n - 1], links = m.orte[n - 1][0] < m.orte[n - 2][0]; if (g) g.classList.add('da');
       for (const f of [figur, flocke]) { f.classList.toggle('links', links); f.classList.add('geht'); }
-      stelle(nr + 1);
+      stelle(n);
       for (let i = 0; i < 5; i++) setTimeout(Jagd.schritt, i * 240);
       await wait(1350);
     }
     geht = false; for (const f of [figur, flocke]) f.classList.remove('geht', 'links');
     if (sec.hidden) return;
-    zeigtBis = nr + 1; karte(); grinch();
-    const b = map.querySelector(`[data-nr="${nr + 1}"]`); if (b) b.focus({ preventScroll: true });
+    zeigtBis = bis; karte(); grinch();
+    const b = map.querySelector(`[data-nr="${bis}"]`); if (b) b.focus({ preventScroll: true });
   }
   async function gabeHeim(nr) {
     const von = map.querySelector(`[data-nr="${nr}"]`), g = stapeln(nr - 1, true); g.style.visibility = 'hidden';

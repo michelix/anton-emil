@@ -45,6 +45,19 @@ async function lauf(b) {
   await p.setViewportSize({ width: 844, height: 340 }); await p.waitForSelector('.rmap.quer'); check(true, 'Drehen zeichnet die Querkarte');
   await p.context().close();
 }
+// Nach jedem Sieg steht die Figur an der nächsten offenen Station, auch wenn spätere Stationen schon geschafft sind
+async function weiterlaufen(b, name, w, h, geschafft, nr, soll) {
+  const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', e => check(false, String(e)));
+  await c.addInitScript(g => { const st = {}; g.forEach(i => { st[i] = { s: 3, p: 990 }; }); localStorage.setItem('spiele:reise:anton', JSON.stringify({ v: 2, st, szenen: [0, 4, 8] })); }, geschafft);
+  await p.goto(URL); await p.click('[data-player=anton]'); await p.click('#reiseLos');
+  await p.evaluate(() => { const o = Spielecke.playStation; Spielecke.playStation = q => { window.Q = q; o.call(Spielecke, q); }; });
+  await p.click(`[data-nr="${nr}"]`); await p.locator('#rbox .btn', { hasText: 'Los' }).click(); await p.waitForTimeout(300);
+  await p.evaluate(() => Q.fertig(true, { herzen: 3, zuege: 8, paare: 6, warm: 80, punkte: 200, wuerfe: 3, sekunden: 40, reihen: 4 }));
+  await p.waitForSelector('#rbox .rgesch,#rbox .rneu,#rbox .rfast', { timeout: 15000 }); await p.waitForTimeout(200); await p.locator('#rbox .btn', { hasText: 'Weiter' }).click();
+  await p.waitForSelector(`.rort.jetzt[data-nr="${soll}"]:not([disabled])`, { timeout: 15000 }).catch(() => {});
+  const r = await p.evaluate(s => { const m = e => { const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, f = m(document.querySelector('.rich')), d = [...document.querySelectorAll('.rort')].map(e => { const q = m(e); return [Math.hypot(q[0] - f[0], q[1] - f[1]), +e.dataset.nr]; }).sort((a, b) => a[0] - b[0]); return { jetzt: (document.querySelector('.rort.jetzt') || { dataset: {} }).dataset.nr, nah: d.slice(0, 2).map(x => x[1]).includes(s) }; }, soll);
+  check(r.jetzt === String(soll) && r.nah, `${name}: nach Station ${nr} weiter zu ${soll} (offen: ${r.jetzt})`); await c.close();
+}
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
   let b;
@@ -52,6 +65,8 @@ async function lauf(b) {
     for (let i = 0; i < 50; i++) { try { if ((await fetch(URL)).ok) break; } catch (_) {} await new Promise(r => setTimeout(r, 100)); }
     b = await chromium.launch();
     await Promise.all([form(b, 'hochkant', 390, 660), form(b, 'klein', 360, 560), form(b, 'quer', 844, 340)]); await lauf(b);
+    const zehn = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ohne7 = zehn.filter(n => n !== 7);
+    await Promise.all([weiterlaufen(b, '9 und 10 schon geschafft', 1366, 820, ohne7, 7, 11), weiterlaufen(b, 'dasselbe am Handy', 390, 700, ohne7, 7, 11), weiterlaufen(b, 'alte Station noch mal', 1366, 820, zehn, 8, 11), weiterlaufen(b, 'der Reihe nach', 1366, 820, [1, 2, 3, 4], 5, 6)]);
   } catch (e) { console.error(e); fehler++; } finally { if (b) await b.close(); srv.kill(); }
   console.log(fehler ? `${fehler} Fehler` : 'alles ok'); process.exit(fehler ? 1 : 0);
 })();
