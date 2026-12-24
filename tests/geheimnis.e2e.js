@@ -17,6 +17,7 @@ async function lauf(b, name, opt) {
   await p.mouse.wheel(0, 500); await p.waitForTimeout(400); check(opt.isMobile || await p.evaluate(() => scrollY > 100), `${name}: Seite lässt sich wieder scrollen`);
   await p.goto(BASE + 'kalender.html'); await p.goBack(); await p.waitForSelector('.hero.show'); check(!(await p.locator('#start').isVisible()), `${name}: Zurück im Browser zeigt die freie Seite`);
   await p.locator('#comicAuf').evaluate(a => a.click()); check(await p.locator('#comic img').isVisible(), `${name}: Comic öffnet sich auf der Seite`); await p.locator('#comic button').click(); check(!(await p.locator('#comic').isVisible()), `${name}: und geht wieder zu`);
+  await p.waitForFunction(() => !(history.state && history.state.comic));   // erst der eigene Schritt zurück, dann weiter
   await p.goto(BASE); await p.goto(BASE + 'geheimnis.html'); check(await p.locator('#start').isVisible() && !(await titel()), `${name}: von der Startseite aus ist wieder alles zu`);
   await p.goto(BASE + 'kalender.html'); await p.locator('a[href="geheimnis.html#offen"]').evaluate(a => a.click()); await p.waitForSelector('.hero.show'); check(!(await p.locator('#start').isVisible()), `${name}: zurück vom Kalender ist die Seite frei`); await p.waitForTimeout(1500); await shot('4-wieder');
   await abenteuer(p, name, shot); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: nichts ragt seitlich heraus`); await p.reload();
@@ -53,9 +54,20 @@ async function abenteuer(p, name, shot) {
   await p.locator('#bergWeiter').click(); await p.waitForTimeout(1300); await shot('8-tage'); const erst = await p.locator('#flockeSagt').innerText(); await p.locator('#fragt').click(); check(await p.locator('#flockeSagt').innerText() !== erst, `${name}: Flocke erzählt mehr`);
   check(await p.evaluate(() => { document.getElementById('wann').scrollIntoView(); return document.getElementById('bauKnopf').getBoundingClientRect().bottom <= innerHeight; }), `${name}: Tage, Iglu und Knopf passen auf einen Bildschirm`);
   check(await p.locator('#baustelle .stein.leer').count() === 52 && await p.locator('#baustelle img').count() === 0 && await p.evaluate(() => document.querySelector('.trau').getBoundingClientRect().top >= innerHeight - 2), `${name}: Iglu ist noch im Bau, der Grinch schaut nicht herein`);
-  await p.locator('.trau').scrollIntoViewIfNeeded(); await p.locator('#grinch').click(); check(/HATSCHI/.test(await p.locator('#grinchSagt').innerText()), `${name}: Grinch niest`);
+  await p.locator('.trau').scrollIntoViewIfNeeded(); await kitzeln(p, name, shot);
   await p.locator('.eltern summary').click(); check(await p.locator('.eltern a').count() === 2 && await p.locator('.eltern dl').isVisible(), `${name}: Daten für die Eltern klappen auf`);
   await p.locator('.fam').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/geheimnis-${name}-9-ganz.png`, fullPage: true });
+}
+/* Mit der Feder streichen, dann noch einmal mit der Tastatur: Er niest erst, wenn die Anzeige voll ist, und danach geht es von vorn los */
+async function kitzeln(p, name, shot) {
+  const sagt = () => p.locator('#grinchSagt').innerText(), niest = () => p.waitForFunction(() => /TSCHI/.test(document.getElementById('grinchSagt').textContent), null, { timeout: 6000 });
+  await p.locator('#grinch').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); const r = await p.locator('#grinch').boundingBox(); let zuege = 0;
+  for (; zuege < 60 && !/Ha…/.test(await sagt()); zuege++) { await p.mouse.move(r.x + r.width * (zuege % 2 ? .3 : .6), r.y + r.height * .5, { steps: 10 }); if (!zuege) await p.mouse.down(); if (zuege === 6) await shot('10-lacht'); }
+  await p.mouse.up(); check(zuege > 5 && zuege < 60, `${name}: Grinch lacht erst und holt dann Luft (${zuege} Striche)`);
+  await niest(); await p.waitForTimeout(600); await shot('10-hatschi'); check(await p.locator('.gschnee svg').count() > 9, `${name}: Grinch niest, Schnee fliegt über die Seite`);
+  await p.waitForFunction(() => /Gesundheit/.test(document.getElementById('grinchSagt').textContent)); await p.waitForTimeout(700); await shot('10-danach'); await p.waitForTimeout(3200);
+  await p.locator('#grinch').focus(); for (let i = 0; i < 12 && !/Ha…/.test(await sagt()); i++) await p.keyboard.press('Enter'); await niest(); check(true, `${name}: und mit Enter noch einmal`);
+  await p.waitForTimeout(6500); check(await p.locator('.gschnee').count() === 0, `${name}: der Schnee ist wieder weg`);
 }
 /* Mit Tastatur, ohne Bewegung, auf kleinen und queren Handys und dem Tablet */
 async function tasten(b, name, W, H) {
