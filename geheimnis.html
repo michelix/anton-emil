@@ -73,12 +73,13 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 @keyframes breathe{50%{transform:scale(1.03)}}
 #aurora{position:absolute;inset:0;width:100%;height:55%;mix-blend-mode:screen;opacity:.55;pointer-events:none}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#081429f2 0%,#08142999 26%,#08142900 52%),linear-gradient(0deg,#08142966 0%,#08142900 22%)}
-.flocke{position:absolute;z-index:2;right:3%;bottom:14px;height:clamp(170px,40vh,380px);width:auto;transform-origin:50% 100%;opacity:0;transform:translateY(40px) scale(.9);transition:opacity .6s,transform .9s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 12px 18px #0008)}
+/* Rechts steht er gespiegelt, damit er auf die beiden zeigt */
+.flocke{position:absolute;z-index:4;right:3%;bottom:22px;scale:-1 1;height:clamp(180px,42vh,520px);width:auto;transform-origin:50% 100%;opacity:0;transform:translateY(40px) scale(.9);transition:opacity .6s,transform .9s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 12px 18px #0008)}
 .reveal .flocke{opacity:1;transform:none}
 .lit .flocke{animation:hop 2.8s ease-in-out .3s infinite}
 @keyframes hop{0%,70%,100%{transform:none}78%{transform:translateY(-14px) rotate(-3deg)}86%{transform:none}92%{transform:translateY(-6px) rotate(2deg)}}
 .drift{position:absolute;z-index:3;left:0;right:0;bottom:-1px;width:100%;height:46px;pointer-events:none}
-@media(max-width:700px) and (orientation:portrait){.bgpic{background-position:66% 60%}.flocke{height:clamp(140px,24vh,210px);right:auto;left:2%}.title{top:7%}}
+@media(max-width:700px) and (orientation:portrait){.bgpic{background-position:66% 60%}.flocke{height:clamp(140px,24vh,210px);right:auto;left:2%;scale:none}.title{top:7%}}
 @media(prefers-reduced-motion:reduce){.bgpic,.flocke{transition:opacity .4s;animation:none!important}}
 .title{position:absolute;top:13%;left:0;right:0;text-align:center;padding:0 16px;z-index:3}
 .title .who{font-size:clamp(30px,6.5vw,52px);font-weight:800;color:var(--gold);opacity:0;transform:scale(.6);transition:.7s cubic-bezier(.3,1.6,.5,1)}
@@ -92,8 +93,10 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .bubble::after{content:"";position:absolute;left:40px;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:var(--snow)}
 .down{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:4;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .6s 1.5s}.down:active{transform:translateX(-50%) scale(.97)}
 .show .down{opacity:1;visibility:visible}
+/* Handy: Der Knopf rückt nach rechts, damit er Flocke nicht verdeckt */
+@media(max-width:700px) and (orientation:portrait){.down,.down:active{left:auto;right:4%;transform:none}.down:active{transform:scale(.97)}}
 /* Tablet hochkant: Flocke steht links, sonst verdeckt er Emil */
-@media(min-width:701px) and (max-width:1100px) and (orientation:portrait){.flocke{right:auto;left:2%;height:24vh}.bubble.anch{left:22vw;right:22vw!important;max-width:none;bottom:auto!important;top:calc(13% + 190px);text-align:center}.bubble.anch::after{display:none}}
+@media(min-width:701px) and (max-width:1100px) and (orientation:portrait){.flocke{right:auto;left:2%;height:24vh;scale:none}.bubble.anch{left:22vw;right:22vw!important;max-width:none;bottom:auto!important;top:calc(13% + 190px);text-align:center}.bubble.anch::after{display:none}}
 @media(max-width:480px) and (orientation:portrait){.bubble{max-width:78vw;font-size:17px}}
 @media(max-width:359px){.title h1{font-size:33px}}
 /* Handy quer: Überschrift oben, Sprechblase links daneben, alles auf einem Bildschirm */
@@ -109,7 +112,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
   <canvas id="aurora" aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   <canvas class="eis" id="eis" aria-hidden="true" hidden></canvas>
-  <img id="santa" class="flocke" src="img/flocke-frei.webp" alt="Der kleine Eisbär Flocke mit Weihnachtsmütze">
+  <img id="santa" class="flocke" src="img/start/flocke-zeigt.webp" width="514" height="700" alt="Der kleine Eisbär Flocke zeigt auf Anton und Emil">
   <svg class="drift" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 Q150 12 320 30 T640 26 T960 30 T1200 22 V60 H0Z" fill="#f3f8ff"/></svg>
   <button class="down gold" id="down" type="button">Auf ins Abenteuer!</button>
 </header>
@@ -136,7 +139,9 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .ort .war i{border-color:var(--gold)}.ort .war i::after{content:"★";position:absolute;right:-12px;top:-14px;font-size:46px;line-height:1;font-style:normal;color:#ffd66b;text-shadow:0 0 4px #14223a,0 2px 3px #14223a}
 .wege{--g:clamp(110px,14vw,168px)}.o1{--x:10%;--y:70%}.o2{--x:30%;--y:38%}.o3{--x:50%;--y:70%}.o4{--x:70%;--y:38%}.o5{--x:90%;--y:70%}
 .bergsagt{display:flex;align-items:center;gap:10px;max-width:620px;padding:8px 20px 8px 8px;border-radius:99px;background:var(--snow);color:#13243d;font-size:20px;line-height:1.2;font-weight:700;box-shadow:0 8px 24px #071a4488}.bergsagt img{flex:none;width:58px;height:58px;object-fit:contain}
-#bergWeiter{display:none;margin-top:14px}.alle #bergWeiter{display:inline-flex}
+#bergWeiter{margin-top:14px}#berg:not(.alle) #bergWeiter,.weiter{background:var(--snow);color:#13243d;box-shadow:0 6px 0 #8fb0d6}
+/* Ruhiger Knopf zum nächsten Abschnitt, Gold bleibt für das Wichtigste auf dem Bildschirm */
+.weiter{display:flex;gap:10px;width:max-content;min-height:54px;margin:26px auto 0}.weiter svg{width:24px;height:24px}
 @media(orientation:portrait){.wege{--g:clamp(100px,28vw,190px);min-height:440px}.o1{--x:24%;--y:15%}.o2{--x:76%;--y:27%}.o3{--x:24%;--y:50%}.o4{--x:76%;--y:62%}.o5{--x:24%;--y:85%}.berg{background-position:62% 50%}}
 @media(max-height:480px){.berg{padding:12px 72px 12px 16px}.kapitel h2{font-size:30px}.sterne{font-size:28px;margin:0}.wege{--g:84px;min-height:210px}.ort button{font-size:17px}.bergsagt{font-size:17px;padding-block:4px}.bergsagt img{width:40px;height:40px}.berg .gold{min-height:48px;margin-top:8px}}
 /* Fenster mit einem Abenteuer */
@@ -194,7 +199,7 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .bauen img{width:100%;height:auto;border:6px solid var(--gold);border-radius:26px;box-shadow:0 14px 34px #071a4499}
 .bauen:focus-visible{border-radius:26px}
 /* So weit ist das Iglu wirklich: dieselbe Zeichnung und derselbe Stand wie im Kalender */
-.baustelle{position:relative;display:block;width:100%;aspect-ratio:3/2.15;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:url(img/abenteuer/nachtberg.webp) 50% 62%/cover;box-shadow:0 14px 34px #071a4499}
+.baustelle{position:relative;display:block;width:100%;max-width:max(230px,calc((100vh - var(--rest,390px))*1.395));max-width:max(230px,calc((100svh - var(--rest,390px))*1.395));aspect-ratio:3/2.15;border:6px solid var(--gold);border-radius:26px;overflow:hidden;background:url(img/abenteuer/nachtberg.webp) 50% 62%/cover;box-shadow:0 14px 34px #071a4499}
 .baustelle svg{position:absolute;left:13%;bottom:4%;width:74%;height:auto;overflow:visible}
 .baustelle b{position:absolute;left:12px;top:12px;padding:4px 16px;border-radius:99px;background:var(--snow);color:#13243d;font-size:19px;font-weight:800}
 .bauen .baustelle img{width:100%;height:100%;object-fit:cover;border:0;border-radius:0;box-shadow:none}
@@ -213,12 +218,15 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
 .gn{padding:18px 24px;background:#f3ffe9;border:4px solid #56a82e;border-radius:14px 28px 10px 24px;font:clamp(28px,4.4vw,38px)/1.15 "Gochi Hand",cursive;color:#2b6a12;transform:rotate(1.5deg);box-shadow:0 10px 26px #071a4477}
 .los{display:grid;justify-items:center;gap:26px}.los p{margin:0;max-width:26em;padding:12px 22px;border-radius:22px;background:var(--snow);color:#13243d;text-align:center;font-size:21px;line-height:1.3;font-weight:700;text-wrap:balance;box-shadow:0 10px 26px #071a4477}
 .los .gold{min-height:68px;font-size:25px}
-@media(orientation:portrait){.when{padding-block:24px}.when h2{font-size:min(8.2vw,58px);white-space:nowrap}.when .reihe{margin-top:18px;gap:14px}.fragt{gap:16px}.fragt img{height:clamp(130px,21svh,290px)}.bauen{gap:14px}.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:4.9em;padding:10px 18px}.trau .reihe{grid-template-columns:minmax(0,1fr);max-width:560px}}
+@media(orientation:portrait){.when{padding-block:24px}.when h2{font-size:min(8.2vw,58px);white-space:nowrap}.when .reihe{margin-top:18px;gap:14px}.fragt{gap:16px}.fragt img{height:clamp(110px,15svh,290px)}.bauen{gap:14px}.when .weiter{margin-top:18px}.when{--rest:520px}.reihe{grid-template-columns:minmax(0,1fr);max-width:560px}.fragt span{min-height:4.9em;padding:10px 18px}.trau .reihe{grid-template-columns:minmax(0,1fr);max-width:560px}}
+@media(orientation:landscape) and (max-height:800px){.when{--rest:350px;padding-block:28px}.when .reihe{margin-top:18px}.fragt img{height:clamp(130px,26vh,290px)}.fragt span{min-height:0}.when .weiter{margin-top:18px}}
+/* Niedriges Handy: Überschrift neben dem Musikknopf, Schild passt ins kleine Bild */
+@media(orientation:portrait) and (max-width:480px) and (max-height:740px){.when h2{font-size:7vw;padding-right:56px}.baustelle b{left:6px;top:6px;padding:2px 10px;font-size:15px;white-space:nowrap}}
 /* 3. Wer kommt mit? Und ganz unten das Trockene für die Eltern */
 .story{padding:52px 16px;background:linear-gradient(#fdf1dc,#f7e3c4);color:#13243d}
 .story .reihe{margin-top:0}.story h2{font-size:clamp(30px,5vw,44px)}.story p{font-size:21px;margin:14px 0 0}
 .fam{margin:0}.fam img{display:block;width:100%;height:auto;border-radius:24px;border:5px solid #d4a640;box-shadow:0 12px 28px #7a4f1a55}
-.story .gold{margin-top:20px}.story .gold:focus-visible{outline-color:#13243d}
+.story .gold{margin-top:20px}.story .weiter{margin-top:34px;background:#13243d;color:var(--snow);box-shadow:0 6px 0 #050d1c}.story .gold:focus-visible{outline-color:#13243d}
 .gross{width:min(96vw,900px);max-width:none;max-height:94vh;padding:0;border:5px solid #d4a640;border-radius:20px;background:#fdf1dc;overflow:auto}.gross::backdrop{background:#071428d9}
 .gross img{display:block;width:100%;height:auto}.gross .zurueck{position:sticky;top:10px;z-index:1;margin:10px}
 .end{text-align:center;padding:44px 16px 40px;background:#0f2747}
@@ -234,8 +242,9 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
     <button class="fragt" id="fragt" type="button" aria-label="Flocke antippen, er erzählt noch mehr"><span id="flockeSagt" role="status" aria-live="polite"></span><img src="img/abenteuer/fl-zeig.webp" width="381" height="520" alt="Flocke zeigt auf das Iglu"></button>
     <a class="bauen" href="kalender.html"><span class="baustelle" id="baustelle"></span><span class="gold" id="bauKnopf">Flocke beim Bauen helfen</span></a>
   </div>
+  <button class="gold weiter" data-hin="wer" type="button">Weiter<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5 13l7 7 7-7"/></svg></button>
 </section>
-<section class="story">
+<section class="story" id="wer">
   <div class="reihe">
     <figure class="fam"><img id="family" src="img/familie.jpg" loading="lazy" alt="Onkel Michl und Tante Bärbel mit Daumen hoch, daneben das Christkind"></figure>
     <div>
@@ -244,9 +253,10 @@ if(location.hash === '#offen') document.documentElement.classList.add('offen');<
       <a class="gold" href="img/comic.jpg" id="comicAuf">Die Geschichte als Comic</a>
     </div>
   </div>
+  <button class="gold weiter" data-hin="trau" type="button">Weiter<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5 13l7 7 7-7"/></svg></button>
   <dialog class="gross" id="comic" aria-label="Die Geschichte als Comic"><button class="zurueck" id="comicZu" type="button"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span>Zurück</span></button><img src="img/comic.jpg" width="1055" height="1491" loading="lazy" alt="Comic: Der Grinch und das gestohlene Geheimnis"></dialog>
 </section>
-<section class="kapitel trau">
+<section class="kapitel trau" id="trau">
   <h2>Traut ihr euch?</h2>
   <div class="reihe">
     <button class="grinch" id="grinch" type="button" aria-label="Den Grinch kitzeln"><b id="grinchSagt" role="status" aria-live="polite">Kitzelt den Grinch!</b><u aria-hidden="true"><i></i></u></button>
@@ -478,6 +488,7 @@ if(history.state && history.state.comic) history.back();   // mit offenem Comic 
 const hin = id => document.getElementById(id).scrollIntoView({behavior: still ? 'auto' : 'smooth'});
 document.getElementById('down').addEventListener('click', ()=>hin('berg'));
 document.getElementById('bergWeiter').addEventListener('click', ()=>hin('wann'));
+document.querySelectorAll('.weiter').forEach(k=>k.addEventListener('click', ()=>hin(k.dataset.hin)));
 const klang = noten => { if(ac && music){ const t = ac.currentTime; noten.forEach((m,i)=>tone(m, t+i*.08, 1, .14)); } };
 document.getElementById('fragt').addEventListener('click', ()=>{ satz = (satz+1) % FLOCKE.length; flockeSagt.textContent = FLOCKE[satz]; klang([76,81]); });
 /* Grinch kitzeln: Die Geräusche laufen über denselben Regler wie die Töne, der Musik-Knopf schaltet sie mit aus */
