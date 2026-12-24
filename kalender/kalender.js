@@ -25,13 +25,12 @@
 
   /* ---------- Musik: läuft ab dem ersten Tippen, der Knopf merkt sich „aus“ ---------- */
   const STUECKE = { kalender: ['musik/kalender-teddy-bear-waltz.mp3', .35], finale: ['musik/kalender-finale-dreamy-flashback.mp3', .5] };
-  const bgm = new Audio(STUECKE.kalender[0]), mk = $('#musik'); bgm.loop = true; bgm.volume = STUECKE.kalender[1];
+  const bgm = Hintergrundmusik(STUECKE.kalender), mk = $('#musik');
   let an = store.getItem('kalender:musik') !== 'aus', frei = false, stueck = 'kalender';
-  function spielen() { mk.setAttribute('aria-pressed', String(an)); if (an && frei && !document.hidden) bgm.play().catch(() => {}); else bgm.pause(); }
-  function musik(name) { if (name !== stueck) { stueck = name; bgm.src = STUECKE[name][0]; bgm.volume = STUECKE[name][1]; } spielen(); }
+  function spielen() { mk.setAttribute('aria-pressed', String(an)); bgm.schalter(an); if (frei) bgm.spiele(STUECKE[stueck]); }
+  function musik(name) { stueck = name; if (frei) bgm.spiele(STUECKE[name]); }
   mk.addEventListener('click', () => { an = !an; frei = true; try { store.setItem('kalender:musik', an ? 'an' : 'aus'); } catch (_) { /* dann eben nur für jetzt */ } spielen(); });
   document.addEventListener('click', e => { if (frei || e.target.closest('a')) return; frei = true; if (e.target.closest('#musik') && an) e.stopPropagation(); spielen(); }, true);
-  document.addEventListener('visibilitychange', spielen);
   spielen();
 
   /* ---------- Iglu: jeder Stein ist ein eigenes Vieleck ---------- */
@@ -55,6 +54,7 @@
   const szene = $('#szene'), titel = [$('.kopf h1').textContent, $('.kopf p').textContent];
   let fahrt = [];
   function drinnen(ja) {
+    musik(ja ? 'finale' : 'kalender');             // im Iglu die Abendmusik, draußen die vom Kalender
     fahrt.forEach(clearTimeout); fahrt = []; szene.classList.remove('fahrt'); $('#bau').style.transform = '';
     szene.classList.toggle('drin', ja); $('#wechsel').textContent = ja ? 'Von außen ansehen' : 'Ins Iglu schauen';
     [$('.kopf h1').textContent, $('.kopf p').textContent] = ja ? ['Euer Iglu ist fertig!', heute === K.ZIEL ? 'Willkommen zu eurer Iglu-Nacht!' : 'Hier habt ihr geschlafen.'] : titel;

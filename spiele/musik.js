@@ -3,7 +3,7 @@
   const home = document.getElementById('home');
   if (!home) return;
   const KEY = 'spielecke-musik';
-  // Datei und Lautstärke; ein einziges Audio-Element, weil iOS jedes neue erst nach einer Berührung spielen lässt
+  // Datei und Lautstärke, übergeblendet wird in musik/spieler.js
   const STUECKE = {
     start: ['musik/spielecke-sugar-plum-fairies.mp3', .45],
     karte: ['musik/schloss-snow-queen.mp3', .6],
@@ -13,8 +13,7 @@
     rubbel: ['musik/geheimnis-frost-waltz.mp3', .35],
     sieg: ['musik/sieg-evening-melodrama.mp3', .5]
   };
-  const bgm = new Audio(STUECKE.start[0]);
-  bgm.loop = true; bgm.volume = STUECKE.start[1]; bgm.preload = 'auto';
+  const bgm = Hintergrundmusik(STUECKE.start);
   let on = true, stueck = 'start', unlocked = false, still = false;
   try { on = localStorage.getItem(KEY) !== 'aus'; } catch (e) {}
   const stumm = () => { try { return localStorage.getItem('spiele:stumm') === '1'; } catch (e) { return false; } };   // Stumm-Knopf der Schneeballschlacht
@@ -38,15 +37,18 @@
   }
   function update() {
     render();
-    if (on && !still && unlocked && hier() && !document.hidden && !(!play.hidden && stumm())) bgm.play().catch(() => {});
-    else bgm.pause();
+    if (on && !still && unlocked && hier() && !(!play.hidden && stumm())) bgm.spiele(STUECKE[stueck]);
+    else bgm.halt(400);
   }
   function spiele(name) {
-    if (STUECKE[name] && name !== stueck) { stueck = name; bgm.src = STUECKE[name][0]; bgm.volume = STUECKE[name][1]; }
-    update();
+    if (STUECKE[name]) stueck = name;
+    daempfen(); update();
   }
+  // Punkte, Pause und Sprechblasen: Die Musik tritt zurück, nur die Siegesmusik nicht
+  const fenster = ['end', 'pause', 'rdlg'].map(id => document.getElementById(id)).filter(Boolean);
+  const daempfen = () => bgm.leise(stueck !== 'sieg' && fenster.some(f => !f.hidden) ? .4 : 1);
   btn.addEventListener('click', () => {
-    on = !on; unlocked = true;
+    on = !on; unlocked = true; bgm.schalter(on);
     try { localStorage.setItem(KEY, on ? 'an' : 'aus'); } catch (e) {}
     update();
   });
@@ -54,10 +56,11 @@
   const unlock = () => { if (unlocked) return; unlocked = true; update(); };
   document.addEventListener('pointerdown', unlock, { once: true, capture: true });
   document.addEventListener('keydown', unlock, { once: true, capture: true });
-  document.addEventListener('visibilitychange', update);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.s3d-mute')) setTimeout(update, 0); });
   const mo = new MutationObserver(update);
   [home, reise, play].forEach(n => n && mo.observe(n, { attributes: true, attributeFilter: ['hidden'] }));
-  window.Musik = { spiele, still: ja => { still = ja; update(); }, get zustand() { return { stueck, laeuft: !bgm.paused, datei: bgm.src }; } };
+  const md = new MutationObserver(daempfen);
+  fenster.forEach(f => md.observe(f, { attributes: true, attributeFilter: ['hidden'] }));
+  window.Musik = { spiele, still: ja => { still = ja; update(); }, get zustand() { return { stueck, laeuft: bgm.laeuft, datei: bgm.datei }; } };
   update();
 })();

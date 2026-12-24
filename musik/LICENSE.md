@@ -4,7 +4,7 @@
 (https://creativecommons.org/licenses/by/4.0/).** Ränder ohne Ton entfernt, Lautstärke angeglichen.
 
 - schloss-snow-queen.mp3: „The Snow Queen“, Zahlenschloss-Seite und Karte der Reise zum Grinch
-- geheimnis-frost-waltz.mp3: „Frost Waltz“, Geheimnis-Seite
+- geheimnis-frost-waltz.mp3: „Frost Waltz“, Geheimnis-Seite, Öffnen des Geschenks und Eis-Detektive
 - spielecke-sugar-plum-fairies.mp3: „Dance of the Sugar Plum Fairies“ (Tschaikowsky), Spielecke (Startseite der Spiele)
 - memory-winter-chimes.mp3: „Winter Chimes“, Pack-Memory
 - iglu-the-builder.mp3: „The Builder“, Iglu-Baustelle
