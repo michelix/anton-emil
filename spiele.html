@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="nacht">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
-<meta name="theme-color" content="#fdf3df">
+<meta name="theme-color" content="#071428">
 <title>Flockes Spielecke</title>
 <meta name="claude:search" content="Vier kleine Weihnachtsspiele für Anton und Emil mit dem Eisbären Flocke: Schneeballschlacht gegen den Grinch, Flockes Iglu-Baustelle, Pack-Memory und Eis-Detektive zum Freirubbeln, dazu die Reise zum Grinch mit 12 Stationen, mit Rekorden für jeden Spieler.">
 <style>
@@ -15,7 +15,7 @@
 @font-face{font-family:"Gochi Hand";src:url(fonts/gochi-hand-latin-400-normal.woff2) format("woff2")}
 :root{--cream:#fdf3df;--paper:#fffaf0;--gold:#d4a640;--goldd:#a87d22;--red:#c8202a;--redd:#8f1219;--green:#1f5a2c;--leaf:#56a82e;--ink:#3a2412;--snow:#ffffff}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--cream);color:var(--ink);font:18px/1.45 "Baloo 2",system-ui,sans-serif}
+html,body{overflow-x:clip;margin:0;background:var(--cream);color:var(--ink);font:18px/1.45 "Baloo 2",system-ui,sans-serif}
 body{background-image:radial-gradient(#e9d6b0 1.2px,transparent 1.6px);background-size:26px 26px;min-height:100vh;min-height:100dvh}
 button,a{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -23,22 +23,13 @@ h1,h2,h3{line-height:1.05;margin:0}
 :focus-visible{outline:4px solid var(--red);outline-offset:3px}
 [hidden]{display:none!important}
 .wrap{max-width:980px;margin:0 auto;padding:16px 16px 40px}
-.frame{border:5px solid var(--gold);border-radius:22px;background:var(--paper);box-shadow:0 8px 0 #e6cf9f}
+.frame{border:5px solid var(--gold);border-radius:22px;background:var(--paper);box-shadow:0 8px 0 #0a1530aa}
 .hand{font-family:"Gochi Hand",cursive;font-weight:400}
 .btn{min-height:56px;padding:6px 22px;border-radius:18px;border:0;font-weight:800;font-size:21px;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redd);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--redd)}
 .btn.soft{background:var(--paper);color:var(--green);border:3px solid var(--leaf);box-shadow:0 5px 0 #b7d9a3}
 .btn.soft:active{box-shadow:0 2px 0 #b7d9a3}
 
-/* ---------- Kopf: Flocke spricht ---------- */
-.head{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;margin:4px 0 18px}
-.head .me{width:clamp(112px,26vw,170px);aspect-ratio:1;border-radius:50%;border:6px solid var(--gold);object-fit:cover;object-position:50% 25%;background:#fff;box-shadow:0 8px 0 #e6cf9f;transform:rotate(-4deg)}
-.head h1{font-weight:800;font-size:clamp(34px,7vw,60px);color:var(--red);letter-spacing:-.5px}
-.bubble{position:relative;display:inline-block;justify-self:start;background:#fff;border:4px solid var(--ink);border-radius:26px 30px 24px 28px;padding:6px 18px 8px;font:clamp(23px,4.6vw,32px)/1.15 "Gochi Hand",cursive;color:var(--ink);margin-top:8px;max-width:100%}
-.bubble::before{content:"";position:absolute;left:-17px;top:16px;border:10px solid transparent;border-right:16px solid var(--ink)}
-.bubble::after{content:"";position:absolute;left:-10px;top:19px;border:7px solid transparent;border-right:12px solid #fff}
-.bubble.pop{animation:pop .35s ease}
-@keyframes pop{40%{transform:scale(1.06) rotate(-1deg)}}
 /* Zurück: überall derselbe große Knopf oben links, mit Pfeil und Ziel (auch in kalender.html) */
 .zurueck{display:inline-flex;align-items:center;gap:10px;width:max-content;flex:none;min-height:60px;padding:5px 20px 5px 6px;border:4px solid #3a2412;border-radius:34px;background:#ffd25a;color:#3a2412;font:800 21px/1.1 "Baloo 2",system-ui,sans-serif;text-decoration:none;box-shadow:0 5px 0 #a87d22;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .zurueck:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d22}
@@ -46,7 +37,9 @@ h1,h2,h3{line-height:1.05;margin:0}
 .zpfeil svg{width:26px;height:26px}
 @media (hover:hover){.zurueck:hover{background:#ffe08a}.zurueck:hover .zpfeil svg{transform:translateX(-3px)}}
 #home>.zurueck{position:sticky;top:10px;z-index:15;margin-bottom:12px}
-#reise .bar{position:sticky;top:0;z-index:15;margin:-8px -8px 8px;padding:8px 8px 12px;background:linear-gradient(var(--cream) 82%,transparent)}
+#reise .bar{position:sticky;top:0;z-index:15;margin:-8px -8px 8px;padding:8px 8px 12px;}
+/* Volle Breite, damit die Zahlen beim Rollen hinter dem Titel verschwinden */
+#reise .bar::before{content:"";position:absolute;z-index:-1;inset:-20px auto 0 50%;width:100vw;transform:translateX(-50%);background:linear-gradient(#071a44 60%,#071a4400);pointer-events:none}
 #play .bar{position:sticky;top:0;z-index:15}
 /* Ist ein Fenster offen (Pause, Geschichte, Punkte), bleibt der Zurück-Knopf davor und antippbar */
 :root:has(.over:not([hidden])) :is(#reise,#play) .bar{z-index:31;background:none;pointer-events:none}
@@ -54,37 +47,63 @@ h1,h2,h3{line-height:1.05;margin:0}
 .bar .zurueck{pointer-events:auto}
 @media (orientation:portrait) and (max-width:520px){.over{padding-top:76px}}
 
-/* ---------- Spielerwahl ---------- */
-.players{display:flex;gap:14px;margin:0 0 22px}
-.players button{flex:1;min-height:64px;border-radius:20px;border:4px solid var(--gold);background:var(--paper);font-weight:800;font-size:clamp(22px,5vw,28px);color:var(--ink);box-shadow:0 5px 0 #e6cf9f}
-.players button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 5px 0 #0f3517}
-.players button[aria-pressed=true]::before{content:"★ ";color:#ffd25a}
-.players.nudge{animation:nudge .5s}
+/* ---------- Startseite: Flockes Spielplatz im Schnee ---------- */
+.nacht,.nacht body{background:#071a44}
+.nacht body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#071a4499,#071a4400 34%),url(img/rubbel/gipfel.webp) 50% 100%/cover no-repeat}
+.nacht body{background:none}
+.nacht .wrap{max-width:1360px;padding-bottom:24px}
+#home{color:#f4f8ff;display:flex;flex-direction:column;min-height:calc(100vh - 40px);min-height:calc(100svh - 40px)}
+#home>.zurueck{align-self:flex-start}
+#home h1{font-weight:800;font-size:clamp(38px,5.6vw,76px);color:#ffc861;text-align:center;text-shadow:0 4px 0 #071a44,0 0 24px #071a44;margin-top:-62px}
+#home :focus-visible{outline-color:#fff}
+.bubble{position:relative;text-align:center;text-wrap:balance;background:#f4f8ff;color:#13243d;border-radius:22px;padding:10px 18px;font-size:clamp(19px,1.8vw,24px);line-height:1.2;font-weight:700;box-shadow:0 8px 24px #071a4488}
+.bubble::after{content:"";position:absolute;left:46%;bottom:-13px;border:13px solid transparent;border-bottom:0;border-top-color:#f4f8ff}
+.bubble.pop{animation:pop .35s ease}
+@keyframes pop{40%{transform:scale(1.06) rotate(-1deg)}}
+.platz{flex:1;display:grid;grid-template-columns:1fr minmax(0,1.9fr) 1fr;align-items:end;gap:12px 20px;padding-top:12px}
+.players{display:flex;justify-content:center;gap:10px}
+.players button{flex:0 1 150px;display:grid;justify-items:center;padding:0;border:0;background:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.players img{display:block;height:clamp(150px,27vh,280px);width:auto;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1),filter .2s;filter:drop-shadow(0 8px 5px #071a4466)}
+.players span{margin-top:-6px;min-width:104px;padding:3px 16px 5px;border-radius:99px;background:#071a44d9;color:#fff;font-weight:800;font-size:24px;line-height:1.25;border:4px solid #f4f8ff}
+.players:has([aria-pressed=true]) [aria-pressed=false] img{transform:scale(.86);filter:brightness(.9) saturate(.75);opacity:.85}
+.players [aria-pressed=true] img{transform:scale(1.06);filter:drop-shadow(0 0 3px #ffc861) drop-shadow(0 0 16px #ffc861)}
+.players [aria-pressed=true] span{background:#ffc861;border-color:#ffc861;color:#3b2000}
+.nudge{animation:nudge .5s}
 @keyframes nudge{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-
-/* ---------- Kacheln ---------- */
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:22px}
-.tile{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;color:var(--ink);transition:transform .15s}
-.tile:nth-child(1){transform:rotate(-1.2deg)}.tile:nth-child(3){transform:rotate(1deg)}
-@media (hover:hover){.tile:hover{transform:rotate(0) translateY(-3px)}}
-.tile:active{transform:scale(.98)}
-.tile img{width:100%;aspect-ratio:2;object-fit:cover;object-position:50% 30%;display:block;border-bottom:5px solid var(--gold)}
-.tile [src*="rubbel/"]{object-position:82% 30%}
-.tile .txt{display:block;padding:10px 16px 14px}
-.tile .tt{display:block;font-size:26px;font-weight:800;color:var(--green)}
-.tile .d{display:block;margin:2px 0 0;font-size:17px}
-.tile{position:relative}
-.schloss{display:none;position:absolute;left:0;top:0;width:100%;aspect-ratio:2;place-items:center}
-.schloss svg{width:84px;height:84px;filter:drop-shadow(0 4px 0 #0004)}
+.flocke{display:grid;justify-items:center;gap:12px}
+.flocke img{height:clamp(150px,27vh,290px);width:auto;transform:scaleX(-1);filter:drop-shadow(0 8px 5px #071a4466)}
+.reisekachel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0;padding:0;border:0;background:none;color:#fff;text-align:left;transition:transform .15s}
+.reisekachel img{height:clamp(190px,34vh,350px);width:auto;position:relative;z-index:1;margin-right:-34px;filter:drop-shadow(0 8px 6px #071a4488)}
+.reisekachel .txt{display:grid;gap:6px;justify-items:start;padding:18px 22px 20px 52px;border-radius:26px;background:#071a44e0;border:4px solid #ffc861;box-shadow:0 8px 0 #0a1530aa}
+.reisekachel .tt{text-wrap:balance;font-weight:800;font-size:clamp(26px,2.7vw,38px);line-height:1.05}
+.reisekachel .d{font-size:18px;line-height:1.3}
+.reisekachel .rec{margin-top:4px;padding:8px 22px 10px;border-radius:99px;background:#ffc861;color:#3b2000;font-weight:800;font-size:clamp(15px,1.5vw,21px);line-height:1.15;white-space:nowrap;box-shadow:0 5px 0 #b9852a}
+.pfoten{display:flex;gap:4px;width:100%;max-width:330px}
+.pfoten svg{flex:1 1 0;min-width:0;fill:#ffffff40}.pfoten svg:nth-child(even){transform:translateY(5px)}.pfoten svg.an{fill:#6ee02f}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:end;margin-top:14px}
+.tile{display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:0;background:none;color:#fff;text-align:center;transition:transform .15s}
+.ding{position:relative;display:grid;grid-template:100%/100%;place-items:end center;height:clamp(118px,19vh,200px);width:100%;isolation:isolate}
+.ding::before{content:"";position:absolute;z-index:-1;inset:auto 8% -10px;height:46px;border-radius:50%;background:#1b3f86;opacity:.45;filter:blur(8px)}
+.ding>img{height:100%;width:auto;max-width:100%;min-height:0;object-fit:contain;object-position:50% 100%}
+[data-game=memory] .ding>img{rotate:-6deg}
+[data-game=rubbel] .ding>img{height:62%;margin-bottom:5%}
+.eisblock,.burg{position:absolute;bottom:0;height:96%;max-width:100%}.burg{height:56%}
+[data-game=schneeball] .ding>img{height:92%;margin-bottom:22px}
+.tile .txt{position:relative;display:grid;justify-items:center;margin-top:-6px;padding:6px 20px 9px;border-radius:22px;background:#071a44e0;border:4px solid #f4f8ff;line-height:1.2}
+.tile .tt{font-size:clamp(20px,1.9vw,26px);font-weight:800}
+.tile .d{font-size:16px}
+.tile .rec{color:#ffd66b;font-weight:800;font-size:17px}
+.schloss{display:none;position:absolute;inset:0;place-items:center}
+.schloss svg{width:74px;height:74px;filter:drop-shadow(0 4px 0 #071a4488)}
 .tile.zu .schloss{display:grid}
-.tile.zu img{filter:grayscale(1) brightness(.75)}
-.tile.zu .tt,.tile.zu .d{opacity:.65}
-.reisekachel.nudge{animation:nudge .5s}
-.tile .rec{display:block;margin-top:6px;font:22px/1.1 "Gochi Hand",cursive;color:var(--red)}
+.tile.zu .ding>:is(img,.eisblock,.burg){filter:grayscale(1) sepia(1) hue-rotate(178deg) saturate(1.5) brightness(1.12)}
+.tile.zu .txt{border-color:#7fa6d8}.tile.zu .d{display:none}.tile.zu .rec{color:#cfe4ff}
+@media (hover:hover){.tile:not(.zu):hover,.reisekachel:hover{transform:translateY(-4px)}}
+.tile:active,.reisekachel:active{transform:scale(.97)}
 
 /* ---------- Spielansicht ---------- */
 .bar{display:flex;align-items:center;gap:10px;margin:0 0 12px}
-.bar h2{flex:1;font-size:clamp(22px,5vw,32px);font-weight:800;color:var(--green)}
+.bar h2{flex:1;font-size:clamp(22px,5vw,32px);font-weight:800;color:#fff;text-shadow:0 3px 0 #071a44,0 0 12px #071a44}
 .stat{background:var(--paper);border:3px solid var(--gold);border-radius:14px;padding:2px 12px;font-weight:800;font-size:20px;white-space:nowrap}
 .stat:empty{display:none}
 .stat small{font-weight:500;font-size:15px;margin-right:4px}
@@ -107,10 +126,11 @@ h1,h2,h3{line-height:1.05;margin:0}
 .hole .splash b{font:clamp(18px,4.5vw,26px)/1 "Gochi Hand",cursive;color:var(--green);background:#fff;border-radius:50%;padding:18% 12%;box-shadow:0 0 0 6px #ffffffaa}
 .hole .splash.ouch b{color:var(--red)}
 @keyframes splash{0%{opacity:1;transform:scale(.4)}60%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.2)}}
-.say{min-height:44px;text-align:center;font:clamp(22px,5vw,28px)/1.2 "Gochi Hand",cursive;color:var(--red);margin:8px 0 0}
+.say{min-height:44px;text-align:center;font:clamp(22px,5vw,28px)/1.2 "Gochi Hand",cursive;color:#ffd66b;width:max-content;max-width:100%;padding:3px 18px 5px;border-radius:22px;background:#071a44e0;margin:8px auto 0}
+.say:empty{visibility:hidden}
 
 /* Schneeball 3D */
-.s3d{position:relative;height:calc(100vh - 118px);height:calc(100dvh - 118px);min-height:300px;max-height:820px;border:5px solid var(--gold);border-radius:22px;overflow:hidden;background:#0d1736;box-shadow:0 8px 0 #e6cf9f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.s3d{position:relative;height:calc(100vh - 118px);height:calc(100dvh - 118px);min-height:300px;max-height:820px;border:5px solid var(--gold);border-radius:22px;overflow:hidden;background:#0d1736;box-shadow:0 8px 0 #0a1530aa;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .s3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;outline:none}
 .s3d-canvas:focus-visible{outline:4px solid var(--red);outline-offset:-6px}
 .s3d-hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;padding:10px;pointer-events:none}
@@ -158,13 +178,13 @@ h1,h2,h3{line-height:1.05;margin:0}
 .ig-btn{height:62px;border:0;border-radius:18px;background:var(--green);color:#fff;box-shadow:0 5px 0 #0f3517;display:grid;place-items:center;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ig-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0f3517}
 .ig-btn svg{width:32px;height:32px}
-.hint{text-align:center;margin:8px 0 0;font-size:16px}
+.hint{text-align:center;width:max-content;max-width:100%;padding:3px 16px 4px;border-radius:18px;background:#071a44e0;color:#fff;margin:8px auto 0;font-size:16px}
 #iglu .hint{grid-column:1/-1}
 @media (pointer:coarse){#iglu .hint{display:none}}
 
 /* Eis-Detektive */
 #rubbel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.rb-hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 auto 8px}
+.rb-hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 auto 10px;padding:5px 14px;border-radius:20px;background:#071a44e0;color:#fff}
 .rb-leiste{flex:1 1 260px;display:flex;align-items:center;gap:10px;font-size:18px}
 .rb-balken{flex:1;height:24px;border:3px solid var(--gold);border-radius:13px;background:#cfe3f3;overflow:hidden}
 .rb-balken i{display:block;height:100%;background:linear-gradient(90deg,#ffb53a,#e8432f);transform-origin:left}
@@ -172,10 +192,10 @@ h1,h2,h3{line-height:1.05;margin:0}
 .rb-leiste.kalt .rb-balken i{background:#4a90e0}
 .rb-leiste.heiss .rb-balken{border-color:#ff6a1e;box-shadow:0 0 0 4px #ffb53a88}
 .rb-ziele,.rb-flammen{display:flex;gap:3px;align-items:center;height:36px}
-.rb-ziele img{height:32px;width:auto}.rb-ziele img.aus{filter:grayscale(1) brightness(1.35);opacity:.45}
+.rb-ziele img{height:32px;width:auto}.rb-ziele img.aus{filter:grayscale(1) brightness(1.8);opacity:.75}
 .rb-flammen svg{width:21px;height:28px;fill:#e4d3ac;stroke:#c9b480;stroke-width:1.5}.rb-flammen svg.an{fill:#ff7a1e;stroke:#a83208}
 .rb-kakao svg{width:32px;height:30px;display:block}.rb-kakao.aus{filter:grayscale(1);opacity:.3}
-.rb-punkte{margin-left:auto;font-size:26px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.rb-punkte{margin-left:auto;font-size:26px;line-height:1;color:#ffd66b;text-shadow:0 2px 0 #071a44;font-variant-numeric:tabular-nums}
 .rb-feld{position:relative;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px var(--gold)}
 .rb-feld canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
 .rb-feld canvas:focus-visible{outline-offset:-6px}
@@ -217,9 +237,9 @@ h1,h2,h3{line-height:1.05;margin:0}
 .hearts i.gone{color:#d9c39a}
 .hearts i.lost{animation:lost .6s}
 @keyframes lost{30%{transform:scale(1.6)}}
-#memSay{min-height:38px;margin:6px 0 0}
+#memSay{min-height:38px;margin:6px auto 0}
 .levelup{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
-.levelup b{font:clamp(30px,8vw,48px)/1.05 "Gochi Hand",cursive;color:var(--green);background:var(--paper);border:5px solid var(--gold);border-radius:24px;padding:12px 26px;box-shadow:0 8px 0 #e6cf9f;text-align:center;animation:pop .5s ease}
+.levelup b{font:clamp(30px,8vw,48px)/1.05 "Gochi Hand",cursive;color:var(--green);background:var(--paper);border:5px solid var(--gold);border-radius:24px;padding:12px 26px;box-shadow:0 8px 0 #0a1530aa;text-align:center;animation:pop .5s ease}
 .levelup small{display:block;font-size:.55em;color:var(--ink)}
 
 /* Finale: Sachen hüpfen in den Rucksack */
@@ -228,19 +248,11 @@ h1,h2,h3{line-height:1.05;margin:0}
 .packen .sack{width:150px;aspect-ratio:3/4;border-color:var(--gold);transform:translate(-50%,-50%);box-shadow:0 8px 0 #0003;z-index:2}
 
 /* ---------- Reise ---------- */
-.reisekachel{display:grid;grid-template-columns:minmax(0,38%) 1fr;width:100%;padding:0;margin:0 0 22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(#14306f,#3f76bf);transition:transform .15s}
-@media (hover:hover){.reisekachel:hover{transform:translateY(-3px)}}
-.reisekachel:active{transform:scale(.99)}
-.reisekachel img{width:100%;height:100%;max-height:230px;object-fit:cover;object-position:50% 18%;display:block;border-right:5px solid var(--gold)}
-.reisekachel .txt{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:14px 22px}
-.reisekachel .tt{font-weight:800;font-size:clamp(25px,5vw,40px);line-height:1.05}
-.reisekachel .d{font-size:clamp(16px,2.6vw,20px);line-height:1.3}
-.reisekachel .rec{font:clamp(22px,4vw,28px)/1.1 "Gochi Hand",cursive;color:#ffd45a}
 .wrap.weit{max-width:1360px}
 .rbilanz{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;align-items:center}
 .rbilanz .stat small{font-size:16px}
 .rbilanz .stat:nth-of-type(3){margin-right:auto}
-.rlink{background:none;border:0;min-height:48px;padding:0 6px;font-weight:700;color:var(--green);text-decoration:underline}
+.rlink{background:none;border:0;min-height:48px;padding:0 6px;font-weight:700;color:#fff;text-decoration:underline;text-shadow:0 1px 4px #071a44}
 .rmap{position:relative;overflow:hidden;margin:0 auto;background:#e3f0fb}
 .rmap.quer{width:min(100%,calc((100vh - 170px)*1.7778));width:min(100%,calc((100dvh - 170px)*1.7778));min-width:min(100%,560px)}
 .rmap svg{position:absolute;inset:0;width:100%;height:100%}
@@ -321,28 +333,17 @@ h1,h2,h3{line-height:1.05;margin:0}
 .over .new{display:inline-block;background:var(--red);color:#fff;border-radius:12px;padding:0 12px;font-weight:800;transform:rotate(-3deg);margin:4px 0}
 .intro .row,.over .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 
-@media (min-width:721px){.s3d-round{top:24px}#iglu .hint{white-space:nowrap;justify-self:center}}
+@media (min-width:721px){.s3d-round{top:24px}#iglu .hint{white-space:nowrap;max-width:none;justify-self:center}}
 /* Handy: neben Herzen und Musikknopf ist kein Platz für den Spieltitel; Vorlesehilfen lesen ihn weiter */
 @media (max-width:520px){.bar .lang{display:none}#play .bar{gap:6px}.bar .zurueck{padding:4px 11px 4px 4px;gap:6px;min-height:54px;font-size:19px;border-width:3px}.bar .zpfeil{width:36px;height:36px}#play .stat{font-size:17px;padding:2px 8px}#play .hearts{font-size:16px;margin-left:5px}}
-@media (max-width:374px){#play .bar .zurueck{font-size:16px;padding-right:8px}#play .bar .zpfeil{width:28px;height:28px}#play .stat{font-size:15px;padding:2px 6px}#play .hearts{font-size:13px}}
+@media (max-width:520px){#play .bar h2{font-size:19px}}
+@media (max-width:374px){#home h1{font-size:33px}.reisekachel img{height:140px}.reisekachel .txt{padding-left:44px}.reisekachel .rec{font-size:14px;padding:6px 10px 8px;white-space:normal}.tile .tt{font-size:15px}.tile .txt{padding:5px 4px 7px;border-width:3px}.bubble{font-size:17px;padding:8px 10px}.players span{font-size:17px;padding:1px 9px 3px}.tiles{gap:18px 6px}
+  #play .bar .zurueck{font-size:16px;padding-right:8px}#play .bar .zpfeil{width:28px;height:28px}#play .stat{font-size:15px;padding:2px 6px}#play .hearts{font-size:13px}}
 @media (max-width:520px){#play .bar h2:has(+ .stat:not(:empty)){font-size:0}}
 @media (max-width:720px){
-  .tiles{grid-template-columns:1fr;gap:16px}
-  .tile{flex-direction:row;align-items:stretch}
-  .tile img{width:38%;aspect-ratio:auto;border-bottom:0;border-right:5px solid var(--gold)}
-  .tile .txt{display:block;padding:10px 14px}
-  .schloss{width:38%;height:100%;aspect-ratio:auto}
-  .schloss svg{width:60px;height:60px}
-  .tile .tt{display:block;font-size:23px}
-  .tile .d{font-size:16px}
-  .tile .rec{font-size:20px}
-  .head{grid-template-columns:auto 1fr}
   .rb-leiste{flex-basis:100%}
 }
 @media (max-width:360px){
-  .tile img,.schloss{width:32%}
-  .tile .tt{font-size:20px}
-  .tile .txt{padding:10px 12px}
   .bar{gap:6px}
   .bar h2{font-size:18px}
   .stat{font-size:17px;padding:2px 8px}
@@ -352,10 +353,29 @@ h1,h2,h3{line-height:1.05;margin:0}
   .s3d-hud{gap:6px;padding:8px}
   .s3d-me{padding-right:10px}
 }
+/* Startseite hochkant: alles untereinander */
+@media (max-width:900px) and (min-height:481px),(orientation:portrait){
+  #home h1{margin-top:4px}
+  .platz{grid-template-columns:1fr 1fr;padding-top:6px}
+  .reisekachel{grid-column:1/-1;order:3;max-width:620px;justify-self:center}
+  .tiles{grid-template-columns:1fr 1fr;gap:20px 10px}
+  .players{gap:2px}.players img{height:max(130px,min(42vw,21vh))}.players span{min-width:0;font-size:20px;padding:2px 12px 4px}
+  .flocke img{height:max(120px,min(38vw,19vh))}
+  .reisekachel img{height:max(190px,23vh)}.ding{height:max(118px,16vh)}
+}
+@media (max-width:520px){
+  .reisekachel img{margin-right:-44px}.reisekachel .txt{padding:12px 10px 14px 50px}.reisekachel .tt{font-size:25px}.reisekachel .d{font-size:16px}.reisekachel .rec{font-size:15px;padding:7px 11px 9px}.reisekachel img{height:190px}
+  .tile .tt{font-size:18px}.tile .txt{padding:5px 10px 7px}.tile .d{font-size:15px}
+}
+@media (max-height:480px) and (max-width:740px){#home h1{padding-left:150px}}
 /* Handy quer: wenig Höhe, darum schlanker Rahmen und das Spielfeld so groß wie möglich */
 @media (max-height:480px) and (orientation:landscape){
   .s3d-round{top:16px}
   .wrap{padding:6px 16px 10px}
+  #home h1{font-size:30px;margin-top:-48px}#home>.zurueck{min-height:46px;padding-block:1px;border-width:3px}
+  .players img,.flocke img{height:104px}.players span{font-size:17px;min-width:0;padding:0 12px 2px;border-width:3px}.bubble{font-size:16px;padding:6px 12px}
+  .reisekachel img{height:136px}.reisekachel .txt{padding:8px 14px 10px 46px;gap:3px}.reisekachel .tt{font-size:21px}.reisekachel .d{display:none}.reisekachel .rec{font-size:15px;padding:5px 12px 7px}
+  .platz{padding-top:18px}.tiles{gap:8px}.ding{height:82px}.tiles{margin-top:8px}.tile .tt{font-size:16px}.tile .d{display:none}.tile .rec{font-size:13px}.tile .txt{padding:3px 10px 5px;border-width:3px}.schloss svg{width:50px;height:50px}
   .bar{margin-bottom:6px}.bar .zurueck{min-height:46px;padding-block:1px;border-width:3px;box-shadow:0 3px 0 #a87d22}.zpfeil{width:34px;height:34px}
   .bar h2{font-size:22px}
   .intro{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;align-items:center;justify-items:center;max-width:700px;padding:14px 24px 20px}
@@ -369,7 +389,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   [data-ig=left]{grid-area:2/1}[data-ig=turn]{grid-area:1/1}[data-ig=right]{grid-area:2/3}[data-ig=drop]{grid-area:1/3}
   .rb-hud{flex-wrap:nowrap;margin-bottom:6px}.rb-leiste{flex:1 1 120px}
   .rb-karte .frame{max-width:620px;padding:6px 20px 12px}.rb-karte img{height:56px}.rb-karte p{font-size:17px;margin:0}.rb-karte .rb-sterne{font-size:34px}
-  #memSay{min-height:30px;margin:2px 0 0;font-size:22px}
+  #memSay{min-height:30px;margin:2px auto 0;font-size:22px}
   .over{padding:8px}
   .over .frame{padding:10px 20px 16px}
   .over img{width:72px}
@@ -385,41 +405,37 @@ h1,h2,h3{line-height:1.05;margin:0}
 
 <section id="home">
   <a class="zurueck" href="geheimnis.html#offen"><span class="zpfeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></span><span>Zum Geheimnis</span></a>
-  <header class="head">
-    <img class="me" src="img/flocke.jpg" alt="Flocke, der kleine Eisbär, winkt">
-    <div>
-      <h1>Flockes Spielecke</h1>
-      <div class="bubble" id="bubble" aria-live="polite">Wer spielt mit mir?</div>
+  <h1>Flockes Spielecke</h1>
+  <div class="platz">
+    <div class="players" id="players" role="group" aria-label="Wer spielt?">
+      <button type="button" data-player="anton" aria-pressed="false"><img src="img/ecke/anton.webp" alt=""><span>Anton</span></button>
+      <button type="button" data-player="emil" aria-pressed="false"><img src="img/ecke/emil.webp" alt=""><span>Emil</span></button>
     </div>
-  </header>
-  <div class="players" id="players" role="group" aria-label="Wer spielt?">
-    <button type="button" data-player="anton" aria-pressed="false">Anton</button>
-    <button type="button" data-player="emil" aria-pressed="false">Emil</button>
+    <button type="button" class="reisekachel" id="reiseLos">
+      <img src="img/ecke/grinch.webp" alt="">
+      <span class="txt"><span class="tt">Die Reise zum Grinch</span><span class="d">Folge der Spur und hol 12 Geschenke zurück!</span><span class="pfoten" id="reisePfoten" aria-hidden="true"></span><span class="rec" id="reiseStand"></span></span>
+    </button>
+    <div class="flocke">
+      <div class="bubble" id="bubble" aria-live="polite">Wer spielt mit mir?</div>
+      <img src="img/ecke/flocke.webp" alt="Flocke, der kleine Eisbär">
+    </div>
   </div>
-  <button type="button" class="reisekachel frame" id="reiseLos">
-    <img src="img/reise/klau.jpg" alt="">
-    <span class="txt"><span class="tt">Die Reise zum Grinch</span><span class="d">Folge der grünen Spur, hol 12 Geschenke zurück und fang den Grinch!</span><span class="rec" id="reiseStand"></span></span>
-  </button>
   <div class="tiles">
-    <button type="button" class="tile frame" data-game="memory">
-      <img src="img/memory-kachel.jpg" alt="">
+    <button type="button" class="tile" data-game="memory">
+      <span class="ding"><img src="img/ecke/rucksack.webp" alt=""><span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span></span>
       <span class="txt"><span class="tt">Pack-Memory</span><span class="d">Was kommt in den Rucksack?</span><span class="rec"></span></span>
-      <span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span>
     </button>
-    <button type="button" class="tile frame" data-game="iglu">
-      <img src="img/iglu.jpg" alt="">
+    <button type="button" class="tile" data-game="iglu">
+      <span class="ding"><img src="img/ecke/iglu.webp" alt=""><span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span></span>
       <span class="txt"><span class="tt">Iglu-Baustelle</span><span class="d">Fülle Reihen und bau fünf Iglus.</span><span class="rec"></span></span>
-      <span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span>
     </button>
-    <button type="button" class="tile frame" data-game="rubbel">
-      <img src="img/rubbel/kachel.jpg" alt="">
-      <span class="txt"><span class="tt">Eis-Detektive</span><span class="d">Rubble Geschenke frei und kitzel den Grinch!</span><span class="rec"></span></span>
-      <span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span>
+    <button type="button" class="tile" data-game="rubbel">
+      <span class="ding"><img src="img/rubbel/rot.webp" alt=""><svg class="eisblock" viewBox="0 0 240 220" aria-hidden="true"><path d="M18 58 62 18l138 6 26 36-6 134-30 18-150-2-24-26z" fill="#a9dcff" fill-opacity=".42" stroke="#eefaff" stroke-width="5" stroke-linejoin="round"/><path d="M18 58l172 8 36-6M190 66l0 146" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="4"/><path d="M40 84l34 40M36 112l20 24M150 34l28 2" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-opacity=".85"/><path d="M96 208l14-34-10-20 18-26M206 100l-14 22 10 26" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/></svg><span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span></span>
+      <span class="txt"><span class="tt">Eis-Detektive</span><span class="d">Rubble frei, was im Eis steckt.</span><span class="rec"></span></span>
     </button>
-    <button type="button" class="tile frame" data-game="schneeball">
-      <img src="img/grinch.jpg" alt="">
-      <span class="txt"><span class="tt">Schneeballschlacht</span><span class="d">Triff den Grinch, aber nicht Flocke!</span><span class="rec"></span></span>
-      <span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span>
+    <button type="button" class="tile" data-game="schneeball">
+      <span class="ding"><img src="img/rubbel/grinch.webp" alt=""><svg class="burg" viewBox="0 0 234 130" aria-hidden="true"><path d="M8 126V62q0-10 10-12h26q8 0 8 10v10h34V58q0-10 10-10h30q10 0 10 10v12h36V58q0-10 10-10h26q12 0 12 12l6 66z" fill="#eaf4ff" stroke="#24446f" stroke-width="5" stroke-linejoin="round"/><path d="M12 92h208M62 92v30M124 72v20M150 92v30M206 92v30M88 72v20" stroke="#9fc3ea" stroke-width="4" fill="none"/><g fill="#fff" stroke="#24446f" stroke-width="4"><circle cx="28" cy="112" r="15"/><circle cx="56" cy="114" r="14"/><circle cx="42" cy="92" r="14"/></g></svg><span class="schloss" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2412" stroke-width="5"/><rect x="8" y="21" width="32" height="23" rx="6" fill="#e0ab3a" stroke="#3a2412" stroke-width="3"/><path d="M24 29a3.5 3.5 0 0 1 2 6.4V39h-4v-3.6a3.5 3.5 0 0 1 2-6.4z" fill="#3a2412"/></svg></span></span>
+      <span class="txt"><span class="tt">Schneeball&shy;schlacht</span><span class="d">Triff den Grinch, aber nicht Flocke!</span><span class="rec"></span></span>
     </button>
   </div>
 </section>
