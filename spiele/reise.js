@@ -303,8 +303,9 @@
   }
   function kachel() {
     const t = $('#reiseStand'); if (!t) return;
-    if (!S.player) { t.textContent = ''; return; }
-    const s = R.laden(S.store, S.player), n = R.geschafft(s);
+    const s = S.player && R.laden(S.store, S.player), n = s ? R.geschafft(s) : 0;
+    $('#reisePfoten').innerHTML = Array.from({ length: N }, (_, i) => `<svg viewBox="0 0 24 24"${i < n ? ' class="an"' : ''}><ellipse cx="12" cy="16.5" rx="6.5" ry="5.5"/><circle cx="4" cy="9.5" r="2.7"/><circle cx="9" cy="5" r="2.9"/><circle cx="15" cy="5" r="2.9"/><circle cx="20" cy="9.5" r="2.7"/></svg>`).join('');
+    if (!s) { t.textContent = 'Los geht’s!'; return; }
     t.textContent = n >= N ? `Grinch gefangen! ${R.alleSterne(s)} von ${STERNE} Sternen` : n ? `Weiter mit Station ${n + 1} von ${N}` : 'Die Reise beginnt!';
   }
   document.addEventListener('spielecke:start', kachel); kachel();
