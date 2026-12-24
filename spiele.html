@@ -253,29 +253,85 @@ h1,h2,h3{line-height:1.05;margin:0}
 .rbilanz .stat small{font-size:16px}
 .rbilanz .stat:nth-of-type(3){margin-right:auto}
 .rlink{background:none;border:0;min-height:48px;padding:0 6px;font-weight:700;color:#fff;text-decoration:underline;text-shadow:0 1px 4px #071a44}
-.rmap{position:relative;overflow:hidden;margin:0 auto;background:#e3f0fb}
+.rmap{position:relative;overflow:hidden;margin:0 auto;background:#a9ccfa;container-type:inline-size}   /* Schilder, Nummern und Sprechblase wachsen mit der Karte mit */
 .rmap.quer{width:min(100%,calc((100vh - 170px)*1.7778));width:min(100%,calc((100dvh - 170px)*1.7778));min-width:min(100%,560px)}
-.rmap svg{position:absolute;inset:0;width:100%;height:100%}
-.spur{opacity:.28;transition:opacity .8s}.spur.da{opacity:1}
-.rhaus,.rort,.rich{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
-.rhaus{width:11%;aspect-ratio:1;object-fit:cover;object-position:35% 10%;border:4px solid var(--gold)}
-.hoch .rhaus{width:22%}
-.rort{aspect-ratio:1;padding:0;border:5px solid var(--gold);background:#fff;box-shadow:0 5px 0 #0d173655}
-.rort>img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-.rort.da{border-color:var(--leaf)}
-.rort.jetzt{border-color:var(--red);animation:ruf 1.3s ease-in-out infinite}
-@keyframes ruf{50%{box-shadow:0 5px 0 #0d173655,0 0 0 12px #ffd45a88}}
-.rort.zu{cursor:default}.rort.zu>img{filter:grayscale(.85) brightness(1.12)}
-.rnr{position:absolute;left:-10px;top:-10px;min-width:28px;height:28px;border-radius:14px;font-weight:800;font-size:17px;line-height:28px;text-align:center;color:#fff;background:#7d5a14}
+.rmap.hoch{width:min(100%,max(480px,calc((100vh - 170px)*.5405)))}
+.rmap button{-webkit-user-select:none;user-select:none}
+.rlage,.rleben,.rschnee,.rgrund,.rlicht{position:absolute;inset:0;width:100%;height:100%}
+.rleben,.rschnee,.rlicht{pointer-events:none}.rleben button{pointer-events:auto}
+.rschnee{z-index:3}
+.rlage svg{position:absolute;inset:0;width:100%;height:100%}
+.rlicht{background:radial-gradient(60% 22% at 30% 6%,#7dffb0aa,transparent),radial-gradient(50% 20% at 78% 9%,#6fe9ffaa,transparent);mix-blend-mode:screen;animation:nordlicht 5s ease-in-out infinite alternate}
+@keyframes nordlicht{0%{opacity:0;transform:translateX(-4%)}100%{opacity:.75;transform:translateX(4%)}}
+.spur{opacity:.35;transition:opacity .8s}.spur.da{opacity:1}
+/* Schneeflocken: Streifen über die ganze Höhe, zum Gipfel hin mehr, schneller und schräger */
+.rschnee i{position:absolute;top:-4%;width:var(--g);height:104%;animation:schneit var(--d) linear infinite}
+.rschnee i::before{content:"";display:block;width:var(--g);height:var(--g);border-radius:50%;background:#fff;opacity:.9}
+@keyframes schneit{to{transform:translate(9cqw,100%)}}
+.k1 .rschnee i:nth-child(n+17),.k2 .rschnee i:nth-child(n+28){display:none}
+.k3 .rschnee i{animation-name:stuermt;animation-duration:calc(var(--d)*.45)}
+@keyframes stuermt{to{transform:translate(38cqw,100%)}}
+.rhaus,.rgabe,.rbaum,.rfig{position:absolute;transform:translate(-50%,-100%)}
+.rgabe.neu{animation:plumps .3s ease-out}
+@keyframes plumps{50%{transform:translate(-50%,-100%) scale(1.25,.8)}}
+.rort{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;padding:0;border:0;background:none}
+.rort:active:not(:disabled) .rding{transform:translateX(-50%) scale(.94)}
+.rplatte{position:absolute;inset:44% 0 6%;border-radius:50%;background:radial-gradient(#fff 45%,#bcd8fa);border:3px solid #5d8fd6;box-shadow:0 .9cqw 0 #2f62ab}
+.da .rplatte{border-color:var(--leaf);box-shadow:0 .9cqw 0 var(--green)}
+.jetzt .rplatte{border-color:var(--red);box-shadow:0 .9cqw 0 var(--redd)}
+.jetzt .rplatte::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:4px solid #ffd45a;animation:ruf 1.5s ease-out infinite}
+@keyframes ruf{0%{opacity:1}100%{transform:scale(1.7);opacity:0}}
+/* absolut, weil Safari den Knopf sonst nach der Bildhöhe streckt */
+.rding{position:absolute;left:50%;bottom:28%;transform:translateX(-50%);max-width:86%;height:74%;object-fit:contain;transition:transform .15s ease-out;pointer-events:none}
+.jetzt .rding{animation:lockt 1.3s ease-in-out infinite}
+@keyframes lockt{0%,100%{transform:translateX(-50%)}40%{transform:translateX(-50%) translateY(-9%) rotate(-3deg)}}
+.gipfel .rding{height:120%;max-width:none}.gipfel.da .rding{height:80%}
+.rort.zu{cursor:default}.rort.zu .rding{filter:saturate(.4) brightness(.78)}.gipfel.zu .rding{filter:none}
+.rnr{position:absolute;left:-.35em;top:35%;min-width:1.6em;height:1.6em;border-radius:1em;font-weight:800;font-size:clamp(12px,1.6cqw,20px);line-height:1.6em;text-align:center;color:#fff;background:#28508f;z-index:1}
+.hoch .rnr{font-size:clamp(13px,3.8cqw,22px)}
 .da .rnr{background:var(--green)}.jetzt .rnr{background:var(--red)}
-.rst{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);display:flex;font-size:clamp(17px,2vw,24px);line-height:1}
+.rst{position:absolute;left:50%;bottom:-.45em;transform:translateX(-50%);display:flex;font-size:clamp(12px,2cqw,24px);line-height:1}
+.hoch .rst{font-size:clamp(14px,4.2cqw,26px)}
 .rst i,.rsterne i{font-style:normal;color:#ffc21f;-webkit-text-stroke:4px #7a4c00;paint-order:stroke fill}
 .rst i.aus{color:#cbbf9f}
-.rich{width:4.6%;border:4px solid var(--red);transition:left 1.1s ease-in-out,top 1.1s ease-in-out;pointer-events:none;z-index:2}
-.hoch .rich{width:11%}
-.rich.geht{animation:huepf .28s ease-in-out 4 alternate}
-@keyframes huepf{to{margin-top:-12px}}
-.rkap{position:absolute;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:1px 10px;font-weight:800;font-size:clamp(14px,1.5vw,19px);color:var(--green);pointer-events:none}
+/* Kind und Flocke: stehend atmen sie, unterwegs rennen sie; .links dreht um */
+.rfig{pointer-events:none;transition:left 1.3s cubic-bezier(.45,.05,.55,.95),top 1.3s cubic-bezier(.45,.05,.55,.95)}
+.rflocke{transition-delay:.12s;transition-duration:1.2s}
+.rfig span{display:block;height:100%;transform-origin:50% 100%;animation:atmet 1.8s ease-in-out infinite}
+.rflocke span{animation-delay:-.7s}
+.rfig img{display:block;height:100%;width:auto;filter:drop-shadow(0 2px 2px #0a275c66)}
+.rfig .rennt,.rfig.geht .steht{display:none}.rfig.geht .rennt{display:block}
+.rfig.links img{transform:scaleX(-1)}
+.rfig.geht span{animation:huepf .24s ease-out infinite alternate}
+@keyframes atmet{50%{transform:scale(1.03,.96)}}
+@keyframes huepf{0%{transform:rotate(-3deg)}100%{transform:translateY(-14%) rotate(4deg)}}
+.rkap{position:absolute;background:#6b3f1d;border:3px solid #3a2412;border-radius:8px;padding:0 .6em;font-weight:800;font-size:clamp(12px,1.6cqw,21px);color:#ffe9b8;transform:rotate(-2deg);pointer-events:none}
+.hoch .rkap{font-size:clamp(13px,3.7cqw,24px)}
+/* Bäume und Grinch zum Antippen */
+.rbaum{padding:0;border:0;background:none}.rbaum img{display:block;width:100%;height:auto}
+.rbaum.wackelt img{transform-origin:50% 100%;animation:wackelt .5s ease-out}
+@keyframes wackelt{20%{transform:rotate(-5deg)}45%{transform:rotate(4deg)}70%{transform:rotate(-2deg)}}
+.rgr{position:absolute;transform:translate(-50%,-100%);aspect-ratio:1}
+.rgrkopf{position:absolute;inset:0;padding:0;border:0;background:none;overflow:hidden;border-radius:12px}
+.rgrkopf span{position:absolute;inset:0;transform:translateY(105%);transition:transform .25s ease-out}
+
+.rgr.oben .rgrkopf span{transform:none;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.rgrkopf img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:lugt 2.6s ease-in-out infinite}
+.rgrkopf .voll{opacity:0}.schneeig .rgrkopf .voll{opacity:1}
+@keyframes lugt{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(3%)}}
+.k3 .rgrkopf img{animation:zittert .16s linear infinite}
+@keyframes zittert{0%{transform:translateX(-1.5%)}50%{transform:translateX(1.5%)}}
+.rgrkopf.niest img{animation:niest .7s ease-out}
+@keyframes niest{0%{transform:scale(1.1,.85)}35%{transform:rotate(-14deg) scale(1.05)}50%{transform:rotate(16deg) translateY(8%)}100%{transform:none}}
+.rhuegel{position:absolute;left:-14%;right:-14%;bottom:-12%;height:30%;border-radius:50% 50% 40% 40%;background:linear-gradient(#fff 30%,#c4dcfa);border-top:2px solid #7ba7e0;pointer-events:none}
+.rgrsagt{position:absolute;bottom:88%;width:max-content;max-width:23cqw;padding:.25em .7em;border:0;border-radius:16px;background:#f4f8ff;color:#13243d;font:clamp(14px,1.75cqw,25px)/1.1 "Gochi Hand",cursive;text-wrap:balance;box-shadow:0 4px 12px #071a4466}
+.rmap.hoch .rgrsagt{max-width:46cqw;font-size:clamp(16px,5cqw,28px)}
+[data-seite=l] .rgrsagt{right:30%}[data-seite=r] .rgrsagt{left:30%}
+.rgrsagt::after{content:"";position:absolute;bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:#f4f8ff}
+[data-seite=l] .rgrsagt::after{right:16px}[data-seite=r] .rgrsagt::after{left:16px}
+.rball{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 50%,#bcd8fa);box-shadow:0 0 0 1.5px #7ba7e0;pointer-events:none}
+.rball.klein{width:9px;height:9px}
+.rfliegt{position:absolute;left:0;top:0;width:max(38px,4cqw)}
 #rdlg h2{margin:6px 0 4px}
 .over .rrund{display:block;margin:0 auto;width:120px;height:120px}
 .rklein{font-weight:700;color:var(--green)}
@@ -378,6 +434,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   .platz{padding-top:18px}.tiles{gap:8px}.ding{height:82px}.tiles{margin-top:8px}.tile .tt{font-size:16px}.tile .d{display:none}.tile .rec{font-size:13px}.tile .txt{padding:3px 10px 5px;border-width:3px}.schloss svg{width:50px;height:50px}
   .bar{margin-bottom:6px}.bar .zurueck{min-height:46px;padding-block:1px;border-width:3px;box-shadow:0 3px 0 #a87d22}.zpfeil{width:34px;height:34px}
   .bar h2{font-size:22px}
+  .rmap.quer{width:100%}
   .intro{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;align-items:center;justify-items:center;max-width:700px;padding:14px 24px 20px}
   .intro img{grid-row:span 2}
   .intro p{font-size:24px;margin:0;max-width:none}
@@ -578,6 +635,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 <script src="spiele/rubbel.js"></script>
 <script src="musik/spieler.js"></script>
 <script src="spiele/musik.js"></script>
+<script src="spiele/jagd.js"></script>
 <script src="spiele/reise.js"></script>
 <script src="spiele/weg.js"></script>
 <script type="module" src="spiele/schnee3d.js" onerror="window.Schnee3DFailed=true;document.dispatchEvent(new Event('schnee3d:ready'))"></script>

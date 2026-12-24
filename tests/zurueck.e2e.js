@@ -51,7 +51,7 @@ async function finger(b) {
   await p.tap('#reiseLos'); await p.waitForTimeout(300); await p.tap('[data-nr="1"]'); await p.tap('#rbox .btn'); await p.waitForTimeout(500); await tipp('#back', 2); await ist('spiele.html:reise', 'Doppeltipp in der Station führt zur Karte');
   // Station geschafft und gleich über den Knopf zurück: Die nächste Station muss offen sein
   await p.tap('[data-nr="5"]'); await p.tap('#rbox .btn'); await p.waitForTimeout(400); await p.evaluate(() => Spielecke.station.fertig(true, { fehler: 0, zeit: 20, paare: 6, zuege: 8, sek: 30 })); await p.waitForTimeout(300);
-  await tipp('#back'); await p.waitForTimeout(1800); check(await p.locator('.rort.jetzt').getAttribute('data-nr') === '6', `${n}: nach geschaffter Station ist die nächste offen`);
+  await tipp("#back"); await p.waitForSelector(`.rort.jetzt[data-nr="6"]`, { timeout: 8000 }).catch(() => {}); check(await p.locator('.rort.jetzt').getAttribute('data-nr') === '6', `${n}: nach geschaffter Station ist die nächste offen`);
   await neu(); await p.tap('[data-game=memory]'); await p.waitForTimeout(300); await p.reload(); await p.waitForTimeout(700); await taste(); await ist('geheimnis.html:', 'neu geladen im Spiel: Zurück-Taste wirkt sofort');
   await neu(); await tipp('#home>.zurueck'); await ist('geheimnis.html:', 'Knopf führt zum Geheimnis'); await taste(); await ist('kalender.html:', 'danach springt die Zurück-Taste nicht wieder in die Spielecke');
   const berg = async () => { await neu(); await p.goto(BASE + 'kalender.html'); await p.goto(BASE + 'geheimnis.html#offen'); await p.waitForTimeout(400); };

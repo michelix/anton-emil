@@ -19,75 +19,93 @@
   let stand = R.laden(S.store, S.player || 'anton');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const button = (text, soft, fn) => { const b = el('button', 'btn' + (soft ? ' soft' : ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const bild = (src, cls) => { const i = el('img', cls); i.src = src; i.alt = ''; return i; };
   const satz = t => t.replace('{name}', S.NAMES[S.player]);
 
   /* ---------- Karte zeichnen ----------
-     Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben) */
-  const QUER = { w: 1600, h: 900, start: [120, 700], r: 46, ziel: 82,
-    orte: [[250, 775], [400, 695], [555, 770], [705, 700], [860, 645], [700, 565], [545, 530], [760, 435], [940, 500], [1110, 575], [1265, 460], [1330, 262]],
-    kapitel: [[60, 838], [200, 400], [700, 262]],
-    tannen: [[70, 590, .8], [170, 565, 1], [285, 600, .8], [420, 600, .9], [540, 655, .9], [960, 700, 1.2], [1090, 740, 1.4], [1220, 690, 1], [1370, 640, .9], [1465, 700, 1.4], [1560, 640, 1], [930, 850, 1.3], [1330, 830, 1.4], [500, 860, 1.1], [1530, 880, 1.2]] };
-  const HOCH = { w: 800, h: 1500, start: [130, 1285], r: 64, ziel: 104,
-    orte: [[310, 1340], [540, 1300], [660, 1150], [450, 1130], [220, 1090], [130, 930], [330, 860], [540, 900], [680, 770], [500, 690], [610, 530], [400, 350]],
-    kapitel: [[50, 1425], [300, 1000], [40, 560]],
-    tannen: [[60, 1200, 1.1], [190, 1180, .9], [420, 1240, .9], [720, 1000, 1.2], [610, 930, 1], [740, 1290, 1.3], [430, 890, 1], [70, 800, 1.2], [170, 720, .9], [740, 830, 1.1], [720, 1440, 1.4], [450, 1470, 1.1]] };
-  const tanne = ([x, y, k]) => {
-    const t = [0, 1, 2].map(i => `<path d="M0 ${-150 + i * 34}L${34 + i * 13} ${-78 + i * 36}Q0 ${-66 + i * 36} ${-34 - i * 13} ${-78 + i * 36}z" fill="#1f5a3c" stroke="#123a27" stroke-width="3"/><path d="M0 ${-150 + i * 34}L${17 + i * 6} ${-114 + i * 35}Q4 ${-122 + i * 35} 0 ${-108 + i * 35}Q-6 ${-122 + i * 35} ${-17 - i * 6} ${-114 + i * 35}z" fill="#fff"/>`).join('');
-    return `<g transform="translate(${x} ${y}) scale(${k * .72})"><path d="M-8-14h16V14h-16z" fill="#6e4422"/>${t}</g>`;
-  };
+     Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben).
+     orte = Mitte der Schneeplatte; verstecke = Fuß des Schneehügels, hinter dem der Grinch hervorschaut, und wohin seine Sprechblase zeigt */
+  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', iglu: [105, 850, 200], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34],
+    orte: [[290, 800], [440, 730], [610, 800], [770, 735], [950, 790], [1120, 715], [960, 620], [780, 585], [590, 570], [700, 455], [900, 405], [1130, 240]],
+    kapitel: [[190, 610], [1060, 560], [430, 330]],
+    baeume: [[430, 610, 180], [1300, 860, 250], [1535, 800, 240], [1290, 610, 170], [60, 640, 230]],
+    verstecke: [[1420, 850, 'l'], [1410, 630, 'l'], [200, 560, 'r'], [480, 500, 'r'], [1090, 880, 'l'], [1330, 440, 'l']] };
+  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36],
+    orte: [[300, 1375], [500, 1310], [650, 1200], [430, 1140], [190, 1060], [350, 950], [600, 900], [690, 760], [470, 700], [230, 640], [420, 510], [235, 335]],
+    kapitel: [[30, 1190], [395, 1018], [500, 575]],
+    baeume: [[735, 1100, 200], [60, 1010, 190], [745, 1430, 210], [80, 560, 170], [745, 520, 150]],
+    verstecke: [[660, 1440, 'l'], [690, 1060, 'l'], [110, 935, 'r'], [100, 540, 'r'], [690, 440, 'l']] };
+  const DING = { memory: 'img/ecke/rucksack.webp', iglu: 'img/ecke/iglu.webp', rubbel: 'img/rubbel/rot.webp', schneeball: 'img/rubbel/grinch.webp' };
+  const GABEN = ['rot', 'blau', 'gold', 'gruen'].map(f => `img/rubbel/${f}.webp`);
   const pfote = (x, y, a, k) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"><ellipse cy="8" rx="14" ry="12"/><ellipse cx="-17" cy="-7" rx="6" ry="8"/><ellipse cx="-7" cy="-18" rx="6" ry="8"/><ellipse cx="7" cy="-18" rx="6" ry="8"/><ellipse cx="17" cy="-7" rx="6" ry="8"/></g>`;
   function spuren(m, bis) {
-    const p = [m.start, ...m.orte], k = m === HOCH ? .5 : .38, abstand = m === HOCH ? 42 : 32;
+    const p = [m.iglu, ...m.orte], k = m === HOCH ? .5 : .42, abstand = m === HOCH ? 40 : 34;
     return p.slice(0, -1).map(([a, b], i) => {
       const [c, d] = p[i + 1], n = Math.floor(Math.hypot(c - a, d - b) / abstand), w = Math.atan2(d - b, c - a) + Math.PI / 2;
       let s = '';
-      for (let j = 1; j < n; j++) { const q = j / n, v = j % 2 ? 7 : -7; s += pfote(a + (c - a) * q + v * Math.cos(w), b + (d - b) * q + v * Math.sin(w), w * 180 / Math.PI, k); }
+      for (let j = 2; j < n - 1; j++) { const q = j / n, v = j % 2 ? 8 : -8; s += pfote(a + (c - a) * q + v * Math.cos(w), b + (d - b) * q + v * Math.sin(w), w * 180 / Math.PI, k); }
       return `<g class="spur${i < bis ? ' da' : ''}">${s}</g>`;
     }).join('');
   }
-  function landschaft(m) {
-    const { w, h } = m, hoch = m === HOCH; let sterne = '';
-    for (let i = 0; i < 90; i++) sterne += `<circle cx="${(i * .618 % 1) * w | 0}" cy="${(i * .377 % 1) * h * (hoch ? .3 : .42) | 0}" r="${1.4 + i % 3}"/>`;
-    const berge = hoch
-      ? `<path d="M0 620L140 430 250 540 330 470 430 600V${h}H0z" fill="#7ea6dc"/><path d="M90 760L400 205 520 340 590 290 800 560V${h}H90z" fill="#a9c8ec"/><path d="M400 205L520 340 480 372 430 330 380 400 345 345 305 375z" fill="#fff"/><path d="M400 205L450 420 420 760H800V560L590 290 520 340z" fill="#7fa8dc" opacity=".45"/>
-         <path d="M0 800Q220 700 420 770T800 720V${h}H0z" fill="#d3e6f7"/><path d="M0 1090Q250 1000 480 1080T800 1030V${h}H0z" fill="#e3f0fb"/><path d="M0 1300Q260 1210 520 1290T800 1250V${h}H0z" fill="#f4f9fe"/>`
-      : `<path d="M0 430L170 250 330 400 500 270 690 430 850 350 1010 430 1200 330 1600 460V${h}H0z" fill="#7ea6dc"/><path d="M820 640L1070 370 1140 410 1330 130 1430 250 1490 210 1600 360V760H820z" fill="#a9c8ec"/><path d="M1330 130L1430 250 1380 285 1335 245 1285 310 1255 245zM1070 370L1140 410 1100 455 1062 428 1018 432z" fill="#fff"/><path d="M1330 130L1370 340 1330 650H1600V360L1490 210 1430 250z" fill="#7fa8dc" opacity=".45"/>
-         <path d="M0 570Q230 480 500 560T950 530T1600 450V${h}H0z" fill="#e3f0fb"/><path d="M0 730Q320 630 670 715T1600 660V${h}H0z" fill="#f4f9fe"/>`;
-    return `<defs><linearGradient id="rhimmel" x2="0" y2="1"><stop stop-color="#14306f"/><stop offset="${hoch ? .35 : .55}" stop-color="#4d86cf"/><stop offset="${hoch ? .5 : 1}" stop-color="#cfe6f7"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#rhimmel)"/><g fill="#fff" opacity=".85">${sterne}</g>${berge}${m.tannen.map(tanne).join('')}`;
-  }
-  let plan = QUER, figur = null, zeigtBis = 1;     // zeigtBis = Station, an der die Figur steht
+  const fassung = () => (innerHeight > innerWidth ? HOCH : QUER);
+  let plan = QUER, figur = null, flocke = null, lage = null, jagd = null, gebaut = '', zeigtBis = 1;     // zeigtBis = Station, an der die Figur steht
+  let geht = false;                                // Figur ist gerade unterwegs
   const pct = (m, x, y) => `left:${x / m.w * 100}%;top:${y / m.h * 100}%`;
-  function karte() {
-    const m = plan = innerWidth < 720 && innerHeight > innerWidth ? HOCH : QUER;
-    const fertig = R.geschafft(stand), jetzt = zeigtBis;
-    map.className = 'rmap frame ' + (m === HOCH ? 'hoch' : 'quer');
+  const kapitel = nr => R.STATIONEN[nr - 1].kapitel - 1;
+  // Der feste Teil (Bild, Schnee, Bäume, Grinch) entsteht nur einmal je Fassung und Kind, damit beim Weiterlaufen nichts flackert
+  function bauen(m) {
+    plan = m; gebaut = S.player;
     map.style.aspectRatio = `${m.w}/${m.h}`;
-    map.innerHTML = `<svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${landschaft(m)}<g fill="#56a82e" stroke="#1f5a2c" stroke-width="3">${spuren(m, jetzt)}</g></svg>`;
-    const haus = el('img', 'rhaus'); haus.src = 'img/reise/klau.jpg'; haus.alt = ''; haus.style.cssText = pct(m, ...m.start); map.append(haus);
-    m.kapitel.forEach(([x, y], i) => { const k = el('span', 'rkap', `Kapitel ${i + 1}: ${R.KAPITEL[i]}`); k.style.cssText = pct(m, x, y); map.append(k); });
+    const licht = el('div', 'rlicht'); licht.setAttribute('aria-hidden', 'true');
+    lage = el('div', 'rlage'); map.replaceChildren(bild(m.bild, 'rgrund'), licht, lage);
+    flocke = laeufer('img/karte/flocke-lauf.webp', 'img/ecke/flocke.webp', 'rflocke', .8);
+    figur = laeufer(`img/karte/${S.player}-lauf.webp`, `img/ecke/${S.player}.webp`, 'rich', 1); figur.setAttribute('aria-label', S.NAMES[S.player]); figur.setAttribute('role', 'img');
+    jagd = Jagd.leben(map, m, { kapitel: () => kapitel(zeigtBis), ort: () => m.orte[zeigtBis - 1], hand: () => Jagd.mitte(map, figur) });
+  }
+  function laeufer(lauf, steht, cls, k) {          // zwei Bilder übereinander: stehend und rennend
+    const f = el('div', 'rfig ' + cls), i = el('span'); i.append(bild(steht, 'steht'), bild(lauf, 'rennt')); f.append(i);
+    f.style.height = plan.figur * k / plan.h * 100 + '%'; return f;
+  }
+  function karte() {
+    const m = fassung(), fertig = R.geschafft(stand), jetzt = zeigtBis;
+    if (m !== plan || gebaut !== S.player) bauen(m);
+    map.className = `rmap frame ${m === HOCH ? 'hoch' : 'quer'} k${kapitel(jetzt) + 1}`;
+    lage.innerHTML = `<svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true"><g fill="#4ec52a" stroke="#1f5a2c" stroke-width="4">${spuren(m, jetzt)}</g></svg>`;
+    const haus = bild('img/ecke/iglu.webp', 'rhaus'); haus.style.cssText = `${pct(m, m.iglu[0], m.iglu[1])};width:${m.iglu[2] / m.w * 100}%`; lage.append(haus);
+    for (let i = 0; i < Math.min(fertig, danach && danach.neu ? danach.nr - 1 : N); i++) stapeln(i);
+    m.kapitel.forEach(([x, y], i) => { const k = el('span', 'rkap', R.KAPITEL[i]); k.style.cssText = pct(m, x, y); lage.append(k); });
     R.STATIONEN.forEach((st, i) => {
       const nr = i + 1, e = nr <= fertig && stand.st[nr], offen = R.offen(stand, nr) && nr <= Math.max(jetzt, fertig), r = nr === N ? m.ziel : m.r;
-      const b = el('button', 'rort' + (e ? ' da' : offen ? ' jetzt' : ' zu')); b.type = 'button'; b.disabled = !offen; b.dataset.nr = nr;
+      const b = el('button', 'rort' + (e ? ' da' : offen ? ' jetzt' : ' zu') + (nr === N ? ' gipfel' : '')); b.type = 'button'; b.disabled = !offen; b.dataset.nr = nr;
       b.style.cssText = `${pct(m, ...m.orte[i])};width:${2 * r / m.w * 100}%`;
       b.setAttribute('aria-label', `Station ${nr}: ${st.titel}` + (e ? `, ${e.s} von 3 Sternen` : offen ? '' : ', noch verschlossen'));
-      const img = el('img'); img.src = BILD[st.spiel]; img.alt = ''; b.append(img, el('span', 'rnr', String(nr)));
+      b.append(el('span', 'rplatte'), bild(nr === N && !e ? 'img/ecke/grinch.webp' : DING[st.spiel], 'rding'), el('span', 'rnr', String(nr)));
       if (e) { const s = el('span', 'rst'); s.setAttribute('aria-hidden', 'true'); for (let k = 0; k < 3; k++) s.append(el('i', k < e.s ? '' : 'aus', '★')); b.append(s); }
-      b.addEventListener('click', () => vorStation(nr));
-      map.append(b);
+      b.addEventListener('click', () => { if (!geht) vorStation(nr); });
+      lage.append(b);
     });
-    figur = el('img', 'rich'); figur.src = FACE[S.player]; figur.alt = S.NAMES[S.player]; stelle(jetzt); map.append(figur);
+    lage.append(flocke, figur); stelle(jetzt);
     $('#rfilmLos').hidden = fertig < N || !filmFrei();
     $('#rname').textContent = `${S.NAMES[S.player]}s Reise`;
     $('#rgesch').textContent = `${fertig} von ${N}`; $('#rstern').textContent = `${R.alleSterne(stand)} von ${STERNE}`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
   }
-  function stelle(nr) {
-    const [x, y] = plan.orte[nr - 1], r = nr === N ? plan.ziel : plan.r;
-    figur.style.left = (x + r * 1.05) / plan.w * 100 + '%'; figur.style.top = (y + r * .55) / plan.h * 100 + '%';
+  // Geschenkestapel vor dem Iglu: unten fünf, darüber vier, oben drei
+  function stapelOrt(i) { const [x, y, g] = plan.stapel, reihe = i < 5 ? 0 : i < 9 ? 1 : 2, j = i - [0, 5, 9][reihe]; return [x - 2 * g + (j + reihe / 2) * g, y - reihe * g * .78]; }
+  function stapeln(i, neu) {
+    const g = bild(GABEN[i % 4], 'rgabe' + (neu ? ' neu' : '')); g.style.cssText = `${pct(plan, ...stapelOrt(i))};width:${plan.stapel[2] * 1.1 / plan.w * 100}%`; lage.append(g); return g;
+  }
+  function stelle(nr) {                            // das Kind steht neben der Station, Flocke auf der anderen Seite
+    const [x, y] = plan.orte[nr - 1], r = nr === N ? plan.ziel : plan.r, re = x < plan.w * .7;
+    const setz = (f, dx) => { f.style.left = Math.max(5, Math.min(95, (x + dx) / plan.w * 100)) + '%'; f.style.top = (y + r * .55) / plan.h * 100 + '%'; };
+    setz(figur, (re ? 1 : -1) * r * 1.45); setz(flocke, (re ? -1 : 1) * r * 1.6);
+  }
+  async function gerollt() {                       // wartet, bis das Rollen steht, höchstens eine Sekunde
+    for (let alt = -1, ruhig = 0, t = 0; ruhig < 3 && t < 20; t++) { ruhig = scrollY === alt ? ruhig + 1 : 0; alt = scrollY; await wait(50); }
   }
   function hin(nr, sanft) {                        // auf dem Handy zur Station rollen
     const b = map.querySelector(`[data-nr="${nr}"]`); if (!b) return;
     const y = b.getBoundingClientRect().top + scrollY - innerHeight * .5;
-    window.scrollTo({ top: plan === HOCH ? Math.max(0, y) : 0, behavior: sanft && !S.reduced ? 'smooth' : 'auto' });
+    window.scrollTo({ top: map.offsetHeight > innerHeight - 160 ? Math.max(0, y) : 0, behavior: sanft && !S.reduced ? 'smooth' : 'auto' });
   }
 
   /* ---------- Fenster ---------- */
@@ -100,7 +118,6 @@
   }
   function zu() { lauf++; over.hidden = true; box.replaceChildren(); }
   const reihe = (...b) => { const r = el('div', 'row'); r.append(...b); return r; };
-  const bild = (src, cls) => { const i = el('img', cls); i.src = src; i.alt = ''; return i; };
 
   function szenen(nr) {
     const liste = R.SZENEN[nr]; if (!liste) return Promise.resolve();
@@ -134,8 +151,8 @@
     musik(st.spiel);
     sec.hidden = true; wrap.classList.remove('weit');
     S.playStation({ nr, spiel: st.spiel, runde: st.runde, bild: st.bild, titel: st.titel, hilfe: hilfe[nr] || 0, fertig: (ja, d) => (ja ? gewonnen(nr, d) : verloren(nr)), zurueck: () => {
-      const d = danach; danach = null; if (d) zeigtBis = d.nr;      // erst an der alten Station stehen, dann loslaufen
-      zu(); zeigen(); if (d) weiter(d.nr, d.neu);
+      const d = danach; if (d) zeigtBis = d.nr;      // erst an der alten Station stehen, dann loslaufen
+      zu(); zeigen(); danach = null; if (d) weiter(d.nr, d.neu);
     } });
   }
   // Memory verloren: Flocke findet beim nächsten Versuch zwei Paare mehr vorab, bis es geschafft ist
@@ -215,18 +232,33 @@
     if (nr === N) musik('sieg');
     await freigeschaltet(nr);
     await szenen(nr);
-    if (nr === N) { sieg(); return; }
+    if (nr === N) { karte(); sieg(); return; }
     if (sec.hidden) return;
-    await wait(350);
+    // Geschenk fliegt vom Grinch zurück zum Iglu, dann rennen die beiden los. Erst rollen, dann laufen, sonst sieht man den Weg nicht
+    geht = true; jagd.weg(); hin(nr + 1, true);
+    const ziel = plan;
+    await gabeHeim(nr); if (sec.hidden) { geht = false; return; }
+    await gerollt(); if (sec.hidden) { geht = false; return; }
+    if (plan === ziel) {
+      const g = map.querySelectorAll('.spur')[nr]; if (g) g.classList.add('da');
+      const links = plan.orte[nr][0] < plan.orte[nr - 1][0];
+      for (const f of [figur, flocke]) { f.classList.toggle('links', links); f.classList.add('geht'); }
+      stelle(nr + 1);
+      for (let i = 0; i < 5; i++) setTimeout(Jagd.schritt, i * 240);
+      await wait(1350);
+    }
+    geht = false; for (const f of [figur, flocke]) f.classList.remove('geht', 'links');
     if (sec.hidden) return;
-    const g = map.querySelectorAll('.spur')[nr]; if (g) g.classList.add('da');
-    hin(nr + 1, true); stelle(nr + 1); figur.classList.add('geht');
-    [72, 74, 76, 79].forEach((m, i) => S.tone(m, i * .22, .2, .08, 'triangle'));
-    await wait(1150);
-    if (sec.hidden) return;
-    zeigtBis = nr + 1; karte();
+    zeigtBis = nr + 1; karte(); grinch();
     const b = map.querySelector(`[data-nr="${nr + 1}"]`); if (b) b.focus({ preventScroll: true });
   }
+  async function gabeHeim(nr) {
+    const von = map.querySelector(`[data-nr="${nr}"]`), g = stapeln(nr - 1, true); g.style.visibility = 'hidden';
+    await Jagd.geschenk(map, jagd.lage, GABEN[(nr - 1) % 4], Jagd.mitte(map, von), Jagd.mitte(map, g));
+    g.style.visibility = '';
+  }
+  // Der freche Grinch: bis Station 11 lugt er irgendwo hervor, an der letzten steht er selbst
+  const grinch = () => jagd.zeigen(zeigtBis < N && R.geschafft(stand) < N);
   function freigeschaltet(nr) {
     const g = R.STATIONEN[nr - 1].spiel;
     if (R.oeffnetNach(g) !== nr) return Promise.resolve();
@@ -290,6 +322,7 @@
   function zeigen() {
     $('#home').hidden = true; sec.hidden = false; wrap.classList.add('weit');
     karte(); hin(zeigtBis); musik('karte');
+    if (danach && danach.neu) jagd.weg(); else grinch();
   }
   async function oeffnen() {
     if (!S.player) {
@@ -310,10 +343,11 @@
   }
   document.addEventListener('spielecke:start', kachel); kachel();
   $('#reiseLos').addEventListener('click', oeffnen);
-  $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; S.renderHome(); musik('start'); $('#reiseLos').focus(); });
+  $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; window.scrollTo(0, 0); S.renderHome(); musik('start'); $('#reiseLos').focus(); });
   $('#rnochmal').addEventListener('click', async () => { for (const n of Object.keys(R.SZENEN).map(Number)) if (stand.szenen.includes(n)) await szenen(n); });
   $('#rfilmLos').addEventListener('click', () => filmZeigen(() => $('#rfilmLos').focus()));
   let rt = 0;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden) karte(); }, 150); });
+  // Am Handy meldet schon die ein- und ausfahrende Adressleiste „resize“. Neu gezeichnet wird nur beim Drehen, nie mitten im Lauf der Figur
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden && !geht && fassung() !== plan) { karte(); hin(zeigtBis); grinch(); } }, 150); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !film.hidden) { filmSchliessen(); return; } if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
 })();
