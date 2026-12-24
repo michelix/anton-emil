@@ -30,7 +30,7 @@ async function lauf(b, name, opt) {
 async function abenteuer(p, name, shot) {
   await p.locator('#down').click(); await p.waitForTimeout(1200); await shot('5-berg');
   check(await p.locator('.ort').count() === 5 && await p.locator('.sterne .an').count() === 0, `${name}: fünf Abenteuer am Berg, noch kein Stern`);
-  check(await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#berg') < y('.when') && y('.when') < y('.trau') && y('.trau') < y('.eltern'); }) && !(await p.locator('.eltern dl').isVisible()), `${name}: erst Abenteuer, dann Tage, dann Spiele, die Daten für die Eltern zugeklappt`);
+  check(await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#berg') < y('.when') && y('.when') < y('.story') && y('.story') < y('.trau') && y('.trau') < y('.eltern'); }) && !(await p.locator('.eltern dl').isVisible()), `${name}: erst Abenteuer, dann Tage, dann Spiele, die Daten für die Eltern zugeklappt`);
   const pt = (x, y) => p.evaluate(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(document.querySelector('svg.szene').getScreenCTM()); return [q.x, q.y]; }, [x, y]);
   const zieh = async (a, b) => { await p.mouse.move(...await pt(...a)); await p.mouse.down(); await p.mouse.move(...await pt(...b), { steps: 14 }); await p.mouse.up(); }, tipp = async (x, y) => p.mouse.click(...await pt(x, y));
   const TUN = {
