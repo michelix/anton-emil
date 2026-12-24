@@ -246,6 +246,7 @@ button{font:inherit}
   </form>
 </main>
 
+<script src="musik/spieler.js"></script>
 <script>
 {
 document.getElementById('pfoten').innerHTML = ART.hand(262,1115,1.6,-25)+ART.hand(335,1055,1.4,15)+ART.hand(925,1070,1.4,-15)+ART.hand(1000,1125,1.6,25)+ART.hand(470,900,1.2,-20,.8);
@@ -295,9 +296,8 @@ function tone(m, t, dur=1.6, vol=.18, type='sine'){
   o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05);
 }
 /* Hintergrundmusik: echte Instrumente als MP3 (musik/LICENSE.md) */
-const bgm = new Audio('musik/schloss-snow-queen.mp3'); bgm.loop = true; bgm.volume = .6; bgm.preload = 'auto';
-function startMusic(){ if(!audio()) return; ac.resume(); if(music) bgm.play().catch(()=>{}); }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else if(music && ac) bgm.play().catch(()=>{}); });
+const bgm = Hintergrundmusik(['musik/schloss-snow-queen.mp3', .6]), FEST = 'musik/geheimnis-frost-waltz.mp3';
+function startMusic(){ if(!audio()) return; ac.resume(); bgm.spiele(); }
 function chime(seq, gap=.09, vol=.2){ if(!ac) return; const t = ac.currentTime; seq.forEach((m,i)=>tone(m, t+i*gap, 1.8, vol)); }
 
 /* ---------- Sprechblase ---------- */
@@ -310,7 +310,7 @@ function say(text){
 
 /* ---------- Knöpfe ---------- */
 const bSound = document.getElementById('btnSound');
-bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .55 : 0; if(music){ if(ac) bgm.play().catch(()=>{}); } else bgm.pause(); });
+bSound.addEventListener('click',()=>{ music = !music; bSound.setAttribute('aria-pressed', music); if(master) master.gain.value = music ? .55 : 0; bgm.schalter(music); });
 
 /* ---------- Flockes Geschichte: [Bild, Comicbild?, Bildbeschreibung, Text] ---------- */
 const GESCHICHTE = [
@@ -404,14 +404,18 @@ gift.insertAdjacentHTML('beforeend', Array.from({length:34},()=>{
   const w = Math.random()*Math.PI, l = .2+Math.random()*.4;
   return `<i class="funke" style="--x:${(Math.cos(w)*l).toFixed(3)};--y:${(-Math.sin(w)*l*1.1).toFixed(3)};--g:${(.018+Math.random()*.035).toFixed(3)};--r:${Math.random()*500-250|0}deg;--d:${(Math.random()*.7).toFixed(2)}s;--f:${['#ffc861','#fff6d6','#ffe28a','#ff6b5e'][Math.random()*4|0]}"></i>`; }).join(''));
 function wackeln(){ gift.classList.remove('wackeln'); void gift.offsetWidth; gift.classList.add('wackeln'); }
+/* Musik dazu: Das Rätselstück ist mit dem Code vorbei, das Schloss springt in der Stille auf. Ist der Grinch fertig,
+   beginnt leise der Festwalzer der nächsten Seite, beim Öffnen wird er groß */
 async function aufschliessen(){
+  bgm.halt(1500);
   oeffnen.classList.remove('voll'); chime([72,76,79,84], .11, .22); say('Klick! Der Code stimmt!');
   await warte(2200); zurueck(); say('Schaut auf das Schloss!');
   await warte(1000); gift.classList.remove('zu'); wackeln(); chime([48,50,48,50], .1, .15);
   await warte(500); gift.classList.add('auf'); chime([91,96], .06, .25);
   await warte(700); gift.classList.add('ab');
   await warte(650); chime([43], 0, .3); grinch('NEEEIN! Wie habt ihr das geschafft?!');
-  await warte(4000); gift.classList.remove('wackeln'); gift.classList.add('bereit'); tipp.setAttribute('aria-label', 'Geschenk öffnen'); tipp.focus({preventScroll:true});
+  await warte(2000); bgm.spiele([FEST, .25], {rein:2000});
+  await warte(2000); gift.classList.remove('wackeln'); gift.classList.add('bereit'); tipp.setAttribute('aria-label', 'Geschenk öffnen'); tipp.focus({preventScroll:true});
   say('Jetzt seid ihr dran: Tippt auf die goldene Schleife!');
   erinnern = setInterval(()=>say('Traut euch! Tippt auf die leuchtende Schleife!'), 9000);
 }
@@ -420,6 +424,7 @@ tipp.addEventListener('click',()=>{
   if(!gift.classList.contains('bereit')) return;
   clearInterval(erinnern); gift.classList.remove('bereit'); gift.classList.add('offen');
   chime([60,67,72,76,79,84,88,91,96], .1, .22); storm = 4;
+  bgm.spiele([FEST, .6], {rein:1200}); setTimeout(()=>bgm.halt(1000), 2400);
   say('Oooh! Schaut mal, wie es leuchtet!');
   try{ sessionStorage.setItem('tuer','offen'); }catch(_){}
   setTimeout(()=>{ location.href = 'geheimnis.html'; }, 3800);
