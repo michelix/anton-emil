@@ -25,6 +25,7 @@
      Jede Ebene ist ein Eintrag im Verlauf. */
   const home = $('#home'), reise = $('#reise'), play = $('#play'), film = $('#rfilm');
   if (!home || !window.Spielecke || !history.pushState) return;
+  history.scrollRestoration = 'manual';            // sonst springt die Karte nach einer Station wieder nach oben und bricht das sanfte Rollen ab
   const ebene = () => (!film.hidden ? 2 : !play.hidden ? (Spielecke.station ? 2 : 1) : !reise.hidden ? 1 : 0);
   let pos = 0, wartet = 0;                         // wartet = der Verlauf geht gerade zurück, bis dahin nichts eintragen
   const gehe = n => { wartet = setTimeout(fertig, 600); history.go(n); };
