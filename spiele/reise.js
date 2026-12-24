@@ -55,10 +55,12 @@
          <path d="M0 570Q230 480 500 560T950 530T1600 450V${h}H0z" fill="#e3f0fb"/><path d="M0 730Q320 630 670 715T1600 660V${h}H0z" fill="#f4f9fe"/>`;
     return `<defs><linearGradient id="rhimmel" x2="0" y2="1"><stop stop-color="#14306f"/><stop offset="${hoch ? .35 : .55}" stop-color="#4d86cf"/><stop offset="${hoch ? .5 : 1}" stop-color="#cfe6f7"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#rhimmel)"/><g fill="#fff" opacity=".85">${sterne}</g>${berge}${m.tannen.map(tanne).join('')}`;
   }
+  const fassung = () => (innerWidth < 720 && innerHeight > innerWidth ? HOCH : QUER);
   let plan = QUER, figur = null, zeigtBis = 1;     // zeigtBis = Station, an der die Figur steht
+  let geht = false;                                // Figur ist gerade unterwegs
   const pct = (m, x, y) => `left:${x / m.w * 100}%;top:${y / m.h * 100}%`;
   function karte() {
-    const m = plan = innerWidth < 720 && innerHeight > innerWidth ? HOCH : QUER;
+    const m = plan = fassung();
     const fertig = R.geschafft(stand), jetzt = zeigtBis;
     map.className = 'rmap frame ' + (m === HOCH ? 'hoch' : 'quer');
     map.style.aspectRatio = `${m.w}/${m.h}`;
@@ -84,10 +86,13 @@
     const [x, y] = plan.orte[nr - 1], r = nr === N ? plan.ziel : plan.r;
     figur.style.left = (x + r * 1.05) / plan.w * 100 + '%'; figur.style.top = (y + r * .55) / plan.h * 100 + '%';
   }
+  async function gerollt() {                       // wartet, bis das Rollen steht, höchstens eine Sekunde
+    for (let alt = -1, ruhig = 0, t = 0; ruhig < 3 && t < 20; t++) { ruhig = scrollY === alt ? ruhig + 1 : 0; alt = scrollY; await wait(50); }
+  }
   function hin(nr, sanft) {                        // auf dem Handy zur Station rollen
     const b = map.querySelector(`[data-nr="${nr}"]`); if (!b) return;
     const y = b.getBoundingClientRect().top + scrollY - innerHeight * .5;
-    window.scrollTo({ top: plan === HOCH ? Math.max(0, y) : 0, behavior: sanft && !S.reduced ? 'smooth' : 'auto' });
+    window.scrollTo({ top: map.offsetHeight > innerHeight - 160 ? Math.max(0, y) : 0, behavior: sanft && !S.reduced ? 'smooth' : 'auto' });
   }
 
   /* ---------- Fenster ---------- */
@@ -220,9 +225,12 @@
     await wait(350);
     if (sec.hidden) return;
     const g = map.querySelectorAll('.spur')[nr]; if (g) g.classList.add('da');
-    hin(nr + 1, true); stelle(nr + 1); figur.classList.add('geht');
+    geht = true; hin(nr + 1, true); await gerollt();   // erst rollen, dann laufen, sonst sieht man den Weg nicht
+    if (sec.hidden) { geht = false; return; }
+    stelle(nr + 1); figur.classList.add('geht');
     [72, 74, 76, 79].forEach((m, i) => S.tone(m, i * .22, .2, .08, 'triangle'));
     await wait(1150);
+    geht = false;
     if (sec.hidden) return;
     zeigtBis = nr + 1; karte();
     const b = map.querySelector(`[data-nr="${nr + 1}"]`); if (b) b.focus({ preventScroll: true });
@@ -314,6 +322,7 @@
   $('#rnochmal').addEventListener('click', async () => { for (const n of Object.keys(R.SZENEN).map(Number)) if (stand.szenen.includes(n)) await szenen(n); });
   $('#rfilmLos').addEventListener('click', () => filmZeigen(() => $('#rfilmLos').focus()));
   let rt = 0;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden) karte(); }, 150); });
+  // Am Handy meldet schon die ein- und ausfahrende Adressleiste „resize“. Neu gezeichnet wird nur beim Drehen, nie mitten im Lauf der Figur
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden && !geht && fassung() !== plan) { karte(); hin(zeigtBis); } }, 150); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !film.hidden) { filmSchliessen(); return; } if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
 })();

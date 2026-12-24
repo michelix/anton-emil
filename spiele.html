@@ -255,27 +255,31 @@ h1,h2,h3{line-height:1.05;margin:0}
 .rlink{background:none;border:0;min-height:48px;padding:0 6px;font-weight:700;color:#fff;text-decoration:underline;text-shadow:0 1px 4px #071a44}
 .rmap{position:relative;overflow:hidden;margin:0 auto;background:#e3f0fb}
 .rmap.quer{width:min(100%,calc((100vh - 170px)*1.7778));width:min(100%,calc((100dvh - 170px)*1.7778));min-width:min(100%,560px)}
+.rmap{container-type:inline-size}   /* Schilder und Nummern wachsen mit der Karte mit */
 .rmap svg{position:absolute;inset:0;width:100%;height:100%}
 .spur{opacity:.28;transition:opacity .8s}.spur.da{opacity:1}
 .rhaus,.rort,.rich{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
 .rhaus{width:11%;aspect-ratio:1;object-fit:cover;object-position:35% 10%;border:4px solid var(--gold)}
 .hoch .rhaus{width:22%}
 .rort{aspect-ratio:1;padding:0;border:5px solid var(--gold);background:#fff;box-shadow:0 5px 0 #0d173655}
-.rort>img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+/* absolut, weil Safari den Kreis sonst nach der Bildhöhe zum Ei streckt */
+.rort>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .rort.da{border-color:var(--leaf)}
 .rort.jetzt{border-color:var(--red);animation:ruf 1.3s ease-in-out infinite}
 @keyframes ruf{50%{box-shadow:0 5px 0 #0d173655,0 0 0 12px #ffd45a88}}
 .rort.zu{cursor:default}.rort.zu>img{filter:grayscale(.85) brightness(1.12)}
-.rnr{position:absolute;left:-10px;top:-10px;min-width:28px;height:28px;border-radius:14px;font-weight:800;font-size:17px;line-height:28px;text-align:center;color:#fff;background:#7d5a14}
+.rnr{position:absolute;left:-.6em;top:-.6em;min-width:1.65em;height:1.65em;border-radius:1em;font-weight:800;font-size:17px;line-height:1.65em;text-align:center;color:#fff;background:#7d5a14}
 .da .rnr{background:var(--green)}.jetzt .rnr{background:var(--red)}
-.rst{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);display:flex;font-size:clamp(17px,2vw,24px);line-height:1}
+.quer .rnr{font-size:clamp(12px,1.7cqw,17px)}.quer .rort{border-width:clamp(3px,.45cqw,5px)}
+.rst{position:absolute;left:50%;bottom:-.8em;transform:translateX(-50%);display:flex;font-size:clamp(17px,2vw,24px);line-height:1}
+.quer .rst{font-size:clamp(12px,2cqw,24px)}.hoch .rkap{font-size:clamp(14px,3.9cqw,22px)}
 .rst i,.rsterne i{font-style:normal;color:#ffc21f;-webkit-text-stroke:4px #7a4c00;paint-order:stroke fill}
 .rst i.aus{color:#cbbf9f}
 .rich{width:4.6%;border:4px solid var(--red);transition:left 1.1s ease-in-out,top 1.1s ease-in-out;pointer-events:none;z-index:2}
 .hoch .rich{width:11%}
 .rich.geht{animation:huepf .28s ease-in-out 4 alternate}
 @keyframes huepf{to{margin-top:-12px}}
-.rkap{position:absolute;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:1px 10px;font-weight:800;font-size:clamp(14px,1.5vw,19px);color:var(--green);pointer-events:none}
+.rkap{position:absolute;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:1px 10px;font-weight:800;font-size:clamp(12px,1.55cqw,19px);color:var(--green);pointer-events:none}
 #rdlg h2{margin:6px 0 4px}
 .over .rrund{display:block;margin:0 auto;width:120px;height:120px}
 .rklein{font-weight:700;color:var(--green)}
@@ -378,6 +382,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   .platz{padding-top:18px}.tiles{gap:8px}.ding{height:82px}.tiles{margin-top:8px}.tile .tt{font-size:16px}.tile .d{display:none}.tile .rec{font-size:13px}.tile .txt{padding:3px 10px 5px;border-width:3px}.schloss svg{width:50px;height:50px}
   .bar{margin-bottom:6px}.bar .zurueck{min-height:46px;padding-block:1px;border-width:3px;box-shadow:0 3px 0 #a87d22}.zpfeil{width:34px;height:34px}
   .bar h2{font-size:22px}
+  .rmap.quer{width:100%}
   .intro{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;align-items:center;justify-items:center;max-width:700px;padding:14px 24px 20px}
   .intro img{grid-row:span 2}
   .intro p{font-size:24px;margin:0;max-width:none}
