@@ -51,6 +51,8 @@ async function abenteuer(p, name, shot) {
   }
   await p.locator('#abenteuer').waitFor({ state: 'hidden' }); await p.waitForTimeout(900); await shot('7-berg-alle'); check(await p.locator('#bergWeiter').isVisible(), `${name}: alle fünf Sterne, weiter zu den Tagen`);
   await p.locator('#bergWeiter').click(); await p.waitForTimeout(1300); await shot('8-tage'); const erst = await p.locator('#flockeSagt').innerText(); await p.locator('#fragt').click(); check(await p.locator('#flockeSagt').innerText() !== erst, `${name}: Flocke erzählt mehr`);
+  check(await p.evaluate(() => { document.getElementById('wann').scrollIntoView(); return document.getElementById('bauKnopf').getBoundingClientRect().bottom <= innerHeight; }), `${name}: Tage, Iglu und Knopf passen auf einen Bildschirm`);
+  check(await p.locator('#baustelle .stein.leer').count() === 52 && await p.locator('#baustelle img').count() === 0 && await p.evaluate(() => document.querySelector('.trau').getBoundingClientRect().top >= innerHeight - 2), `${name}: Iglu ist noch im Bau, der Grinch schaut nicht herein`);
   await p.locator('.trau').scrollIntoViewIfNeeded(); await p.locator('#grinch').click(); check(/HATSCHI/.test(await p.locator('#grinchSagt').innerText()), `${name}: Grinch niest`);
   await p.locator('.eltern summary').click(); check(await p.locator('.eltern a').count() === 2 && await p.locator('.eltern dl').isVisible(), `${name}: Daten für die Eltern klappen auf`);
   await p.locator('.fam').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/geheimnis-${name}-9-ganz.png`, fullPage: true });

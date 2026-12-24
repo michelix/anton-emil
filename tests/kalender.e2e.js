@@ -29,6 +29,11 @@ async function lauf(b, name, opt) {
   await am('2027-02-20'); check(await p.locator('.szene.fertig').count() === 1 && await p.locator('.tag.da').count() === 53, `${name}: danach bleibt alles offen`);
   await p.goto(BASE + 'kalender.html?vorschau'); await p.fill('#probeRegler', '40'); await p.click('#probeFuellen'); check(await stein() === 40 && await p.evaluate(() => JSON.parse(localStorage.getItem('kalender:iglu')).length) === 53, `${name}: Vorschau lässt den echten Stand in Ruhe`);
   await p.goto(BASE + 'geheimnis.html'); check(await p.locator('a[href="kalender.html"]').count() === 1, `${name}: Knopf auf der Geheimnis-Seite`);
+  for (const [d, n] of [['2026-12-24', 0], ['2027-01-05', 12], ['2027-02-14', 53]]) {
+    const q = await ctx.newPage(); await q.clock.setFixedTime(new Date(d + 'T10:00:00')); await q.addInitScript(n => localStorage.setItem('kalender:iglu', JSON.stringify(Array.from({ length: n }, (_, i) => i))), n); await q.goto(BASE + 'geheimnis.html#offen');
+    check(n === 53 ? await q.locator('#baustelle img').count() === 1 : await q.locator('#baustelle .stein.da').count() === n && await q.locator('#baustelle .naechster').count() === 1, `${name}: Baustelle am ${d} zeigt den Stand aus dem Kalender`);
+    if (n === 12) { await q.locator('.when').scrollIntoViewIfNeeded(); await q.waitForTimeout(400); await q.locator('.when').screenshot({ path: `${SHOTS}/kalender-${name}-baustelle.png` }); } await q.close();
+  }
   await p.goto(BASE + 'geheimnis.html#offen'); await p.reload(); await p.waitForTimeout(900); await p.locator('.when').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.locator('.when').screenshot({ path: `${SHOTS}/kalender-${name}-knopf.png` });
   check(!errs.length, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();
 }
