@@ -25,12 +25,12 @@
   /* ---------- Karte zeichnen ----------
      Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben).
      orte = Mitte der Schneeplatte; fest = Fuß und Höhe des Christbaums und welcher Baum ihm Platz macht; verstecke = Fuß des Schneehügels, hinter dem der Grinch hervorschaut, und wohin seine Sprechblase zeigt */
-  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', iglu: [105, 850, 200], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34], fest: [92, 672, 270, 4], buch: [1488, 128, 132],
+  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', haus: [98, 872, 186], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34], fest: [92, 672, 270, 4], buch: [1488, 128, 132],
     orte: [[290, 800], [440, 730], [610, 800], [770, 735], [950, 790], [1120, 715], [960, 620], [780, 585], [590, 570], [700, 455], [900, 405], [1130, 240]],
     kapitel: [[190, 610], [1060, 560], [430, 330]],
     baeume: [[430, 610, 180], [1300, 860, 250], [1535, 800, 240], [1290, 610, 170], [60, 640, 230]],
     verstecke: [[1420, 850, 'l'], [1410, 630, 'l'], [200, 560, 'r'], [480, 500, 'r'], [1090, 880, 'l'], [1330, 440, 'l'], [1525, 515, 'l']] };
-  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36], fest: [716, 1425, 240, 2], buch: [112, 110, 138],
+  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', haus: [112, 1440, 200], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36], fest: [716, 1425, 240, 2], buch: [112, 110, 138],
     orte: [[300, 1375], [500, 1310], [650, 1200], [430, 1140], [190, 1060], [350, 950], [600, 900], [690, 760], [470, 700], [230, 640], [420, 510], [235, 335]],
     kapitel: [[30, 1190], [395, 1018], [500, 575]],
     baeume: [[735, 1100, 200], [60, 1010, 190], [745, 1430, 210], [80, 560, 170], [745, 520, 150]],
@@ -39,7 +39,7 @@
   const GABEN = ['rot', 'blau', 'gold', 'gruen'].map(f => `img/rubbel/${f}.webp`);
   const pfote = (x, y, a, k) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"><ellipse cy="8" rx="14" ry="12"/><ellipse cx="-17" cy="-7" rx="6" ry="8"/><ellipse cx="-7" cy="-18" rx="6" ry="8"/><ellipse cx="7" cy="-18" rx="6" ry="8"/><ellipse cx="17" cy="-7" rx="6" ry="8"/></g>`;
   function spuren(m, bis) {
-    const p = [m.iglu, ...m.orte], k = m === HOCH ? .5 : .42, abstand = m === HOCH ? 40 : 34;
+    const p = [m.haus, ...m.orte], k = m === HOCH ? .5 : .42, abstand = m === HOCH ? 40 : 34;
     return p.slice(0, -1).map(([a, b], i) => {
       const [c, d] = p[i + 1], n = Math.floor(Math.hypot(c - a, d - b) / abstand), w = Math.atan2(d - b, c - a) + Math.PI / 2;
       let s = '';
@@ -71,7 +71,7 @@
     if (m !== plan || gebaut !== S.player) bauen(m);
     map.className = `rmap frame ${m === HOCH ? 'hoch' : 'quer'} k${kapitel(jetzt) + 1}`;
     lage.innerHTML = `<svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true"><g fill="#4ec52a" stroke="#1f5a2c" stroke-width="4">${spuren(m, jetzt)}</g></svg>`;
-    const haus = bild('img/ecke/iglu.webp', 'rhaus'); haus.style.cssText = `${pct(m, m.iglu[0], m.iglu[1])};width:${m.iglu[2] / m.w * 100}%`; lage.append(haus);
+    const haus = bild('img/karte/haus.webp', 'rhaus'); haus.style.cssText = `${pct(m, m.haus[0], m.haus[1])};width:${m.haus[2] / m.w * 100}%`; lage.append(haus);
     for (let i = 0; i < (stand.baum && stand.baum.fertig ? 0 : Math.min(fertig, danach && danach.neu ? danach.nr - 1 : N)); i++) stapeln(i);
     m.kapitel.forEach(([x, y], i) => { const k = el('span', 'rkap', R.KAPITEL[i]); k.style.cssText = pct(m, x, y); lage.append(k); });
     R.STATIONEN.forEach((st, i) => {
@@ -111,7 +111,7 @@
   function baumZeigen() {
     Baum.oeffnen({ stand, sichern: () => R.sichern(S.store, S.player, stand), filmFrei, film: filmZeigen, zu: d => { karte(); if (d.erst) { sieg(); return; } musik('karte'); grinch(); const b = map.querySelector('.rfestbaum'); if (b) b.focus({ preventScroll: true }); } });
   }
-  // Geschenkestapel vor dem Iglu: unten fünf, darüber vier, oben drei
+  // Geschenkestapel vor dem Haus: unten fünf, darüber vier, oben drei
   function stapelOrt(i) { const [x, y, g] = plan.stapel, reihe = i < 5 ? 0 : i < 9 ? 1 : 2, j = i - [0, 5, 9][reihe]; return [x - 2 * g + (j + reihe / 2) * g, y - reihe * g * .78]; }
   function stapeln(i, neu) {
     const g = bild(GABEN[i % 4], 'rgabe' + (neu ? ' neu' : '')); g.style.cssText = `${pct(plan, ...stapelOrt(i))};width:${plan.stapel[2] * 1.1 / plan.w * 100}%`; lage.append(g); return g;
@@ -257,7 +257,7 @@
     await szenen(nr);
     if (nr === N) { await finale(); return; }
     if (sec.hidden) return;
-    // Geschenk fliegt vom Grinch zurück zum Iglu, dann rennen die beiden los. Erst rollen, dann laufen, sonst sieht man den Weg nicht
+    // Geschenk fliegt vom Grinch zurück zum Haus, dann rennen die beiden los. Erst rollen, dann laufen, sonst sieht man den Weg nicht
     geht = true; jagd.weg(); hin(nr + 1, true);
     const m = plan, bis = R.naechste(stand);       // bis liegt weiter weg, wenn die Stationen dahinter schon früher geschafft waren
     await gabeHeim(nr);
