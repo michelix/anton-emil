@@ -38,6 +38,10 @@ async function lauf(browser, name, opt) {
     if (n === 1 && (await stand()).gesehen === 4) break; await p.locator('.bzu').click();
   }
   await p.locator('.bhilf', { hasText: 'neu' }).click(); await p.waitForTimeout(1300); check(await p.locator('.bpaket:not(:disabled)').count() === 12, `${name}: neu schmücken`); await p.locator('.bzu').click();
+  // Geschichtenbuch: alle erlebten Szenen der Reihe nach, danach wieder zu
+  const buch = p.locator('.rbuch'); check(await buch.evaluate(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), `${name}: Geschichtenbuch groß genug`);
+  await buch.click({ force: true }); await p.waitForSelector('#rbox.rszene, #rbox .rwer'); let seiten = 0; while (await p.locator('#rbox .btn', { hasText: 'Weiter' }).isVisible() && seiten < 30) { seiten++; await p.locator('#rbox .btn', { hasText: 'Weiter' }).click(); await p.waitForTimeout(60); }
+  check(seiten > 5 && await p.locator('.rbuch.auf').count() === 0, `${name}: Geschichte läuft ganz durch (${seiten} Bilder), Buch wieder zu`);
   // Nach dem Sieg treibt der Grinch wieder Unsinn auf der Karte und lässt sich abschießen
   const gr = () => p.evaluate(() => { const g = document.querySelector('.rgr'); return { da: !g.hidden, ort: g.style.cssText, text: g.querySelector('.rgrsagt').textContent }; }), orte = new Set();
   let g = await gr(); check(g.da, `${name}: Grinch ist auch auf der fertigen Karte`); await shot('grinch');
