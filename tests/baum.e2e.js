@@ -38,6 +38,11 @@ async function lauf(browser, name, opt) {
     if (n === 1 && (await stand()).gesehen === 4) break; await p.locator('.bzu').click();
   }
   await p.locator('.bhilf', { hasText: 'neu' }).click(); await p.waitForTimeout(1300); check(await p.locator('.bpaket:not(:disabled)').count() === 12, `${name}: neu schmücken`); await p.locator('.bzu').click();
+  // Nach dem Sieg treibt der Grinch wieder Unsinn auf der Karte und lässt sich abschießen
+  const gr = () => p.evaluate(() => { const g = document.querySelector('.rgr'); return { da: !g.hidden, ort: g.style.cssText, text: g.querySelector('.rgrsagt').textContent }; }), orte = new Set();
+  let g = await gr(); check(g.da, `${name}: Grinch ist auch auf der fertigen Karte`); await shot('grinch');
+  for (let i = 0; i < 6; i++) { orte.add(g.ort); await p.locator('.rgrkopf').click(); await p.waitForFunction(o => { const e = document.querySelector('.rgr'); return !e.hidden && e.style.cssText !== o; }, g.ort); await p.waitForTimeout(700); g = await gr(); }
+  check(orte.size >= 2, `${name}: nach jedem Treffer woanders (${orte.size} Verstecke)`);
   check(await p.locator('.rfestbaum.an').count() === 1 && await p.locator('.rfestbaum .bteil').count() === 12, `${name}: abgebrochenes Neuschmücken lässt den Baum ganz`);
   await p.evaluate(() => localStorage.removeItem('geheimnis:offen')); await p.locator('.rfestbaum').click(); await p.waitForTimeout(600); check(await p.locator('.bfilm').count() === 0 && /Zahlenschloss/.test(await p.locator('.bleinwand').innerText()), `${name}: ohne Geheimnis kein Film`);
   check(errs.length === 0, `${name}: keine Fehler ${errs.join(' | ')}`); await ctx.close();

@@ -29,12 +29,12 @@
     orte: [[290, 800], [440, 730], [610, 800], [770, 735], [950, 790], [1120, 715], [960, 620], [780, 585], [590, 570], [700, 455], [900, 405], [1130, 240]],
     kapitel: [[190, 610], [1060, 560], [430, 330]],
     baeume: [[430, 610, 180], [1300, 860, 250], [1535, 800, 240], [1290, 610, 170], [60, 640, 230]],
-    verstecke: [[1420, 850, 'l'], [1410, 630, 'l'], [200, 560, 'r'], [480, 500, 'r'], [1090, 880, 'l'], [1330, 440, 'l']] };
+    verstecke: [[1420, 850, 'l'], [1410, 630, 'l'], [200, 560, 'r'], [480, 500, 'r'], [1090, 880, 'l'], [1330, 440, 'l'], [1525, 515, 'l']] };
   const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36], fest: [716, 1425, 240, 2],
     orte: [[300, 1375], [500, 1310], [650, 1200], [430, 1140], [190, 1060], [350, 950], [600, 900], [690, 760], [470, 700], [230, 640], [420, 510], [235, 335]],
     kapitel: [[30, 1190], [395, 1018], [500, 575]],
     baeume: [[735, 1100, 200], [60, 1010, 190], [745, 1430, 210], [80, 560, 170], [745, 520, 150]],
-    verstecke: [[660, 1440, 'l'], [690, 1060, 'l'], [110, 935, 'r'], [100, 540, 'r'], [690, 440, 'l']] };
+    verstecke: [[660, 1440, 'l'], [690, 1060, 'l'], [110, 935, 'r'], [100, 540, 'r'], [690, 440, 'l'], [90, 780, 'r']] };
   const DING = { memory: 'img/ecke/rucksack.webp', iglu: 'img/ecke/iglu.webp', rubbel: 'img/rubbel/rot.webp', schneeball: 'img/rubbel/grinch.webp' };
   const GABEN = ['rot', 'blau', 'gold', 'gruen'].map(f => `img/rubbel/${f}.webp`);
   const pfote = (x, y, a, k) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"><ellipse cy="8" rx="14" ry="12"/><ellipse cx="-17" cy="-7" rx="6" ry="8"/><ellipse cx="-7" cy="-18" rx="6" ry="8"/><ellipse cx="7" cy="-18" rx="6" ry="8"/><ellipse cx="17" cy="-7" rx="6" ry="8"/></g>`;
@@ -60,7 +60,7 @@
     lage = el('div', 'rlage'); map.replaceChildren(bild(m.bild, 'rgrund'), licht, lage);
     flocke = laeufer('img/karte/flocke-lauf.webp', 'img/ecke/flocke.webp', 'rflocke', .8);
     figur = laeufer(`img/karte/${S.player}-lauf.webp`, `img/ecke/${S.player}.webp`, 'rich', 1); figur.setAttribute('aria-label', S.NAMES[S.player]); figur.setAttribute('role', 'img');
-    jagd = Jagd.leben(map, m, { kapitel: () => kapitel(zeigtBis), ort: () => m.orte[zeigtBis - 1], hand: () => Jagd.mitte(map, figur) });
+    jagd = Jagd.leben(map, m, { kapitel: () => R.geschafft(stand) >= N ? 3 : kapitel(zeigtBis), ort: () => m.orte[zeigtBis - 1], hand: () => Jagd.mitte(map, figur) });
   }
   function laeufer(lauf, steht, cls, k) {          // zwei Bilder übereinander: stehend und rennend
     const f = el('div', 'rfig ' + cls), i = el('span'); i.append(bild(steht, 'steht'), bild(lauf, 'rennt')); f.append(i);
@@ -97,7 +97,7 @@
     b.addEventListener('click', () => { if (!geht) baumZeigen(); }); lage.append(b);
   }
   function baumZeigen() {
-    Baum.oeffnen({ stand, sichern: () => R.sichern(S.store, S.player, stand), filmFrei, film: filmZeigen, zu: d => { karte(); if (d.erst) { sieg(); return; } musik('karte'); const b = map.querySelector('.rfestbaum'); if (b) b.focus({ preventScroll: true }); } });
+    Baum.oeffnen({ stand, sichern: () => R.sichern(S.store, S.player, stand), filmFrei, film: filmZeigen, zu: d => { karte(); if (d.erst) { sieg(); return; } musik('karte'); grinch(); const b = map.querySelector('.rfestbaum'); if (b) b.focus({ preventScroll: true }); } });
   }
   // Geschenkestapel vor dem Iglu: unten fünf, darüber vier, oben drei
   function stapelOrt(i) { const [x, y, g] = plan.stapel, reihe = i < 5 ? 0 : i < 9 ? 1 : 2, j = i - [0, 5, 9][reihe]; return [x - 2 * g + (j + reihe / 2) * g, y - reihe * g * .78]; }
@@ -276,7 +276,7 @@
     g.style.visibility = '';
   }
   // Der freche Grinch: bis Station 11 lugt er irgendwo hervor, an der letzten steht er selbst
-  const grinch = () => jagd.zeigen(zeigtBis < N && R.geschafft(stand) < N);
+  const grinch = () => jagd.zeigen(zeigtBis < N || R.geschafft(stand) >= N);
   function freigeschaltet(nr) {
     const g = R.STATIONEN[nr - 1].spiel;
     if (R.oeffnetNach(g) !== nr) return Promise.resolve();
@@ -327,7 +327,7 @@
     const n = R.alleSterne(stand);
     fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, el('p', 'rfast', 'Das hast du toll gemacht!'), gaben, el('p', 'big', `${n} von ${STERNE} Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
       el('p', '', n < STERNE ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
-      reihe(button('Zur Karte', false, () => { zu(); musik('karte'); })));
+      reihe(button('Zur Karte', false, () => { zu(); musik('karte'); grinch(); })));
     funkeln(box);
   }
   function zeigen() {
