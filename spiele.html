@@ -252,7 +252,6 @@ h1,h2,h3{line-height:1.05;margin:0}
 .rbilanz{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;align-items:center}
 .rbilanz .stat small{font-size:16px}
 .rbilanz .stat:nth-of-type(3){margin-right:auto}
-.rlink{background:none;border:0;min-height:48px;padding:0 6px;font-weight:700;color:#fff;text-decoration:underline;text-shadow:0 1px 4px #071a44}
 .rmap{position:relative;overflow:hidden;margin:0 auto;background:#a9ccfa;container-type:inline-size}   /* Schilder, Nummern und Sprechblase wachsen mit der Karte mit */
 .rmap.quer{width:min(100%,calc((100vh - 170px)*1.7778));width:min(100%,calc((100dvh - 170px)*1.7778));min-width:min(100%,560px)}
 .rmap.hoch{width:min(100%,max(480px,calc((100vh - 170px)*.5405)))}
@@ -361,10 +360,21 @@ h1,h2,h3{line-height:1.05;margin:0}
 .over .rgaben img{width:42px;border-radius:9px;border-width:2px;animation:stern .5s backwards}
 .over .rende,.over .rsieg{position:relative}
 /* Christbaum am Ende der Reise (spiele/baum.js): große Szene und kleine Fassung auf der Karte */
+/* Das Geschichtenbuch schwebt im Nachthimmel; beim Antippen klappt es auf */
+.rbuch{position:absolute;transform:translate(-50%,-50%);aspect-ratio:.84;padding:0;border:0;background:none;perspective:60cqw;filter:drop-shadow(0 0 1cqw #ffe9a8aa);animation:schwebt 5s ease-in-out infinite}
+.rbuch>i,.rbuch>span:first-of-type{position:absolute;border-radius:.4cqw 1cqw 1cqw .4cqw}
+.rbuch>i{inset:3% -3% -3% 3%;background:repeating-linear-gradient(90deg,#fff8e6 0 2px,#e6d3a4 2px 3px);border:max(2px,.25cqw) solid #5e0b10}
+.rbuch>i::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 45% 45%,#fff,#ffe9a8 60%,#f4cf73)}
+.rbuch>span:first-of-type{inset:0;overflow:hidden;background:#a3161f;border:max(2px,.25cqw) solid #5e0b10;transform-origin:0 50%;transition:transform .45s ease-in;box-shadow:inset .9cqw 0 0 -.1cqw #7a0f16}
+.rbuch img{position:absolute;left:18%;top:9%;width:73%;height:82%;object-fit:cover;object-position:50% 30%;border:max(2px,.28cqw) solid var(--gold);border-radius:.6cqw}
+.rbuch .rkap{left:50%;top:92%;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;background:var(--red);border-color:#5e0b10;color:#fff}
+.rbuch:hover>span:first-of-type{transform:rotateY(-18deg)}.rbuch.auf>span:first-of-type{transform:rotateY(-105deg)}
+@keyframes schwebt{50%{translate:0 -.6cqw;rotate:1.5deg}}
+@media (prefers-reduced-motion:reduce){.rbuch{animation:none}.rbuch>span:first-of-type{transition:none}}
 .rfestbaum{position:absolute;transform:translate(-50%,-100%);aspect-ratio:.69;padding:0;border:0;background:none}
 .rfestbaum .btanne{filter:brightness(.42) saturate(.6)}.rfestbaum.an .btanne{filter:drop-shadow(0 0 1.2cqw #ffd76acc)}
 .rfestbaum .rkap{left:50%;top:99%;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;background:var(--red);border-color:#5e0b10;color:#fff}
-.rfestbaum:not(.an) .btanne{transform-origin:50% 100%;animation:lockt 1.6s ease-in-out infinite}.rfestbaum:active{filter:brightness(1.15)}
+.quer .rfestbaum:not(.an) .rkap{left:59%}.rfestbaum:not(.an) .btanne{transform-origin:50% 100%;animation:lockt 1.6s ease-in-out infinite}.rfestbaum:active{filter:brightness(1.15)}
 @keyframes lockt{50%{transform:scale(1.07)}}
 .btanne{display:block;width:100%;height:100%}
 .bteil{position:absolute;width:16%;aspect-ratio:.88;padding:0;border:0;background:none;transform:translate(-50%,-5%);object-fit:contain;object-position:50% 0;touch-action:none}
@@ -599,7 +609,6 @@ h1,h2,h3{line-height:1.05;margin:0}
     <span class="stat"><small>Geschenke</small><span id="rgesch"></span></span>
     <span class="stat"><small>Sterne</small><span id="rstern"></span></span>
     <span class="stat"><small>Punkte</small><span id="rpkt"></span></span>
-    <button type="button" class="rlink" id="rnochmal">Geschichte nochmal</button>
   </div>
   <div id="rmap" class="rmap frame"></div>
 </section>

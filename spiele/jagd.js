@@ -59,7 +59,7 @@
       const setz = i => { platz = i; const [a, b, seite] = m.verstecke[i]; gr.style.cssText = `${pct(a, b)};${breit(m.kopf)}`; gr.dataset.seite = seite; };
       const verdeckt = i => {
         setz(i); const eigen = [kopf, blase].map(e => e.getBoundingClientRect()), fern = wer.kapitel() > 2 && (eigen[1].top < 0 || eigen[0].bottom > innerHeight) ? .5 : 0;
-        return fern + [...map.querySelectorAll('.rort:not([disabled]),.rkap,.rfestbaum')].filter(e => { const q = e.getBoundingClientRect(); return eigen.some(k => k.left < q.right && k.right > q.left && k.top < q.bottom && k.bottom > q.top); }).length;
+        return fern + [...map.querySelectorAll('.rort:not([disabled]),.rkap,.rfestbaum,.rbuch')].filter(e => { const q = e.getBoundingClientRect(); return eigen.some(k => k.left < q.right && k.right > q.left && k.top < q.bottom && k.bottom > q.top); }).length;
       };
       let best = alle[0], wenig = 99;                // nirgends ganz frei: dort, wo er am wenigsten verdeckt
       for (const i of alle) { const n = verdeckt(i); if (n < wenig) { wenig = n; best = i; } if (!n) break; }

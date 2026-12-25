@@ -25,12 +25,12 @@
   /* ---------- Karte zeichnen ----------
      Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben).
      orte = Mitte der Schneeplatte; fest = Fuß und Höhe des Christbaums und welcher Baum ihm Platz macht; verstecke = Fuß des Schneehügels, hinter dem der Grinch hervorschaut, und wohin seine Sprechblase zeigt */
-  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', iglu: [105, 850, 200], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34], fest: [92, 672, 270, 4],
+  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', iglu: [105, 850, 200], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34], fest: [92, 672, 270, 4], buch: [1488, 128, 132],
     orte: [[290, 800], [440, 730], [610, 800], [770, 735], [950, 790], [1120, 715], [960, 620], [780, 585], [590, 570], [700, 455], [900, 405], [1130, 240]],
     kapitel: [[190, 610], [1060, 560], [430, 330]],
     baeume: [[430, 610, 180], [1300, 860, 250], [1535, 800, 240], [1290, 610, 170], [60, 640, 230]],
     verstecke: [[1420, 850, 'l'], [1410, 630, 'l'], [200, 560, 'r'], [480, 500, 'r'], [1090, 880, 'l'], [1330, 440, 'l'], [1525, 515, 'l']] };
-  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36], fest: [716, 1425, 240, 2],
+  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36], fest: [716, 1425, 240, 2], buch: [112, 110, 138],
     orte: [[300, 1375], [500, 1310], [650, 1200], [430, 1140], [190, 1060], [350, 950], [600, 900], [690, 760], [470, 700], [230, 640], [420, 510], [235, 335]],
     kapitel: [[30, 1190], [395, 1018], [500, 575]],
     baeume: [[735, 1100, 200], [60, 1010, 190], [745, 1430, 210], [80, 560, 170], [745, 520, 150]],
@@ -84,9 +84,21 @@
       b.addEventListener('click', () => { if (!geht) vorStation(nr); });
       lage.append(b);
     });
-    lage.append(flocke, figur); stelle(jetzt); festbaum(m, fertig);
+    lage.append(flocke, figur); stelle(jetzt); festbaum(m, fertig); geschichtenbuch(m);
     $('#rname').textContent = `${S.NAMES[S.player]}s Reise`;
     $('#rgesch').textContent = `${fertig} von ${N}`; $('#rstern').textContent = `${R.alleSterne(stand)} von ${STERNE}`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
+  }
+  // Alle schon erlebten Szenen noch einmal ansehen
+  function geschichtenbuch(m) {
+    const [x, y, w] = m.buch, b = el('button', 'rbuch'), deckel = el('span'); b.type = 'button'; b.style.cssText = `${pct(m, x, y)};width:${w / m.w * 100}%`;
+    b.setAttribute('aria-label', 'Geschichte nochmal ansehen'); deckel.append(bild('img/reise/klau.jpg')); b.append(el('i'), deckel, el('span', 'rkap', 'Geschichte'));
+    b.addEventListener('click', async () => {
+      if (geht || b.classList.contains('auf')) return;
+      b.classList.add('auf'); S.tone(72, 0, .15, .06, 'triangle'); S.tone(79, .12, .2, .06, 'triangle'); await wait(S.reduced ? 0 : 480);
+      if (!sec.hidden && over.hidden) for (const n of Object.keys(R.SZENEN).map(Number)) if (stand.szenen.includes(n)) await szenen(n);
+      b.classList.remove('auf'); b.focus({ preventScroll: true });
+    });
+    lage.append(b);
   }
   // Nach dem Sieg steht hier der Christbaum: antippen zum Schmücken, später für den Film
   function festbaum(m, fertig) {
@@ -355,7 +367,6 @@
   document.addEventListener('spielecke:start', kachel); kachel();
   $('#reiseLos').addEventListener('click', oeffnen);
   $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; window.scrollTo(0, 0); S.renderHome(); musik('start'); $('#reiseLos').focus(); });
-  $('#rnochmal').addEventListener('click', async () => { for (const n of Object.keys(R.SZENEN).map(Number)) if (stand.szenen.includes(n)) await szenen(n); });
   let rt = 0;
   // Am Handy meldet schon die ein- und ausfahrende Adressleiste „resize“. Neu gezeichnet wird nur beim Drehen, nie mitten im Lauf der Figur
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden && !geht && fassung() !== plan) { karte(); hin(zeigtBis); grinch(); } }, 150); });
