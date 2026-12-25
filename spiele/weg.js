@@ -21,12 +21,12 @@
     const t = setTimeout(() => location.assign(heim.href), 700); addEventListener('pagehide', () => clearTimeout(t), { once: true });
   });
 
-  /* Spielecke, Ebenen: 0 Spielecke, 1 Karte der Reise oder freies Spiel, 2 Station der Reise oder Film.
+  /* Spielecke, Ebenen: 0 Spielecke, 1 Karte der Reise oder freies Spiel, 2 Station der Reise oder Christbaum, 3 Film.
      Jede Ebene ist ein Eintrag im Verlauf. */
-  const home = $('#home'), reise = $('#reise'), play = $('#play'), film = $('#rfilm');
+  const home = $('#home'), reise = $('#reise'), play = $('#play'), film = $('#rfilm'), fest = $('#rfest');
   if (!home || !window.Spielecke || !history.pushState) return;
   history.scrollRestoration = 'manual';            // sonst springt die Karte nach einer Station wieder nach oben und bricht das sanfte Rollen ab
-  const ebene = () => (!film.hidden ? 2 : !play.hidden ? (Spielecke.station ? 2 : 1) : !reise.hidden ? 1 : 0);
+  const ebene = () => (!film.hidden ? 3 : !fest.hidden ? 2 : !play.hidden ? (Spielecke.station ? 2 : 1) : !reise.hidden ? 1 : 0);
   let pos = 0, wartet = 0;                         // wartet = der Verlauf geht gerade zurück, bis dahin nichts eintragen
   const gehe = n => { wartet = setTimeout(fertig, 600); history.go(n); };
   function abgleich() {
@@ -44,11 +44,13 @@
     pos = t;
     if (!film.hidden) $('#rfilmX').click();
     if (ebene() <= t) return;                      // Film offen: nur den Film schließen
+    if (!fest.hidden) Baum.schliessen();
+    if (ebene() <= t) return;
     Belohnung.zu();
     for (let i = 0; i < 2 && ebene() > t; i++) (play.hidden ? $('#rzurueck') : $('#back')).click();
   });
   const mo = new MutationObserver(abgleich);
-  [home, reise, play, film].forEach(n => mo.observe(n, { attributes: true, attributeFilter: ['hidden'] }));
+  [home, reise, play, film, fest].forEach(n => mo.observe(n, { attributes: true, attributeFilter: ['hidden'] }));
   // Neu geladen mitten im Spiel (Handys tun das von selbst): Die Seite beginnt in der Spielecke, der Verlauf muss mit
   const alt = history.state && history.state.t || 0;
   if (alt) gehe(-alt); else history.replaceState({ t: 0 }, '');

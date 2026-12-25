@@ -45,6 +45,10 @@ test('Spielstand je Kind, kaputte Daten stören nicht', () => {
   m.setItem('spiele:reise:emil', '{"st":{"1":{"s":2,"p":5},"5":{"s":3,"p":9}},"szenen":[0,77]}');
   assert.deepStrictEqual(R.laden(m, 'emil'), { st: { 1: { s: 2, p: 5 } }, szenen: [0] });
 });
+test('Christbaum wird mitgesichert, kaputte Plätze fallen weg', () => {
+  const m = mem(), s = R.laden(m, 'anton'); assert.strictEqual(s.baum, undefined); s.baum = { da: [[50, 22], null, [120, 5], 'x'], fertig: true, gesehen: 2 }; R.sichern(m, 'anton', s);
+  const b = R.laden(m, 'anton').baum; assert.strictEqual(b.da.length, 11); assert.deepStrictEqual(b.da.slice(0, 4), [[50, 22], null, null, null]); assert.strictEqual(b.fertig, true); assert.strictEqual(b.gesehen, 2);
+});
 test('Spiele öffnen sich nach ihrer ersten Station', () => {
   const s = R.laden(mem(), 'anton'), offen = () => ['memory', 'iglu', 'rubbel', 'schneeball'].filter(g => R.frei(s, g));
   assert.deepStrictEqual(['memory', 'iglu', 'rubbel', 'schneeball'].map(R.oeffnetNach), [1, 2, 3, 4]);

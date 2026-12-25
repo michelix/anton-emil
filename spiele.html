@@ -360,13 +360,106 @@ h1,h2,h3{line-height:1.05;margin:0}
 .rgaben{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0}
 .over .rgaben img{width:42px;border-radius:9px;border-width:2px;animation:stern .5s backwards}
 .over .rende,.over .rsieg{position:relative}
-.rfilmkarte{position:relative;display:block;width:100%;margin:8px 0 12px;padding:0;border:5px solid var(--gold);border-radius:18px;overflow:hidden;background:#0d1736;box-shadow:0 5px 0 #0d173655}
-.over .rfilmkarte img{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:0;object-position:50% 50%}
-.rfilmkarte span{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;padding:6px 22px;border-radius:18px;background:var(--red);color:#fff;font-weight:800;font-size:24px;box-shadow:0 5px 0 var(--redd)}
-.rfilmkarte span::before{content:"";border:solid transparent;border-width:10px 0 10px 16px;border-left-color:#fff}
+/* Christbaum am Ende der Reise (spiele/baum.js): große Szene und kleine Fassung auf der Karte */
+.rfestbaum{position:absolute;transform:translate(-50%,-100%);aspect-ratio:.69;padding:0;border:0;background:none}
+.rfestbaum .btanne{filter:brightness(.42) saturate(.6)}.rfestbaum.an .btanne{filter:drop-shadow(0 0 1.2cqw #ffd76acc)}
+.rfestbaum .rkap{left:50%;top:99%;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;background:var(--red);border-color:#5e0b10;color:#fff}
+.rfestbaum:not(.an) .btanne{transform-origin:50% 100%;animation:lockt 1.6s ease-in-out infinite}.rfestbaum:active{filter:brightness(1.15)}
+@keyframes lockt{50%{transform:scale(1.07)}}
+.btanne{display:block;width:100%;height:100%}
+.bteil{position:absolute;width:16%;aspect-ratio:.88;padding:0;border:0;background:none;transform:translate(-50%,-5%);object-fit:contain;object-position:50% 0;touch-action:none}
+.bteil img,.bhand img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 0;pointer-events:none;filter:drop-shadow(0 3px 3px #0008)}
+.bteil[hidden]{display:none}
+.bstern{width:25%;aspect-ratio:1;transform:translate(-50%,-46%)}
+.blichter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.blichter circle{fill:#fff3b8}.blichter .hof{fill:#ffb52e;opacity:.4}
+.blichter g{animation:flimmert 2.1s ease-in-out var(--f) infinite}
+@keyframes flimmert{50%{opacity:.55}}
+#rfest{position:fixed;inset:0;z-index:35;overflow:hidden;background:#0d1736;user-select:none;-webkit-user-select:none;--fuss:104px;--bh:min(100dvh - var(--fuss) - 158px,125vw)}
+#rfest[hidden]{display:none}
+.bhimmel,.bnacht,.bstrahl{position:absolute;inset:0;pointer-events:none}
+.bhimmel{background:url(img/karte/quer.webp) 50% 40%/cover}
+.bnacht{background:#050b22;opacity:0;transition:opacity 1.2s}.finster .bnacht{opacity:.68}.licht .bnacht{opacity:.22}.still .bnacht{opacity:.93;transition-duration:.3s}
+.bbaum{position:absolute;left:50%;bottom:calc(var(--fuss) + 8px);height:calc(var(--bh));aspect-ratio:.69;transform:translateX(-50%);transition:left 1s,bottom 1s,height 1s}
+.bbaum::before{content:"";position:absolute;left:12%;right:12%;bottom:-2%;height:7%;border-radius:50%;background:radial-gradient(#e9f3ff,#bcd5f8 70%,#bcd5f800)}
+.finster .bbaum::before{background:radial-gradient(#33487c,#24376a 70%,#24376a00)}
+.bzweige{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;touch-action:none}
+.bzweige:focus-visible{outline-offset:-8px}
+.bzweige img{position:absolute;inset:0;pointer-events:none}
+.bzweige .dunkel{filter:brightness(.33) saturate(.55) hue-rotate(35deg)}
+.bzweige .hell{clip-path:inset(100% 0 0)}.licht .bzweige .hell{clip-path:inset(0);transition:clip-path 1.7s linear;filter:drop-shadow(0 0 18px #ffc94a99)}
+.haelt .bzweige .dunkel{filter:brightness(.62) saturate(.8)}
+#rfest .blichter g{opacity:0;animation:none}
+#rfest.licht .blichter g{opacity:1;transition:opacity .2s var(--w);animation:flimmert 2.1s ease-in-out calc(1.9s + var(--f)) infinite}
+#rfest.ring1 .blichter g:nth-child(n+39){opacity:.55}#rfest.ring2 .blichter g:nth-child(n+19){opacity:.55}
+#rfest.still .blichter g{opacity:0}
+.still .bbaum .bteil img{filter:brightness(.18)}.still .bkind,.still .bflocke{filter:brightness(.15)}
+.bteil.schaukelt img{transform-origin:50% 0;animation:schaukelt .9s ease-out}
+@keyframes schaukelt{15%{transform:rotate(16deg)}40%{transform:rotate(-12deg)}65%{transform:rotate(7deg)}85%{transform:rotate(-3deg)}}
+.zieht{z-index:9}
+.bstern.winkt img,.bhand.bstern img{animation:funkelt 1s ease-in-out infinite}
+@keyframes funkelt{50%{transform:scale(1.22);filter:drop-shadow(0 0 16px #ffe27a) brightness(1.15)}}
+.bstern.winkt::after{content:"";position:absolute;inset:-30%}
+.bkind,.bflocke{position:absolute;bottom:calc(var(--fuss) + 10px);height:min(34dvh,280px);width:auto;pointer-events:none;filter:drop-shadow(0 4px 4px #0006)}
+.bkind{left:calc(50% - var(--bh)*.36 - min(20dvh,170px))}.bflocke{left:calc(50% + var(--bh)*.36);height:min(27dvh,220px)}
+.finster .bkind,.finster .bflocke{filter:brightness(.8)}
+.bhand{position:absolute;z-index:8;right:calc(50% - var(--bh)*.36 - 150px);top:22%;width:116px;height:132px;padding:0;border:0;background:radial-gradient(closest-side,#ffe89a88,#ffe89a00);transform:none;touch-action:none;cursor:grab}
+.bhand:not(.bstern) img{animation:schwebt 1.5s ease-in-out infinite}
+@keyframes schwebt{50%{translate:0 -8px}}
+.bhand.bstern{left:50%;right:auto;top:34%;width:150px;height:150px;margin-left:-75px}
+.btext{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 330px));margin:0;padding:6px 22px 9px;border:4px solid var(--gold);border-radius:24px;background:var(--paper);color:var(--green);font:clamp(21px,3.4vw,30px)/1.1 "Gochi Hand",cursive;text-align:center;text-wrap:balance;z-index:7}
+.btext:empty{display:none}.btext.pop{animation:btext .3s ease-out}
+@keyframes btext{0%{transform:translateX(-50%) scale(.85)}60%{transform:translateX(-50%) scale(1.04)}}
+.zurueck.bzu{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:10}
+.bfuss{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));height:var(--fuss);display:flex;align-items:center;justify-content:center;gap:14px;z-index:6;pointer-events:none}.bfuss>*{pointer-events:auto}
+.bkiste{display:grid;grid-template-columns:repeat(12,minmax(0,78px));gap:4px;padding:0 10px}
+.bpaket{padding:0;border:0;background:none;animation:landet .55s cubic-bezier(.4,1.5,.6,1) backwards}
+.bpaket img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 3px #0007)}
+.bpaket.leer{visibility:hidden}.bpaket.winkt img{animation:wackelt .7s ease-out 1.6s infinite}.bpaket.nein img{animation:wackelt .45s ease-out}
+.bpaket.gold img{transform:scale(1.12)}
+@keyframes landet{0%{transform:translateY(-60vh) rotate(-20deg);opacity:0}30%{opacity:1}}
+.bhilf{font-size:18px}
+.bfetzen{position:absolute;width:12px;height:9px;border-radius:2px;pointer-events:none;z-index:9}
+.bgold{position:absolute;width:7px;height:7px;border-radius:50%;color:#ffd23f;background:#ffd23f;font:normal 22px/1 sans-serif;pointer-events:none;z-index:7}.bgold:not(:empty){background:none}
+/* Leinwand: der Baum rückt zur Seite, der Stern wirft das Bild ins Nordlicht */
+.bleinwand{position:absolute;right:4vw;top:17%;width:min(52vw,96dvh);z-index:5;animation:geht-auf .9s cubic-bezier(.3,1.3,.5,1);text-align:center}
+.bleinwand[hidden]{display:none}
+@keyframes geht-auf{0%{transform:scale(.05);opacity:0}}
+.leinwand .bbaum{left:24%}.leinwand .bkind{left:42%;height:min(20dvh,180px)}.leinwand .bflocke{left:52%;height:min(16dvh,145px)}
+.bstrahl{opacity:0}.leinwand .bstrahl{opacity:1;transition:opacity 1s .5s;background:linear-gradient(90deg,#fff3b0cc,#fff3b022);clip-path:polygon(24% 21%,48% 17%,48% 68%)}
+.bfilm{position:relative;display:block;width:100%;padding:0;border:0;border-radius:26px;overflow:hidden;background:#0d1736;box-shadow:0 0 46px 14px #7dffb0cc;animation:leuchtet 2s ease-in-out infinite}
+@keyframes leuchtet{50%{box-shadow:0 0 64px 22px #7dffb0}}
+.bfilm img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.bfilm span{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;padding:6px 24px;border-radius:20px;background:var(--red);color:#fff;font-weight:800;font-size:clamp(24px,3vw,34px);box-shadow:0 5px 0 var(--redd)}
+.bfilm span::before{content:"";border:solid transparent;border-width:11px 0 11px 18px;border-left-color:#fff}
+.bschloss{margin:0 0 14px;padding:18px 24px;border-radius:26px;background:#0b2b3ae0;box-shadow:0 0 46px 14px #7dffb099;color:#fff;font:clamp(23px,3vw,34px)/1.15 "Gochi Hand",cursive}
+.bdieb{position:absolute;z-index:6;left:calc(50% + var(--bh)*.2);bottom:calc(var(--fuss) - 6px);width:min(38dvh,300px);aspect-ratio:1;animation:taucht-auf .6s cubic-bezier(.3,1.5,.5,1);transition:transform .7s .6s,opacity .3s 1s}
+.bdieb>img{width:100%;height:100%;object-fit:contain;transform-origin:50% 100%}.bdieb>img.niest{animation:niest .7s ease-out}
+.bdieb.weg{transform:translateY(130%);opacity:0;pointer-events:none}
+@keyframes taucht-auf{0%{transform:translateY(120%)}}
+.bbeute{position:absolute;width:38%;aspect-ratio:.88;padding:0;border:0;background:none;animation:schwebt 1.4s ease-in-out infinite}.bbeute img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #ffd76a)}
+.bbeute.p0{left:34%;top:62%}.bbeute.p1{left:-12%;top:50%;animation-delay:-.4s}.bbeute.p2{left:76%;top:42%;animation-delay:-.8s}
+@media (orientation:portrait){
+#rfest{--fuss:min(37vw,270px);--bh:min(100dvh - var(--fuss) - 222px,132vw)}
+.bhimmel{background-image:url(img/karte/hoch.webp);background-position:50% 20%}
+.bkiste{grid-template-columns:repeat(6,minmax(0,92px));gap:2px 5px}
+.bfuss{flex-direction:column;gap:0}.bkiste+.bhilf{position:absolute;right:10px;bottom:calc(100% + 6px);font-size:17px}
+.btext{top:max(84px,calc(env(safe-area-inset-top) + 72px));max-width:calc(100% - 24px)}
+.bkind{left:2%;height:min(17dvh,190px)}.bflocke{left:auto;right:1%;height:min(13dvh,150px)}
+.bhand{right:4px;top:168px;width:96px;height:110px}
+.bdieb{left:auto;right:0;bottom:calc(var(--fuss)*.35);width:min(48vw,300px)}
+.leinwand .bbaum{left:50%;bottom:78px;height:min(40dvh,120vw)}.leinwand .bkind{left:2%;bottom:80px}.leinwand .bflocke{left:auto;right:1%;bottom:80px}
+.bleinwand{right:5vw;width:90vw;top:158px}.leinwand .bfuss{height:66px}
+.leinwand .bstrahl{background:linear-gradient(0deg,#fff3b0cc,#fff3b022);clip-path:polygon(50% calc(100% - 78px - min(40dvh,120vw)),12% calc(158px + 44vw),88% calc(158px + 44vw))}
+}
+@media (orientation:landscape) and (max-height:520px){
+#rfest{--fuss:64px;--bh:calc(100dvh - var(--fuss) - 34px)}
+.bkiste{grid-template-columns:repeat(12,minmax(0,56px))}.btext{font-size:19px;left:auto;right:12px;transform:none;max-width:32vw;border-radius:16px;padding:4px 12px 6px}.btext.pop{animation:none}
+.bhand{top:32%;width:84px;height:96px;right:calc(50% - var(--bh)*.36 - 110px)}.leinwand .btext{display:none}
+.bleinwand{top:9%;width:min(48vw,122dvh)}.bfuss .bhilf{position:absolute;right:10px;bottom:6px;font-size:16px}.bfuss .bkiste+.bhilf{bottom:calc(100% + 4px)}.leinwand .bflocke{display:none}
+}
+@media (prefers-reduced-motion:reduce){#rfest *,.rfestbaum,.rfestbaum *{animation:none!important;transition:none!important}}
 .over .rsieg .rbild{height:min(24vh,170px)}
-.over .rfilmzu{margin:8px 0 12px;padding:10px 14px;border:3px dashed var(--gold);border-radius:14px}
-.rfilmzu a{display:inline-block;padding:6px 0;font-weight:800;color:var(--green)}
 #rfilm{position:fixed;inset:0;z-index:40;background:#070b1a;display:grid;place-items:center}
 #rfilm[hidden],#rfilmEnde[hidden]{display:none}
 #rvideo{width:100%;height:100%;object-fit:contain;outline:0}
@@ -506,7 +599,6 @@ h1,h2,h3{line-height:1.05;margin:0}
     <span class="stat"><small>Geschenke</small><span id="rgesch"></span></span>
     <span class="stat"><small>Sterne</small><span id="rstern"></span></span>
     <span class="stat"><small>Punkte</small><span id="rpkt"></span></span>
-    <button type="button" class="rlink" id="rfilmLos" hidden>Film ansehen</button>
     <button type="button" class="rlink" id="rnochmal">Geschichte nochmal</button>
   </div>
   <div id="rmap" class="rmap frame"></div>
@@ -614,6 +706,7 @@ h1,h2,h3{line-height:1.05;margin:0}
   <div class="frame" id="rbox" role="dialog" aria-modal="true" aria-labelledby="rdlgH"></div>
 </div>
 
+<div id="rfest" role="dialog" aria-modal="true" aria-label="Der Christbaum" hidden></div>
 <div id="rfilm" role="dialog" aria-modal="true" aria-label="Film: Das gestohlene Geschenk" hidden>
   <video id="rvideo" controls playsinline preload="none" poster="film/vorschau.jpg" tabindex="-1"></video>
   <p id="rfilmFehler" role="alert" hidden>Der Film lädt gerade nicht. Prüft das Internet und versucht es noch einmal.</p>
@@ -637,6 +730,7 @@ h1,h2,h3{line-height:1.05;margin:0}
 <script src="musik/spieler.js"></script>
 <script src="spiele/musik.js"></script>
 <script src="spiele/jagd.js"></script>
+<script src="spiele/baum.js"></script>
 <script src="spiele/reise.js"></script>
 <script src="spiele/weg.js"></script>
 <script type="module" src="spiele/schnee3d.js" onerror="window.Schnee3DFailed=true;document.dispatchEvent(new Event('schnee3d:ready'))"></script>
