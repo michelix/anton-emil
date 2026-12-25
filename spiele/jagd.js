@@ -18,7 +18,8 @@
   const SPRUCH = [
     ['Ätsch! Fang mich doch!', 'Geschenke? Welche Geschenke?', 'Ich bin ein Baum. Ganz ehrlich!', 'Psst! Hier wohnt gar kein Grinch.', 'Du triffst doch nicht mal einen Elefanten!'],
     ['Ich hab mich nicht verlaufen. Der Wald steht falsch!', 'Schon wieder du? Hast du keine Ferien?', 'Hier riecht es nach Mut. Igitt!', 'Dein Eisbär hat Schnee am Popo!', 'Pfoten weg! Alles meins!'],
-    ['M-m-mir ist gar nicht k-k-kalt!', 'Nicht näher kommen! Ich bin kitzlig!', 'Meine Zehen sind schon Eiszapfen!', 'Können wir kurz Pause machen?', 'Wer hat den Berg so hoch gebaut?']
+    ['M-m-mir ist gar nicht k-k-kalt!', 'Nicht näher kommen! Ich bin kitzlig!', 'Meine Zehen sind schon Eiszapfen!', 'Können wir kurz Pause machen?', 'Wer hat den Berg so hoch gebaut?'],
+    ['Gefangen? Ich? Bin längst wieder weg!', 'Schöner Baum. Schade um die Kugeln!', 'Alle Geschenke weg. Mir ist so langweilig!', 'Mich kriegst du nie! Na gut, zwölfmal vielleicht.', 'Ich wollte nur kurz am Baum schnuppern!']     // nach dem Sieg
   ];
   const GETROFFEN = ['HATSCHI! Direkt in die Nase!', 'He! Das kitzelt!', 'Menno! Meine schöne Kapuze!', 'Mmh, schmeckt nach … Schnee.', 'Das war bestimmt nur Glück!', 'Aua, mein Stolz!'];
   const RUNDE = { 5: 'Fünf Treffer! Das sag ich dem Christkind!', 10: 'Zehn Treffer! Bist du ein Schneeball-Roboter?', 20: 'Zwanzig! Ich gebe auf. Nein, doch nicht!' };
@@ -49,18 +50,20 @@
     blase.addEventListener('click', () => { blase.hidden = true; });
     kopf.addEventListener('click', () => { if (!busy) werfen(); });
 
-    /* Verstecke, die nächsten drei zuerst und gemischt, nie zweimal dasselbe. Genommen wird das erste,
+    /* Verstecke, die nächsten drei zuerst und gemischt, nach dem Sieg auf der ganzen Karte, nie zweimal dasselbe. Genommen wird das erste,
        bei dem Kopf und Sprechblase keine offene Station verdecken und kein Schild */
     function auftauchen(text) {
       const [x, y] = wer.ort(), liste = m.verstecke.map(([a, b], i) => ({ i, d: Math.hypot(a - x, b - y) })).filter(v => v.i !== platz).sort((a, b) => a.d - b.d).map(v => v.i);
-      const nah = liste.slice(0, 3).sort(() => Math.random() - .5), alle = [...nah, ...liste.slice(3)];
+      const nah = liste.slice(0, wer.kapitel() > 2 ? 9 : 3).sort(() => Math.random() - .5), alle = [...nah, ...liste.slice(nah.length)];
       blase.textContent = text; blase.hidden = false; gr.hidden = false; versteckt = false; gr.classList.remove('oben');
       const setz = i => { platz = i; const [a, b, seite] = m.verstecke[i]; gr.style.cssText = `${pct(a, b)};${breit(m.kopf)}`; gr.dataset.seite = seite; };
-      const frei = i => {
-        setz(i); const eigen = [kopf, blase].map(e => e.getBoundingClientRect());
-        return ![...map.querySelectorAll('.rort:not([disabled]),.rkap')].some(e => { const q = e.getBoundingClientRect(); return eigen.some(k => k.left < q.right && k.right > q.left && k.top < q.bottom && k.bottom > q.top); });
+      const verdeckt = i => {
+        setz(i); const eigen = [kopf, blase].map(e => e.getBoundingClientRect()), fern = wer.kapitel() > 2 && (eigen[1].top < 0 || eigen[0].bottom > innerHeight) ? .5 : 0;
+        return fern + [...map.querySelectorAll('.rort:not([disabled]),.rkap,.rfestbaum')].filter(e => { const q = e.getBoundingClientRect(); return eigen.some(k => k.left < q.right && k.right > q.left && k.top < q.bottom && k.bottom > q.top); }).length;
       };
-      if (!alle.some(frei)) setz(alle[0]);
+      let best = alle[0], wenig = 99;                // nirgends ganz frei: dort, wo er am wenigsten verdeckt
+      for (const i of alle) { const n = verdeckt(i); if (n < wenig) { wenig = n; best = i; } if (!n) break; }
+      setz(best);
       void gr.offsetWidth; gr.classList.add('oben');
     }
     function weg() { versteckt = true; gr.hidden = true; }
@@ -83,7 +86,7 @@
       klecks(lage, [x, y - h * .1], 9, h * .45);
     }
     return {
-      // am Gipfel hält er selbst das letzte Geschenk, danach ist er gefangen
+      // am Gipfel hält er selbst das letzte Geschenk; nach dem Sieg ist er ausgebüxt und treibt wieder Unsinn
       zeigen(da) { if (!da) { weg(); return; } if (!busy) { gr.classList.remove('schneeig'); auftauchen(naechster(SPRUCH[wer.kapitel()])); } },
       weg, get lage() { return lage; }
     };
