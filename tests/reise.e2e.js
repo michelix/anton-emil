@@ -7,7 +7,7 @@ async function film(page, name, shot, quer) {
   await page.evaluate(() => localStorage.setItem('geheimnis:offen', '1')); await page.reload(); await page.click('#reiseLos');
   await page.click('#rfilmLos'); const v = () => page.evaluate(() => { const x = document.querySelector('#rvideo'); return { t: x.currentTime, d: x.duration, p: x.paused, w: x.videoWidth, f: x.error && x.error.message }; });
   await page.waitForFunction(() => document.querySelector('#rvideo').currentTime > 1, null, { timeout: 20000 }).catch(() => {});
-  const a = await v(); check(a.t > 1 && !a.p && a.w === 1280 && Math.abs(a.d - 120) < 1, `${name}: Film läuft ${JSON.stringify(a)}`);
+  const a = await v(); check(a.t > 1 && !a.p && a.w === 1280 && Math.abs(a.d - 124.6) < 1, `${name}: Film läuft ${JSON.stringify(a)}`);
   check(!(await page.evaluate(() => Musik.zustand.laeuft)), `${name}: Musik schweigt beim Film`); check(await quer(), `${name}: Film ohne Querscrollen`); await shot('film');
   await page.evaluate(() => document.querySelector('#rvideo').dispatchEvent(new Event('ended'))); check(await page.locator('#rfilmEnde').isVisible(), `${name}: Knöpfe am Filmende`); await shot('filmende');
   await page.click('#rfilmWeiter'); check(await page.locator('#rfilm').isHidden() && (await v()).p, `${name}: Film geschlossen`);

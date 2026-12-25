@@ -13,4 +13,4 @@
 - kalender-teddy-bear-waltz.mp3: „Teddy Bear Waltz“, Iglu-Kalender
 - kalender-finale-dreamy-flashback.mp3: „Dreamy Flashback“, Finale des Iglu-Kalenders
 
-Im Film `film/das-gestohlene-geschenk.mp4` laufen „Winter Chimes“, „Scheming Weasel (slower version)“ und „Dreamy Flashback“, gekürzt und überblendet.
+Im Film `film/das-gestohlene-geschenk.mp4` laufen „Winter Chimes“, „Hidden Agenda“, „Volatile Reaction“ und „Dreamy Flashback“, gekürzt und überblendet.
