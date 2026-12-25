@@ -2,27 +2,32 @@
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const path = require('path');
 const PORT = 8900 + Math.floor(Math.random() * 90), URL = `http://127.0.0.1:${PORT}/spiele.html`, SHOTS = process.env.SHOTS || '/tmp';
 let fehler = 0; const check = (ok, n) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}`); if (!ok) fehler++; };
+// Nach dem Sieg: alle Geschenke auf, Flocke hilft, Stern auf die Spitze (Einzelheiten in baum.e2e.js)
+async function schmuecken(page, name, shot, quer) {
+  await page.waitForSelector('#rfest:not([hidden]) .bpaket', { timeout: 20000 }); await page.waitForTimeout(1500); await shot('baum-dunkel'); check(await quer(), `${name}: Baum ohne Querscrollen`);
+  for (let i = 0; i < 5; i++) await page.locator('.bpaket').nth(i).click();
+  await page.click('.bhilf'); await page.waitForFunction(() => document.querySelectorAll('.bbaum .bteil').length === 11, null, { timeout: 15000 }); await page.waitForTimeout(300);
+  await page.locator('.bpaket.gold').click(); await page.locator('.bhand').click({ force: true }); await page.waitForSelector('.bleinwand:not([hidden])', { timeout: 15000 }); await page.waitForTimeout(1300); await shot('leinwand');
+}
 // Geheimnis gelüftet: Station 12 noch einmal als neu gewonnen, dann den Film ansehen
 async function film(page, name, shot, quer) {
-  await page.evaluate(() => localStorage.setItem('geheimnis:offen', '1')); await page.reload(); await page.click('#reiseLos');
-  await page.click('#rfilmLos'); const v = () => page.evaluate(() => { const x = document.querySelector('#rvideo'); return { t: x.currentTime, d: x.duration, p: x.paused, w: x.videoWidth, f: x.error && x.error.message }; });
-  await page.waitForFunction(() => document.querySelector('#rvideo').currentTime > 1, null, { timeout: 20000 }).catch(() => {});
-  const a = await v(); check(a.t > 1 && !a.p && a.w === 1280 && Math.abs(a.d - 124.6) < 1, `${name}: Film läuft ${JSON.stringify(a)}`);
-  check(!(await page.evaluate(() => Musik.zustand.laeuft)), `${name}: Musik schweigt beim Film`); check(await quer(), `${name}: Film ohne Querscrollen`); await shot('film');
-  await page.evaluate(() => document.querySelector('#rvideo').dispatchEvent(new Event('ended'))); check(await page.locator('#rfilmEnde').isVisible(), `${name}: Knöpfe am Filmende`); await shot('filmende');
-  await page.click('#rfilmWeiter'); check(await page.locator('#rfilm').isHidden() && (await v()).p, `${name}: Film geschlossen`);
-  await page.waitForFunction(() => Musik.zustand.laeuft, null, { timeout: 4000 }); check(true, `${name}: Musik läuft wieder`);
-  await page.click('#rfilmLos'); await page.keyboard.press('Escape'); check(await page.locator('#rfilm').isHidden(), `${name}: Escape schließt den Film`);
-  await page.evaluate(() => { const k = 'spiele:reise:anton', d = JSON.parse(localStorage.getItem(k)); delete d.st[12]; localStorage.setItem(k, JSON.stringify(d)); });
-  await page.reload(); await page.click('#reiseLos'); check(await page.locator('#rfilmLos').isHidden(), `${name}: Film erst nach Station 12`);
+  await page.evaluate(() => { localStorage.setItem('geheimnis:offen', '1'); const k = 'spiele:reise:anton', d = JSON.parse(localStorage.getItem(k)); delete d.st[12]; delete d.baum; localStorage.setItem(k, JSON.stringify(d)); });
+  await page.reload(); await page.click('#reiseLos'); check(await page.locator('.rfestbaum').count() === 0, `${name}: Christbaum erst nach Station 12`);
   await page.locator('[data-nr="12"]').click(); await page.locator('#rbox .btn', { hasText: 'Los' }).click();
   await page.waitForFunction(() => window.Schnee3D && Schnee3D._state && Schnee3D._state.phase === 'winkel', null, { timeout: 30000 });
   await page.evaluate(() => { Schnee3D._hearts(3, 0); Schnee3D._tap(50); Schnee3D._tap(.1); });
   await page.waitForSelector('#rbox .rgesch', { timeout: 40000 }); await page.waitForTimeout(150);
-  while (!(await page.locator('.rfilmkarte').count())) { await page.locator('#rbox .btn', { hasText: 'Weiter' }).click(); await page.waitForTimeout(100); }
-  await page.waitForTimeout(1800); await shot('belohnung'); check(await quer(), `${name}: Belohnung ohne Querscrollen`);
-  await page.click('.rfilmkarte'); check(await page.locator('#rfilm').isVisible(), `${name}: Belohnung startet den Film`);
-  await page.click('#rfilmX'); check(await page.locator('.rfilmkarte').isVisible(), `${name}: zurück zur Belohnung`); await page.locator('#rbox .btn', { hasText: 'Zur Karte' }).click(); await page.waitForTimeout(200); await shot('filmknopf');
+  while (await page.locator('#rbox .btn', { hasText: 'Weiter' }).count()) { await page.locator('#rbox .btn', { hasText: 'Weiter' }).click(); await page.waitForTimeout(100); }
+  await schmuecken(page, name, shot, quer);
+  const v = () => page.evaluate(() => { const x = document.querySelector('#rvideo'); return { t: x.currentTime, d: x.duration, p: x.paused, w: x.videoWidth, f: x.error && x.error.message }; });
+  await page.click('.bfilm', { force: true }); await page.waitForFunction(() => document.querySelector('#rvideo').currentTime > 1, null, { timeout: 20000 }).catch(() => {});
+  const a = await v(); check(a.t > 1 && !a.p && a.w === 1280 && Math.abs(a.d - 124.6) < 1, `${name}: Film läuft ${JSON.stringify(a)}`);
+  check(!(await page.evaluate(() => Musik.zustand.laeuft)), `${name}: Musik schweigt beim Film`); check(await quer(), `${name}: Film ohne Querscrollen`); await shot('film');
+  await page.evaluate(() => document.querySelector('#rvideo').dispatchEvent(new Event('ended'))); check(await page.locator('#rfilmEnde').isVisible(), `${name}: Knöpfe am Filmende`); await shot('filmende');
+  await page.click('#rfilmWeiter'); check(await page.locator('#rfilm').isHidden() && (await v()).p, `${name}: Film geschlossen`);
+  check(/gefangen/.test(await page.locator('#rbox').innerText()), `${name}: Sterne und Punkte erst nach dem Film`);
+  await page.waitForFunction(() => Musik.zustand.laeuft, null, { timeout: 4000 }); check(true, `${name}: Musik läuft wieder`);
+  await page.locator('#rbox .btn', { hasText: 'Zur Karte' }).click(); await page.waitForTimeout(300); await shot('baumkino'); check(await page.locator('.rfestbaum.an').isVisible(), `${name}: der Baum steht auf der Karte`);
 }
 async function lauf(browser, name, opt) {
   const ctx = await browser.newContext(opt), page = await ctx.newPage(), errs = []; page.setDefaultTimeout(8000);
@@ -96,10 +101,11 @@ async function lauf(browser, name, opt) {
     if (nr < 12) await page.waitForSelector(`.rort.jetzt[data-nr="${nr + 1}"]`, { timeout: 8000 });
     if (nr === 5) await shot('karte6');
   }
-  await page.waitForTimeout(700); await shot('sieg');
+  await schmuecken(page, name, shot, quer);
+  check(await page.locator('.bfilm').count() === 0 && /Zahlenschloss/.test(await page.locator('.bleinwand').innerText()), `${name}: Film verrät das Geheimnis nicht vorab`);
+  await page.locator('.bhilf', { hasText: 'Weiter' }).click(); await page.waitForTimeout(700); await shot('sieg');
   check(/gefangen/.test(await page.locator('#rbox').innerText()), `${name}: Grinch gefangen`);
-  check(await page.locator('.rfilmkarte').count() === 0 && /Zahlenschloss/.test(await page.locator('#rbox').innerText()), `${name}: Film verrät das Geheimnis nicht vorab`);
-  await klick('Zur Karte'); check(await page.locator('#rfilmLos').isHidden(), `${name}: kein Filmknopf vor dem Geheimnis`);
+  await klick('Zur Karte');
   check(await page.locator('#rgesch').innerText() === '12 von 12', `${name}: 12 Geschenke`); await shot('fertig');
   await page.evaluate(() => { const k = 'spiele:reise:anton', d = JSON.parse(localStorage.getItem(k)); d.st[1].p = 900; localStorage.setItem(k, JSON.stringify(d)); });
   await page.reload(); await page.click('#reiseLos');

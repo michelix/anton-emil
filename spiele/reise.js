@@ -24,13 +24,13 @@
 
   /* ---------- Karte zeichnen ----------
      Zwei Fassungen: quer (Computer) und hoch (Handy, man klettert nach oben).
-     orte = Mitte der Schneeplatte; verstecke = Fuß des Schneehügels, hinter dem der Grinch hervorschaut, und wohin seine Sprechblase zeigt */
-  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', iglu: [105, 850, 200], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34],
+     orte = Mitte der Schneeplatte; fest = Fuß und Höhe des Christbaums und welcher Baum ihm Platz macht; verstecke = Fuß des Schneehügels, hinter dem der Grinch hervorschaut, und wohin seine Sprechblase zeigt */
+  const QUER = { w: 1600, h: 900, bild: 'img/karte/quer.webp', iglu: [105, 850, 200], r: 50, ziel: 74, figur: 150, kopf: 130, stapel: [150, 868, 34], fest: [92, 672, 270, 4],
     orte: [[290, 800], [440, 730], [610, 800], [770, 735], [950, 790], [1120, 715], [960, 620], [780, 585], [590, 570], [700, 455], [900, 405], [1130, 240]],
     kapitel: [[190, 610], [1060, 560], [430, 330]],
     baeume: [[430, 610, 180], [1300, 860, 250], [1535, 800, 240], [1290, 610, 170], [60, 640, 230]],
     verstecke: [[1420, 850, 'l'], [1410, 630, 'l'], [200, 560, 'r'], [480, 500, 'r'], [1090, 880, 'l'], [1330, 440, 'l']] };
-  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36],
+  const HOCH = { w: 800, h: 1480, bild: 'img/karte/hoch.webp', iglu: [110, 1435, 190], r: 62, ziel: 86, figur: 165, kopf: 150, stapel: [150, 1458, 36], fest: [716, 1425, 240, 2],
     orte: [[300, 1375], [500, 1310], [650, 1200], [430, 1140], [190, 1060], [350, 950], [600, 900], [690, 760], [470, 700], [230, 640], [420, 510], [235, 335]],
     kapitel: [[30, 1190], [395, 1018], [500, 575]],
     baeume: [[735, 1100, 200], [60, 1010, 190], [745, 1430, 210], [80, 560, 170], [745, 520, 150]],
@@ -72,7 +72,7 @@
     map.className = `rmap frame ${m === HOCH ? 'hoch' : 'quer'} k${kapitel(jetzt) + 1}`;
     lage.innerHTML = `<svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true"><g fill="#4ec52a" stroke="#1f5a2c" stroke-width="4">${spuren(m, jetzt)}</g></svg>`;
     const haus = bild('img/ecke/iglu.webp', 'rhaus'); haus.style.cssText = `${pct(m, m.iglu[0], m.iglu[1])};width:${m.iglu[2] / m.w * 100}%`; lage.append(haus);
-    for (let i = 0; i < Math.min(fertig, danach && danach.neu ? danach.nr - 1 : N); i++) stapeln(i);
+    for (let i = 0; i < (stand.baum && stand.baum.fertig ? 0 : Math.min(fertig, danach && danach.neu ? danach.nr - 1 : N)); i++) stapeln(i);
     m.kapitel.forEach(([x, y], i) => { const k = el('span', 'rkap', R.KAPITEL[i]); k.style.cssText = pct(m, x, y); lage.append(k); });
     R.STATIONEN.forEach((st, i) => {
       const nr = i + 1, e = nr <= fertig && stand.st[nr], offen = R.offen(stand, nr) && nr <= Math.max(jetzt, fertig), r = nr === N ? m.ziel : m.r;
@@ -84,10 +84,20 @@
       b.addEventListener('click', () => { if (!geht) vorStation(nr); });
       lage.append(b);
     });
-    lage.append(flocke, figur); stelle(jetzt);
-    $('#rfilmLos').hidden = fertig < N || !filmFrei();
+    lage.append(flocke, figur); stelle(jetzt); festbaum(m, fertig);
     $('#rname').textContent = `${S.NAMES[S.player]}s Reise`;
     $('#rgesch').textContent = `${fertig} von ${N}`; $('#rstern').textContent = `${R.alleSterne(stand)} von ${STERNE}`; $('#rpkt').textContent = R.allePunkte(stand).toLocaleString('de-DE');
+  }
+  // Nach dem Sieg steht hier der Christbaum: antippen zum Schmücken, später für den Film
+  function festbaum(m, fertig) {
+    const [x, y, h, statt] = m.fest, da = fertig >= N; map.querySelectorAll('.rbaum').forEach((b, i) => { b.hidden = da && i === statt; });
+    if (!da) return;
+    const b = Baum.klein(stand), an = stand.baum && stand.baum.fertig; b.style.cssText = `${pct(m, x, y)};width:${h * .69 / m.w * 100}%`;
+    b.setAttribute('aria-label', an ? 'Dein Christbaum' : 'Christbaum schmücken'); b.append(el('span', 'rkap', an ? 'Baumkino' : 'Schmück mich!'));
+    b.addEventListener('click', () => { if (!geht) baumZeigen(); }); lage.append(b);
+  }
+  function baumZeigen() {
+    Baum.oeffnen({ stand, sichern: () => R.sichern(S.store, S.player, stand), filmFrei, film: filmZeigen, zu: d => { karte(); if (d.erst) { sieg(); return; } musik('karte'); const b = map.querySelector('.rfestbaum'); if (b) b.focus({ preventScroll: true }); } });
   }
   // Geschenkestapel vor dem Iglu: unten fünf, darüber vier, oben drei
   function stapelOrt(i) { const [x, y, g] = plan.stapel, reihe = i < 5 ? 0 : i < 9 ? 1 : 2, j = i - [0, 5, 9][reihe]; return [x - 2 * g + (j + reihe / 2) * g, y - reihe * g * .78]; }
@@ -233,7 +243,7 @@
     if (nr === N) musik('sieg');
     await freigeschaltet(nr);
     await szenen(nr);
-    if (nr === N) { karte(); sieg(); return; }
+    if (nr === N) { await finale(); return; }
     if (sec.hidden) return;
     // Geschenk fliegt vom Grinch zurück zum Iglu, dann rennen die beiden los. Erst rollen, dann laufen, sonst sieht man den Weg nicht
     geht = true; jagd.weg(); hin(nr + 1, true);
@@ -251,6 +261,14 @@
     if (sec.hidden) return;
     zeigtBis = bis; karte(); grinch();
     const b = map.querySelector(`[data-nr="${bis}"]`); if (b) b.focus({ preventScroll: true });
+  }
+  // Das letzte Geschenk fliegt vom Gipfel zum Stapel, die Karte rollt mit hinunter, dann gehört die Bühne dem Baum
+  async function finale() {
+    if (sec.hidden) return;
+    geht = true; hin(N); await gerollt(); const m = plan;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: S.reduced ? 'auto' : 'smooth' });
+    await gabeHeim(N); await gerollt(); geht = false; if (sec.hidden) return;
+    danach = null; karte(); await wait(500); if (!sec.hidden && plan === m && over.hidden) baumZeigen();
   }
   async function gabeHeim(nr) {
     const von = map.querySelector(`[data-nr="${nr}"]`), g = stapeln(nr - 1, true); g.style.visibility = 'hidden';
@@ -272,15 +290,18 @@
      Er zeigt das Iglu, also das eigentliche Geschenk: erst frei, wenn das Geheimnis auf diesem Gerät gelüftet ist */
   const filmFrei = () => { try { return localStorage.getItem('geheimnis:offen') === '1'; } catch (_) { return false; } };
   const film = $('#rfilm'), video = $('#rvideo'), filmEnde = $('#rfilmEnde');
+  const FILM = 'film/das-gestohlene-geschenk.mp4';
   let filmZu = null;
   function abspielen() {
     $('#rfilmFehler').hidden = true; filmEnde.hidden = true;
     const p = video.play(); if (p) p.catch(() => {});      // startet er nicht von selbst, bleibt der Startknopf des Videos
   }
+  // iPhones spielen Ton nur nach einem Tipp: beim Tipp auf den Stern schon laden und kurz anstoßen
+  filmZeigen.bereit = () => { if (!video.getAttribute('src')) video.src = FILM; video.preload = 'auto'; const p = video.play(); if (p) p.catch(() => {}); if (film.hidden) video.pause(); };
   function filmZeigen(danach) {
     filmZu = danach; film.hidden = false; document.documentElement.classList.add('kino');
     if (window.Musik) Musik.still(true);
-    if (!video.getAttribute('src')) video.src = 'film/das-gestohlene-geschenk.mp4'; else video.currentTime = 0;
+    if (!video.getAttribute('src')) video.src = FILM; else video.currentTime = 0;
     abspielen(); video.focus({ preventScroll: true });
   }
   function filmSchliessen() {
@@ -300,21 +321,11 @@
   $('#rfilmX').addEventListener('click', filmSchliessen);
   $('#rfilmWeiter').addEventListener('click', filmSchliessen);
   $('#rfilmNochmal').addEventListener('click', () => { video.currentTime = 0; abspielen(); video.focus({ preventScroll: true }); });
-  function filmKarte() {                           // großes Vorschaubild mit Startknopf, oder der Hinweis aufs Zahlenschloss
-    if (!filmFrei()) {
-      const p = el('p', 'rfilmzu', 'Hier wartet noch eine große Überraschung! Knackt zuerst das Zahlenschloss und wischt das Eis frei. '), a = el('a', '', 'Zum Zahlenschloss');
-      a.href = 'index.html'; p.append(a); return p;
-    }
-    const b = el('button', 'rfilmkarte'); b.type = 'button'; b.setAttribute('aria-label', 'Film ab! Das gestohlene Geschenk');
-    b.append(bild('film/vorschau.jpg'), el('span', '', 'Film ab!'));
-    b.addEventListener('click', () => filmZeigen(() => b.focus({ preventScroll: true })));
-    return b;
-  }
   function sieg() {
     const h = el('h2', '', `${S.NAMES[S.player]}, du hast den Grinch gefangen!`); h.id = 'rdlgH';
     const gaben = el('div', 'rgaben'); gaben.setAttribute('aria-hidden', 'true'); for (let i = 0; i < N; i++) { const g = bild('img/geschenk.jpg'); g.style.animationDelay = i * .12 + 's'; gaben.append(g); }
     const n = R.alleSterne(stand);
-    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, el('p', 'rfast', filmFrei() ? 'Und hier ist deine große Belohnung!' : 'Das hast du toll gemacht!'), filmKarte(), gaben, el('p', 'big', `${n} von ${STERNE} Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
+    fenster('rsieg', bild('img/reise/fang.jpg', 'rbild'), h, el('p', 'rfast', 'Das hast du toll gemacht!'), gaben, el('p', 'big', `${n} von ${STERNE} Sternen`), el('p', '', `${R.allePunkte(stand).toLocaleString('de-DE')} Punkte`),
       el('p', '', n < STERNE ? 'Holst du dir auch noch die restlichen Sterne?' : 'Alle Sterne! Besser geht es nicht!'),
       reihe(button('Zur Karte', false, () => { zu(); musik('karte'); })));
     funkeln(box);
@@ -345,9 +356,8 @@
   $('#reiseLos').addEventListener('click', oeffnen);
   $('#rzurueck').addEventListener('click', () => { zu(); sec.hidden = true; wrap.classList.remove('weit'); $('#home').hidden = false; window.scrollTo(0, 0); S.renderHome(); musik('start'); $('#reiseLos').focus(); });
   $('#rnochmal').addEventListener('click', async () => { for (const n of Object.keys(R.SZENEN).map(Number)) if (stand.szenen.includes(n)) await szenen(n); });
-  $('#rfilmLos').addEventListener('click', () => filmZeigen(() => $('#rfilmLos').focus()));
   let rt = 0;
   // Am Handy meldet schon die ein- und ausfahrende Adressleiste „resize“. Neu gezeichnet wird nur beim Drehen, nie mitten im Lauf der Figur
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!sec.hidden && !geht && fassung() !== plan) { karte(); hin(zeigtBis); grinch(); } }, 150); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !film.hidden) { filmSchliessen(); return; } if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !film.hidden) { filmSchliessen(); return; } if (e.key === 'Escape' && Baum.offen) { Baum.schliessen(); return; } if (e.key === 'Escape' && !over.hidden && box.className === 'frame ' && !sec.hidden) zu(); });
 })();

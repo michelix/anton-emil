@@ -34,7 +34,7 @@
     12: [
       { bild: 'img/reise/niesen.jpg', wer: 'Grinch', text: 'Brrr … haaa … TSCHIII!' },
       { bild: 'img/reise/fang.jpg', wer: 'Flocke', text: 'Hab ihn! Alle 12 Geschenke sind wieder da!' },
-      { bild: 'img/christkind.jpg', wer: 'Christkind', text: 'Danke, {name}! Ich bringe sie alle wieder zurück.' }
+      { bild: 'img/christkind.jpg', wer: 'Christkind', text: 'Danke, {name}! In jedem steckt etwas für deinen Baum!' }
     ]
   };
   const HERZEN = { memory: 5, iglu: 3, schneeball: 3 };
@@ -90,6 +90,8 @@
       out.st[n] = { s: Math.floor(e.s), p: Math.floor(e.p) };
     }
     if (Array.isArray(d.szenen)) out.szenen = d.szenen.filter(n => SZENEN[n]);
+    const b = d.baum;                              // der geschmückte Baum: Plätze in Prozent, fertig = Stern sitzt, gesehen = wie oft der Film lief
+    if (b && typeof b === 'object' && Array.isArray(b.da)) out.baum = { da: Array.from({ length: STATIONEN.length - 1 }, (_, i) => { const o = b.da[i]; return Array.isArray(o) && o.length === 2 && o.every(v => v >= 0 && v <= 100) ? o : null; }), fertig: b.fertig === true, gesehen: Math.max(0, Math.floor(b.gesehen) || 0) };
     return out;
   }
   function sichern(store, spieler, stand) { try { store.setItem(key(spieler), JSON.stringify({ v: 2, ...stand })); } catch (_) { /* Speicher voll: weiterspielen geht trotzdem */ } }
